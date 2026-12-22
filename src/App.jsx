@@ -461,9 +461,14 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 
 
 /* Patch-only styles */
-.patchWorkspace{display:grid;grid-template-columns:0 minmax(0,1fr);gap:0;min-height:0;flex:1;background:#000;overflow:hidden}
-.patchWorkspace:has(.patchDrawer.open){grid-template-columns:245px minmax(0,1fr)}
-.patchDrawer{display:none!important;border-right:1px solid #383838!important}.patchDrawer.open{display:flex!important}
+.patchWorkspace{display:flex;flex:1 1 0;height:0;min-height:0;width:100%;gap:0;background:#0b0d10;overflow:hidden}
+.patchDrawer{display:none!important;flex:0 0 245px;width:245px;min-height:0;border-right:1px solid #383838!important}
+.patchDrawer.open{display:flex!important}
+.patchMain{flex:1 1 0;width:0;min-width:0;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.patchSetup{flex:0 0 auto}
+.patchPool{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.patchPool .tablewrap,.patchGrid{flex:1 1 0;min-height:0;overflow:auto}
+.patchWorkspace .patchHeader,.patchWorkspace .patchStatus{flex-shrink:0}
 .patchDrawer .pbody{display:flex;flex-direction:column;gap:8px}.patchLibrarySearch{width:100%;max-width:none;flex:none}
 .patchProfileList{display:flex;flex-direction:column;overflow:auto;min-height:0}.patchProfile{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:10px 8px;background:#050505;border:0;border-bottom:1px solid #303030;color:#d9dce1}.patchProfile:hover,.patchProfile.selected{background:#1b1b1b}.patchProfile b,.patchProfile small{display:block}.patchProfile b{font-size:10px}.patchProfile small{font-size:9px;color:#818b97;margin-top:4px}.patchProfile em{font-size:9px;color:#aab3be;font-style:normal;white-space:nowrap}
 .patchMain{display:flex;flex-direction:column;gap:6px;padding:7px;min-width:0;min-height:0;overflow:hidden}.patchHeader{display:flex;align-items:center;justify-content:space-between;min-height:48px;flex-shrink:0}.patchHeader h2{font-size:15px;letter-spacing:1.5px;margin:3px 0;color:#f1f3f5}.patchHeader small{color:#7d8793;font-size:9px}.patchHeaderActions{display:flex;align-items:center;gap:8px}
