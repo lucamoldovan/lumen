@@ -460,91 +460,10 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 .sceneTools>.btn.small{flex:0 0 auto}
 
 
-/* Patch workspace */
-.patchWorkspace{display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 25px;gap:0;min-height:0;flex:1;background:#000}
-.patchLibrary{border-right:1px solid #383838}
-.patchProfileList{overflow:auto;flex:1}
-.patchProfile{width:100%;display:flex;align-items:center;gap:10px;padding:12px 10px;text-align:left;background:#050505;border:0;border-bottom:1px solid #292929;color:#cbd0d7}
-.patchProfile:hover,.patchProfile.active{background:#1b1b1b}
-.patchProfile.active{box-shadow:inset 2px 0 #e4e7eb}
-.patchProfile b,.patchProfile small{display:block}
-.patchProfile b{font-size:10px}
-.patchProfile small{font-size:9px;color:#7e8792;margin-top:4px}
-.profileGlyph{width:27px;height:27px;display:grid;place-items:center;border:1px solid #444;color:#d9dee5;font-size:15px}
-.profileArrow{margin-left:auto;color:#737d88}
-.patchLibraryFoot{margin-top:auto;border-top:1px solid #383838;padding:10px;color:#7e8792;font-size:9px;display:grid;gap:5px}
-.patchLibraryFoot b{color:#dce1e7;font-size:9px}
-.patchLibraryFoot small{font-size:9px;line-height:1.5}
-.patchMain{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
-.patchSetup{border-bottom:1px solid #383838}
-.patchForm{display:grid;grid-template-columns:repeat(6,minmax(100px,1fr));gap:8px;padding:10px;align-items:end}
-.patchForm label,.patchEditBar label{display:flex;flex-direction:column;gap:5px;color:#858e99;font-size:8px;letter-spacing:.7px}
-.patchForm input,.patchForm select,.patchEditBar input,.patchEditBar select{width:100%;height:29px;background:#090909;border:1px solid #3b3b3b;border-radius:0;color:#e1e5ea;padding:0 7px;font:inherit;font-size:10px;min-width:0}
-.patchProfileInfo{grid-column:span 2;display:grid;grid-template-columns:auto auto;gap:4px 10px;align-content:center;color:#777f89;font-size:8px}
-.patchProfileInfo b{color:#e0e4e9;font-size:10px}
-.patchAction{height:29px;grid-column:span 2;white-space:nowrap}
-.patchGridPanel{min-height:0}
-.patchUniverseNav{margin-left:auto;display:flex;align-items:center;gap:6px;color:#dfe3e8}
-.patchUniverseNav b{font-size:10px}
-.patchTools{height:35px;display:flex;align-items:center;gap:9px;padding:0 10px;border-bottom:1px solid #383838;color:#818a95;font-size:8px}
-.patchUsage{height:5px;background:#242424;flex:1;max-width:260px}
-.patchUsage i{display:block;height:100%;background:#cbd1d9}
-.patchTools>b{color:#cbd1d9;font-size:9px}
-.patchTableWrap{overflow:auto;min-height:0;flex:1}
-.patchTable{width:100%;border-collapse:collapse;white-space:nowrap;font-size:10px}
-.patchTable th{position:sticky;top:0;background:#101010;color:#77818d;text-align:left;padding:9px 10px;font-size:8px;letter-spacing:.6px;border-bottom:1px solid #3b3b3b}
-.patchTable td{padding:9px 10px;border-bottom:1px solid #242424;color:#aeb6c0}
-.patchTable tbody tr{cursor:pointer}
-.patchTable tbody tr:hover td{background:#151515}
-.patchTable tbody tr.selected td{background:#222;border-color:#555;color:#f0f2f5}
-.patchTable td b{color:#e3e7ec}
-.patchEmpty{text-align:center!important;padding:35px!important;color:#6f7883!important}
-.patchEditBar{min-height:53px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid #383838;color:#929aa4;font-size:9px}
-.patchEditBar>span{margin-right:auto;white-space:nowrap}
-.patchEditBar label{width:85px}
-.patchEditBar input,.patchEditBar select{height:25px}
-.btn.danger{border-color:#684343;color:#e3bcbc}
-.patchStatus{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-top:1px solid #383838;color:#aab2bc;font-size:9px;background:#050505}
-.patchStatus span{color:#6e7884;font-size:8px;letter-spacing:.6px}
-@media(max-width:1100px){.patchWorkspace{grid-template-columns:220px minmax(0,1fr)}.patchForm{grid-template-columns:repeat(3,minmax(100px,1fr))}}
-@media(max-width:760px){.patchWorkspace{display:flex;flex-direction:column;overflow:auto}.patchLibrary{min-height:210px}.patchMain{min-height:650px}.patchForm{grid-template-columns:repeat(2,minmax(0,1fr))}.patchEditBar{flex-wrap:wrap}.patchStatus{min-height:25px}}
-
-
 `;
 
 export default function App(){
  const [fixtures,setFixtures]=useState(seed),[selected,setSelected]=useState([1,2,3,4]),[group,setGroup]=useState('All Fixtures'),[tab,setTab]=useState('LIVE'),[attribute,setAttribute]=useState('Dimmer'),[activePalette,setActivePalette]=useState('Deep Blue'),[master,setMaster]=useState(100),[filter,setFilter]=useState(''),[cues,setCues]=useState(initialCues),[activeExec,setActiveExec]=useState(0),[command,setCommand]=useState(''),[bpm,setBpm]=useState(124),[flash,setFlash]=useState(false),[cmdOpen,setCmdOpen]=useState(true),[fullscreen,setFullscreen]=useState(false),[cmdHistory,setCmdHistory]=useState('Ready'),[scenes,setScenes]=useState(initialScenes),[activeScene,setActiveScene]=useState(2),[fixturePage,setFixturePage]=useState(0),[scenePage,setScenePage]=useState(0);
-
- const profiles=[
-  {name:'Robe MegaPointe',manufacturer:'Robe',channels:32,modes:['Standard','Basic']},
-  {name:'Martin MAC Aura',manufacturer:'Martin',channels:24,modes:['Standard','Extended']},
-  {name:'Chauvet COLORado',manufacturer:'Chauvet',channels:16,modes:['Standard','Pixel']},
-  {name:'Audience Blinder',manufacturer:'Generic',channels:8,modes:['Dimmer']},
-  {name:'Generic LED PAR RGBW',manufacturer:'Generic',channels:8,modes:['RGBW']},
-  {name:'Generic Dimmer',manufacturer:'Generic',channels:1,modes:['Dimmer']}
- ];
- const activeProfile=profiles.find(p=>p.name===patchProfile)||profiles[0];
- const patchedFixtures=fixtures.filter(f=>f.uni===patchUniverse).filter(f=>!patchSearch||(`${f.name} ${f.type} ${f.group} ${f.addr}`.toLowerCase().includes(patchSearch.toLowerCase())));
- const patchChosen=fixtures.filter(f=>patchSelected.includes(f.id));
- const addressUsed=(universe,address,channels,ignore=[])=>fixtures.some(f=>f.uni===universe&&!ignore.includes(f.id)&&address<=f.addr+(f.channels||({ 'Robe MegaPointe':32,'Martin MAC Aura':24,'Chauvet COLORado':16,' audience blinder':8 }[f.type]||8))-1&&address+channels-1>=f.addr);
- const patchNewFixtures=()=>{
-  const qty=Math.max(1,Math.min(48,Number(patchQuantity)||1)),start=Math.max(1,Number(patchAddress)||1);
-  if(start>512||start+(qty*activeProfile.channels)-1>512){setPatchMessage('Patch rejected · address range exceeds DMX 512');return}
-  for(let i=0;i<qty;i++){const addr=start+i*activeProfile.channels;if(addressUsed(patchUniverse,addr,activeProfile.channels)){setPatchMessage(`Patch rejected · U${patchUniverse} / ${addr} overlaps an existing fixture`);return}}
-  const base=Math.max(0,...fixtures.map(f=>f.id));
-  const short=activeProfile.name.toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
-  const added=Array.from({length:qty},(_,i)=>({id:base+i+1,name:`${short} ${String(fixtures.filter(f=>f.type===activeProfile.name).length+i+1).padStart(2,'0')}`,type:activeProfile.name,group:patchGroup,uni:patchUniverse,addr:start+i*activeProfile.channels,channels:activeProfile.channels,dim:0,pan:128,tilt:128,color:'#f4f1e8',gobo:'Open',beam:'Spot'}));
-  setFixtures(fs=>[...fs,...added]);setPatchSelected(added.map(f=>f.id));setSelected(added.map(f=>f.id));setPatchMessage(`Patched ${qty} × ${activeProfile.name} · U${patchUniverse} / ${start}`);
- };
- const updatePatchAddress=()=>{
-  if(!patchChosen.length){setPatchMessage('Select fixture(s) to edit first');return}
-  const start=Math.max(1,Number(patchAddress)||1),ids=patchChosen.map(f=>f.id),sorted=[...patchChosen].sort((a,b)=>a.addr-b.addr);
-  const changes=sorted.map((f,i)=>({...f,uni:patchUniverse,addr:start+i*(f.channels||activeProfile.channels)}));
-  if(changes.some(f=>f.addr+(f.channels||activeProfile.channels)-1>512)||changes.some(f=>addressUsed(f.uni,f.addr,f.channels||activeProfile.channels,ids))){setPatchMessage('Address change rejected · DMX range is occupied or exceeds 512');return}
-  setFixtures(fs=>fs.map(f=>{const changed=changes.find(x=>x.id===f.id);return changed||f}));setPatchMessage(`Updated ${changes.length} fixture address(es)`);
- };
- const deletePatched=()=>{if(!patchSelected.length)return;setFixtures(fs=>fs.filter(f=>!patchSelected.includes(f.id)));setSelected(s=>s.filter(id=>!patchSelected.includes(id)));setPatchMessage(`Deleted ${patchSelected.length} fixture(s) from patch`);setPatchSelected([])};
-
  const groups=['All Fixtures','Stage Left','Stage Right','Front Truss','Upstage','Audience'];
  const visible=useMemo(()=>fixtures.filter(f=>(group==='All Fixtures'||f.group===group)&&(`${f.name} ${f.type} ${f.group}`.toLowerCase().includes(filter.toLowerCase()))),[fixtures,group,filter]);
  const chosen=fixtures.filter(f=>selected.includes(f.id));
@@ -581,39 +500,9 @@ export default function App(){
  const addKey=(k)=>{if(k==='ENTER'){runCommand();return}if(k==='BACK'){setCommand(c=>c.slice(0,-1));return}if(k==='CLEAR'){setCommand('');return}setCommand(c=>c+(k==='SPACE'?' ':k))};
  const toggleFullscreen=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();setFullscreen(true)}else{await document.exitFullscreen();setFullscreen(false)}}catch(e){setCmdHistory('Fullscreen unavailable in this window')}};
  return <div className="app"><style>{css}</style>
-  <header className="top"><div className="brand"><i/>LUMEN</div><nav className="tabs">{['PATCH','LIVE','OUTPUT'].map(t=><button key={t} className={'tab '+(tab===t?'active':'')} onClick={()=>setTab(t)}>{t}</button>)}</nav><div className="topright"><span className="statusdot"/> SHOW FILE: <b>FESTIVAL_2026</b><span className="sep"/> <span>SESSION 01</span><button className="btn small">Save show</button><button className="btn small" onClick={toggleFullscreen}>{fullscreen?'EXIT FULLSCREEN':'⛶ FULLSCREEN'}</button></div></header>
+  <header className="top"><div className="brand"><i/>LUMEN</div><nav className="tabs">{['SHOW','PATCH','PROGRAMMER','LIVE','SEQUENCES','VISUALIZER','OUTPUT'].map(t=><button key={t} className={'tab '+(tab===t?'active':'')} onClick={()=>setTab(t)}>{t}</button>)}</nav><div className="topright"><span className="statusdot"/> SHOW FILE: <b>FESTIVAL_2026</b><span className="sep"/> <span>SESSION 01</span><button className="btn small">Save show</button><button className="btn small" onClick={toggleFullscreen}>{fullscreen?'EXIT FULLSCREEN':'⛶ FULLSCREEN'}</button></div></header>
   <div className="toolbar"><span className="crumb">SHOW / LIVE</span><span className="sep"/><strong>LIVE PROGRAMMER</strong></div>
-  {tab==='PATCH'?<main className="patchWorkspace">
-   <section className="panel patchLibrary">
-    <div className="ph"><strong>FIXTURE LIBRARY</strong><span className="meta">{profiles.length} PROFILES</span></div>
-    <div className="sheettools"><input className="search" value={patchSearch} onChange={e=>setPatchSearch(e.target.value)} placeholder="Search patched fixtures…"/></div>
-    <div className="patchProfileList">{profiles.map(p=><button key={p.name} className={'patchProfile '+(patchProfile===p.name?'active':'')} onClick={()=>{setPatchProfile(p.name);setPatchMode(p.modes[0])}}><span className="profileGlyph">◈</span><span><b>{p.name}</b><small>{p.manufacturer} · {p.channels} DMX channels</small></span><span className="profileArrow">›</span></button>)}</div>
-    <div className="patchLibraryFoot">PROFILE LIBRARY <b>BUILT-IN</b><small>Fixture profiles define the DMX footprint and control mode.</small></div>
-   </section>
-   <section className="patchMain">
-    <div className="panel patchSetup">
-     <div className="ph"><strong>PATCH FIXTURES</strong><span className="meta">{activeProfile.manufacturer.toUpperCase()} / {activeProfile.name.toUpperCase()}</span></div>
-     <div className="patchForm">
-      <label>FIXTURE PROFILE<select value={patchProfile} onChange={e=>{setPatchProfile(e.target.value);setPatchMode((profiles.find(p=>p.name===e.target.value)||profiles[0]).modes[0])}}>{profiles.map(p=><option key={p.name} value={p.name}>{p.name}</option>)}</select></label>
-      <label>MODE<select value={patchMode} onChange={e=>setPatchMode(e.target.value)}>{activeProfile.modes.map(m=><option key={m}>{m}</option>)}</select></label>
-      <label>DMX UNIVERSE<select value={patchUniverse} onChange={e=>setPatchUniverse(Number(e.target.value))}>{Array.from({length:8},(_,i)=><option key={i+1} value={i+1}>Universe {i+1}</option>)}</select></label>
-      <label>START ADDRESS<input type="number" min="1" max="512" value={patchAddress} onChange={e=>setPatchAddress(e.target.value)}/></label>
-      <label>QUANTITY<input type="number" min="1" max="48" value={patchQuantity} onChange={e=>setPatchQuantity(e.target.value)}/></label>
-      <label>FIXTURE GROUP<select value={patchGroup} onChange={e=>setPatchGroup(e.target.value)}>{groups.filter(g=>g!=='All Fixtures').map(g=><option key={g}>{g}</option>)}</select></label>
-      <div className="patchProfileInfo"><span>DMX FOOTPRINT</span><b>{activeProfile.channels} CH</b><span>END ADDRESS</span><b>{Math.min(512,(Number(patchAddress)||1)+(Number(patchQuantity)||1)*activeProfile.channels-1)}</b></div>
-      <button className="btn primary patchAction" onClick={patchNewFixtures}>＋ PATCH FIXTURE{Number(patchQuantity)>1?'S':''}</button>
-     </div>
-    </div>
-    <div className="panel patchGridPanel">
-     <div className="ph"><strong>PATCH VIEW</strong><span className="meta">{patchedFixtures.length} FIXTURES ON UNIVERSE {patchUniverse}</span><div className="patchUniverseNav"><button className="btn small" onClick={()=>setPatchUniverse(u=>Math.max(1,u-1))}>‹</button><b>U{patchUniverse}</b><button className="btn small" onClick={()=>setPatchUniverse(u=>Math.min(8,u+1))}>›</button></div></div>
-     <div className="patchTools"><span>UNIVERSE {patchUniverse}</span><div className="patchUsage"><i style={{width:`${Math.min(100,fixtures.filter(f=>f.uni===patchUniverse).reduce((a,f)=>a+(f.channels||8),0)/512*100)}%`}}/></div><b>{fixtures.filter(f=>f.uni===patchUniverse).reduce((a,f)=>a+(f.channels||8),0)} / 512 CH</b><button className="btn small" onClick={()=>setPatchSelected(patchedFixtures.map(f=>f.id))}>SELECT ALL</button><button className="btn small" onClick={()=>setPatchSelected([])}>CLEAR</button></div>
-     <div className="patchTableWrap"><table className="patchTable"><thead><tr><th></th><th>FIXTURE</th><th>PROFILE / MODE</th><th>GROUP</th><th>UNIVERSE</th><th>ADDRESS</th><th>FOOTPRINT</th></tr></thead><tbody>{patchedFixtures.map(f=><tr key={f.id} className={patchSelected.includes(f.id)?'selected':''} onClick={()=>setPatchSelected(s=>s.includes(f.id)?s.filter(x=>x!==f.id):[...s,f.id])}><td><span className="checkbox">{patchSelected.includes(f.id)?'✓':''}</span></td><td><b>{f.name}</b></td><td>{f.type}</td><td>{f.group}</td><td>U{f.uni}</td><td>{String(f.addr).padStart(3,'0')}</td><td>{f.channels||({'Robe MegaPointe':32,'Martin MAC Aura':24,'Chauvet COLORado':16,' audience blinder':8}[f.type]||8)} CH</td></tr>)}{!patchedFixtures.length&&<tr><td colSpan="7" className="patchEmpty">No fixtures patched in this universe.</td></tr>}</tbody></table></div>
-     <div className="patchEditBar"><span>{patchSelected.length} SELECTED</span><label>MOVE TO U<select value={patchUniverse} onChange={e=>setPatchUniverse(Number(e.target.value))}>{Array.from({length:8},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select></label><label>START AT<input type="number" min="1" max="512" value={patchAddress} onChange={e=>setPatchAddress(e.target.value)}/></label><button className="btn small" onClick={updatePatchAddress}>UPDATE ADDRESS</button><button className="btn small danger" onClick={deletePatched}>DELETE SELECTED</button></div>
-    </div>
-   </section>
-   <div className="patchStatus">{patchMessage}<span>DMX PATCH EDITOR · OFFLINE PROJECT DATA</span></div>
-  </main>:<main className="workspace">
-
+  <main className="workspace">
    <aside className="panel"><div className="pbody groupOnly">{groups.map((g,i)=><div key={g} className={'group '+(group===g?'sel':'')} onClick={()=>chooseGroup(g)}><span className="gicon">{i===0?'▦':i===1?'L':i===2?'R':i===3?'F':i===4?'U':'A'}</span>{g}<span className="count">{g==='All Fixtures'?fixtures.length:fixtures.filter(f=>f.group===g).length}</span></div>)}</div></aside>
    <section className="center">
     <div className="liveSplit">
@@ -633,7 +522,7 @@ export default function App(){
    {cmdOpen&&<><div className="commandInput"><span className="cmdPrompt">›</span><input aria-label="Console command" value={command} onChange={e=>setCommand(e.target.value)} onKeyDown={e=>e.key==='Enter'&&runCommand()} placeholder="Fixture 1 Thru 4 · At 75 · Full"/><button onClick={runCommand}>↵</button></div><div className="commandKeys">{['1','2','3','FIXTURE','4','5','6','THRU','7','8','9','AT','0','SPACE','BACK','ENTER'].map(k=><button key={k} className={['AT','THRU','FIXTURE','ENTER'].includes(k)?'keyFn':''} onClick={()=>addKey(k)}>{k==='SPACE'?'SPACE':k==='BACK'?'⌫':k}</button>)}<button className="keyWide" onClick={()=>addKey('FULL')}>FULL</button><button className="keyWide" onClick={()=>addKey('CLEAR')}>CLEAR INPUT</button></div></>}
     </div>
    </aside>
-  </main>}
+  </main>
   <footer className="bottom"><span><b>PROGRAMMER</b> {selected.length?'ACTIVE':'CLEAR'}</span><span>SELECTED <b>{selected.length}</b></span><span>DMX UNIVERSES <b>02</b></span><span>FPS <b>60</b></span><span>SYNC <b>INTERNAL</b></span><div className="master">GRAND MASTER <b>{master}%</b><input type="range" min="0" max="100" value={master} onChange={e=>setMaster(Number(e.target.value))}/></div></footer>
  </div>
 }
