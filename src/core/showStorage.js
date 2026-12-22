@@ -19,10 +19,12 @@ export function createShowSnapshot(data = {}) {
 export function validateShowSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== 'object') return { valid: false, errors: ['Show file is not an object'] };
   if (snapshot.app !== 'LUMEN') return { valid: false, errors: ['This is not a LUMEN show file'] };
+  if (snapshot.schemaVersion !== SCHEMA_VERSION) return { valid: false, errors: ['Unsupported LUMEN show-file version'] };
   if (!Array.isArray(snapshot.fixtures) || !Array.isArray(snapshot.scenes)) return { valid: false, errors: ['Show file is missing fixtures or scenes'] };
   const errors = [];
   const ids = new Set();
   for (const fixture of snapshot.fixtures) {
+    if (!fixture || typeof fixture !== 'object') { errors.push('A fixture record is malformed'); continue; }
     if (!Number.isInteger(Number(fixture.id)) || !Number.isInteger(Number(fixture.uni)) || !Number.isInteger(Number(fixture.addr))) errors.push('A fixture has invalid ID or patch data');
     if (ids.has(String(fixture.id))) errors.push(`Duplicate fixture ID: ${fixture.id}`);
     ids.add(String(fixture.id));
