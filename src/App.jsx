@@ -548,7 +548,7 @@ export default function App(){
    {cmdOpen&&<><div className="commandInput"><span className="cmdPrompt">›</span><input aria-label="Console command" value={command} onChange={e=>setCommand(e.target.value)} onKeyDown={e=>e.key==='Enter'&&runCommand()} placeholder="Fixture 1 Thru 4 · At 75 · Full"/><button onClick={runCommand}>↵</button></div><div className="commandKeys">{['1','2','3','FIXTURE','4','5','6','THRU','7','8','9','AT','0','SPACE','BACK','ENTER'].map(k=><button key={k} className={['AT','THRU','FIXTURE','ENTER'].includes(k)?'keyFn':''} onClick={()=>addKey(k)}>{k==='SPACE'?'SPACE':k==='BACK'?'⌫':k}</button>)}<button className="keyWide" onClick={()=>addKey('FULL')}>FULL</button><button className="keyWide" onClick={()=>addKey('CLEAR')}>CLEAR INPUT</button></div></>}
     </div>
    </aside>
-  </main>}
+  </main>
   <footer className="bottom"><span><b>PROGRAMMER</b> {selected.length?'ACTIVE':'CLEAR'}</span><span>SELECTED <b>{selected.length}</b></span><span>DMX UNIVERSES <b>02</b></span><span>FPS <b>60</b></span><span>SYNC <b>INTERNAL</b></span><div className="master">GRAND MASTER <b>{master}%</b><input type="range" min="0" max="100" value={master} onChange={e=>setMaster(Number(e.target.value))}/></div></footer>
  </div>
 }
