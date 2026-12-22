@@ -379,6 +379,72 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
  .workspace>.rightcol>.commandDock .commandKeys{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
+/* Final compact header and fixture-sheet control bar */
+.toolbar{display:none!important}
+.sheettools:not(.sceneTools){
+  height:34px;
+  min-height:34px;
+  padding:3px 6px;
+  gap:4px;
+  flex-wrap:nowrap;
+  overflow:hidden;
+}
+.sheettools:not(.sceneTools) .viewtabs{
+  flex:0 0 auto;
+  height:25px;
+  align-items:center;
+  gap:2px;
+}
+.sheettools:not(.sceneTools) .viewtabs button{
+  flex:0 0 auto;
+  height:24px;
+  min-height:24px;
+  padding:0 7px;
+  line-height:1;
+  white-space:nowrap;
+  border-radius:4px;
+}
+.sheettools:not(.sceneTools) .search{
+  flex:1 1 90px;
+  width:100%;
+  min-width:65px;
+  max-width:150px;
+  height:24px;
+  padding:3px 6px;
+}
+.sheettools:not(.sceneTools)>.btn.small{
+  flex:0 0 auto;
+  height:24px;
+  min-height:24px;
+  padding:0 6px;
+  line-height:1;
+  white-space:nowrap;
+  font-size:9px;
+}
+.sheettools:not(.sceneTools) .poolPager{
+  flex:0 0 auto;
+  gap:3px;
+  margin-left:auto;
+  font-size:8px;
+}
+.sheettools:not(.sceneTools) .poolPager .btn{
+  height:23px;
+  min-height:23px;
+  min-width:21px;
+  padding:0 4px;
+}
+.sheettools:not(.sceneTools) .poolPager b{min-width:30px;font-size:9px}
+@media(max-width:1250px){
+  .sheettools:not(.sceneTools){flex-wrap:nowrap}
+  .sheettools:not(.sceneTools) .poolPager{margin-left:auto}
+}
+@media(max-width:900px){
+  .sheettools:not(.sceneTools){gap:3px}
+  .sheettools:not(.sceneTools) .search{max-width:100px}
+  .sheettools:not(.sceneTools)>.btn.small{padding:0 4px;font-size:8px}
+  .sheettools:not(.sceneTools) .viewtabs button{padding:0 5px;font-size:8px}
+}
+
 
 `;
 
