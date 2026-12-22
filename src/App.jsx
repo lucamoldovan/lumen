@@ -571,6 +571,85 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 .outputWorkspace .panel{border-color:#292929!important}
 .patchWorkspace .panel{background-color:#000!important;border-color:#292929!important}
 
+/* Output: true neutral-black surfaces throughout, including nested controls and buttons. */
+.outputWorkspace,
+.outputWorkspace .outputContent,
+.outputWorkspace .outputMainCol,
+.outputWorkspace .outputSide,
+.outputWorkspace .panel,
+.outputWorkspace .ph,
+.outputWorkspace .pbody,
+.outputWorkspace .outputSettings,
+.outputWorkspace .outputRouting,
+.outputWorkspace .outputOverview,
+.outputWorkspace .outputStatusGrid,
+.outputWorkspace .outputTableWrap,
+.outputWorkspace .outputTable,
+.outputWorkspace .outputProtocol,
+.outputWorkspace .outputStatusRow,
+.outputWorkspace .outputBigStatus,
+.outputWorkspace .outputNote,
+.outputWorkspace .outputFields input,
+.outputWorkspace .outputFields select,
+.outputWorkspace .outputTable select,
+.outputWorkspace .outputIpCell,
+.outputWorkspace .outputToggle,
+.outputWorkspace button,
+.outputWorkspace .btn{
+  background-color:#000!important;
+  background-image:none!important;
+}
+.outputWorkspace .panel,
+.outputWorkspace .outputProtocol,
+.outputWorkspace .outputStatusRow,
+.outputWorkspace .outputBigStatus,
+.outputWorkspace .outputNote,
+.outputWorkspace input,
+.outputWorkspace select,
+.outputWorkspace .outputToggle,
+.outputWorkspace button,
+.outputWorkspace .btn{
+  border-color:#242424!important;
+  box-shadow:none!important;
+}
+.outputWorkspace .outputProtocol.selected,
+.outputWorkspace .btn.active,
+.outputWorkspace .outputToggle.enabled,
+.outputWorkspace button:focus-visible{
+  background:#101010!important;
+  border-color:#777!important;
+  color:#f2f2f2!important;
+  box-shadow:inset 0 0 0 1px #ffffff12!important;
+}
+.outputWorkspace button:hover,.outputWorkspace .btn:hover,.outputWorkspace .outputToggle:hover{
+  background:#111!important;border-color:#555!important;
+}
+.outputWorkspace input,.outputWorkspace select,.outputWorkspace .outputIpCell{
+  color:#e5e5e5!important;
+}
+.outputWorkspace .outputState.on,.outputWorkspace .statusLed.live{color:#eee!important}
+/* Visualizer: remove the blue-grey cast and keep only a very subtle dark grid. */
+.visualizerWorkspace,.visualizerBody,.visualizerInspector,.visualizerInspector .pbody,
+.visualizerWorkspace .stageCanvas{
+  background-color:#000!important;
+}
+.visualizerWorkspace .stageCanvas{
+  background-image:
+    linear-gradient(#101010 1px,transparent 1px),
+    linear-gradient(90deg,#101010 1px,transparent 1px),
+    radial-gradient(ellipse at 50% 45%,#080808 0%,#000 76%)!important;
+}
+.visualizerWorkspace .stageCanvas[style*="--stage-grid: 0"]{
+  background-image:radial-gradient(ellipse at 50% 45%,#050505 0%,#000 76%)!important;
+}
+.visualizerWorkspace .stageFloor{
+  background:#030303!important;
+  border-color:#292929!important;
+  box-shadow:inset 0 0 45px #000!important;
+  color:#292929!important;
+}
+.visualizerWorkspace .stageRail{background:#050505!important;border-color:#292929!important}
+
 
 `;
 
