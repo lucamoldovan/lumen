@@ -21,7 +21,7 @@ export function encodeFixture(fixture, profile) {
   for (const [attribute, mapping] of Object.entries(profile.attributes || {})) {
     const offset = mapping.offset;
     let value = fixture[attribute];
-    if (attribute === 'dim') value = clamp(value, 0, 100) * 2.55;
+    if (attribute === 'dim') value = clamp(value, 0, 100) * 255 / 100;
     else if (attribute === 'pan' || attribute === 'tilt') value = clamp(value, 0, 255);
     else if (['red', 'green', 'blue', 'white'].includes(attribute) && typeof value === 'undefined') {
       const rgb = hexToRgb(fixture.color);
