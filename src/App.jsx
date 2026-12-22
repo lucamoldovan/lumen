@@ -337,6 +337,42 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
   .emptyScene{height:auto;min-height:72px;aspect-ratio:1/1}
 }
 
+/* Compact live workspace: groups-only rail, sheet-owned selection and right-side command console. */
+.workspace{grid-template-columns:154px minmax(420px,1fr) 260px}
+.workspace>.center{min-height:0}
+.workspace>.rightcol{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:0;min-height:0}
+.workspace>.rightcol>.presetpanel{min-height:0;flex:none;height:100%}
+.workspace>.rightcol>.commandDock{min-height:0;height:100%;margin:0;display:flex;flex-direction:column;align-self:stretch;border:0;border-left:1px solid #383838;border-top:1px solid #383838;background:#050505}
+.workspace>.rightcol>.commandDock .commandHead{min-height:34px;height:34px;flex-shrink:0;border-right:0;border-bottom:1px solid #383838;padding:0 9px}
+.workspace>.rightcol>.commandDock .commandHead small{max-width:180px;white-space:nowrap}
+.workspace>.rightcol>.commandDock .commandInput{min-height:52px;height:52px;flex-shrink:0;padding:7px}
+.workspace>.rightcol>.commandDock .commandInput input{height:34px;padding:7px;font-size:10px}
+.workspace>.rightcol>.commandDock .commandInput button{height:34px;width:32px}
+.workspace>.rightcol>.commandDock .commandKeys{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:30px;align-content:start;gap:4px;padding:7px;overflow:auto}
+.workspace>.rightcol>.commandDock .commandKeys button{height:28px;font-size:9px}
+.workspace>.rightcol>.commandDock .commandKeys button.keyWide{grid-column:span 2;height:28px}
+.workspace>.rightcol>.commandDock.collapsed{min-height:34px;height:34px}
+.workspace>.rightcol>.commandDock.collapsed .commandHead{min-height:34px}
+.workspace>.rightcol>.commandDock.collapsed .commandInput,
+.workspace>.rightcol>.commandDock.collapsed .commandKeys{display:none}
+.groupOnly{padding:5px 0}
+.groupOnly .group{height:34px;margin:0;padding:0 10px;border-bottom:1px solid #202020}
+.groupOnly .group:first-child{margin-top:0}
+.groupOnly .group.sel{background:#191919;border-color:#3a3a3a}
+.sheettools .right{margin-left:auto}
+@media(max-width:1100px){
+ .workspace{grid-template-columns:135px minmax(350px,1fr) 220px}
+ .workspace>.rightcol{display:grid}
+ .workspace>.rightcol>.commandDock{width:auto}
+}
+@media(max-width:760px){
+ .workspace>.rightcol{display:flex;flex-direction:column}
+ .workspace>.rightcol>.presetpanel{min-height:240px;height:auto}
+ .workspace>.rightcol>.commandDock{height:auto;min-height:220px}
+ .workspace>.rightcol>.commandDock .commandKeys{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+
 `;
 
 export default function App(){
@@ -374,12 +410,12 @@ export default function App(){
  const toggleFullscreen=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();setFullscreen(true)}else{await document.exitFullscreen();setFullscreen(false)}}catch(e){setCmdHistory('Fullscreen unavailable in this window')}};
  return <div className="app"><style>{css}</style>
   <header className="top"><div className="brand"><i/>LUMEN</div><nav className="tabs">{['SHOW','PATCH','PROGRAMMER','LIVE','SEQUENCES','VISUALIZER','OUTPUT'].map(t=><button key={t} className={'tab '+(tab===t?'active':'')} onClick={()=>setTab(t)}>{t}</button>)}</nav><div className="topright"><span className="statusdot"/> SHOW FILE: <b>FESTIVAL_2026</b><span className="sep"/> <span>SESSION 01</span><button className="btn small">Save show</button><button className="btn small" onClick={toggleFullscreen}>{fullscreen?'EXIT FULLSCREEN':'⛶ FULLSCREEN'}</button></div></header>
-  <div className="toolbar"><span className="crumb">SHOW / LIVE</span><span className="sep"/><strong>LIVE PROGRAMMER</strong><span className="pill">ON AIR</span><div className="right"><span className="hint">PAGE</span><button className="btn small">‹</button><span className="value">1 / 10</span><button className="btn small">›</button><span className="sep"/><button className="btn small" onClick={()=>setSelected(fixtures.map(f=>f.id))}>Select all</button><button className="btn small" onClick={()=>setSelected([])}>Clear selection</button><button className="btn small" onClick={()=>setFlash(!flash)}>{flash?'BLIND ON':'BLIND'}</button></div></div>
+  <div className="toolbar"><span className="crumb">SHOW / LIVE</span><span className="sep"/><strong>LIVE PROGRAMMER</strong><span className="pill">ON AIR</span><div className="right"><span className="hint">PAGE</span><button className="btn small">‹</button><span className="value">1 / 10</span><button className="btn small">›</button><span className="sep"/><button className="btn small" onClick={()=>setFlash(!flash)}>{flash?'BLIND ON':'BLIND'}</button></div></div>
   <main className="workspace">
-   <aside className="panel"><div className="ph"><strong>FIXTURE GROUPS</strong><span className="meta">{fixtures.length} patched</span></div><div className="pbody"><div className="subhead">SELECTION</div>{groups.map((g,i)=><div key={g} className={'group '+(group===g?'sel':'')} onClick={()=>chooseGroup(g)}><span className="gicon">{i===0?'▦':i===1?'L':i===2?'R':i===3?'F':i===4?'U':'A'}</span>{g}<span className="count">{g==='All Fixtures'?fixtures.length:fixtures.filter(f=>f.group===g).length}</span></div>)}<div className="subhead">PROGRAMMER FILTERS</div>{['Selected fixtures','Programmer active','Highlight','Invert selection'].map((x,i)=><div className="group" key={x} onClick={()=>i===0?setGroup('All Fixtures'):i===2?setFlash(!flash):setSelected(s=>i===3?fixtures.filter(f=>!s.includes(f.id)).map(f=>f.id):s)}><span className="gicon">{['✓','●','H','↔'][i]}</span>{x}</div>)}<div className="subhead">SELECTION INFO</div><div style={{padding:'6px 5px',color:'#9aa3ae',lineHeight:1.9}}><div>Selected <b style={{color:'#f1f3f6',float:'right'}}>{selected.length}</b></div><div>Fixture types <b style={{color:'#f1f3f6',float:'right'}}>{new Set(chosen.map(f=>f.type)).size}</b></div><div>Universes <b style={{color:'#f1f3f6',float:'right'}}>{new Set(chosen.map(f=>f.uni)).size}</b></div></div></div><div className="sidefoot">SESSION STATUS <b style={{color:'#d8dde4',float:'right'}}>LOCAL SHOW</b><br/>Output engine not connected<br/><span style={{color:'#59636f'}}>Offline programming mode</span></div></aside>
+   <aside className="panel"><div className="pbody groupOnly">{groups.map((g,i)=><div key={g} className={'group '+(group===g?'sel':'')} onClick={()=>chooseGroup(g)}><span className="gicon">{i===0?'▦':i===1?'L':i===2?'R':i===3?'F':i===4?'U':'A'}</span>{g}<span className="count">{g==='All Fixtures'?fixtures.length:fixtures.filter(f=>f.group===g).length}</span></div>)}</div></aside>
    <section className="center">
     <div className="liveSplit">
-    <div className="panel sheet"><div className="ph"><strong>FIXTURE SHEET</strong><span className="meta">{visible.length} FIXTURES · {selected.length} SELECTED</span></div><div className="sheettools"><div className="viewtabs">{['Fixture Sheet','Layout','DMX'].map(v=><button className={view===v?'active':''} onClick={()=>setView(v)} key={v}>{v}</button>)}</div><span className="sep"/><input className="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Filter fixtures…"/><button className="btn small" onClick={()=>setSelected(visible.map(f=>f.id))}>Select visible</button><button className="btn small" onClick={()=>setSelected([])}>None</button><span className="right hint">Select fixtures · empty cells are unpatched positions</span></div>
+    <div className="panel sheet"><div className="ph"><strong>FIXTURE SHEET</strong><span className="meta">{visible.length} FIXTURES · {selected.length} SELECTED</span></div><div className="sheettools"><div className="viewtabs">{['Fixture Sheet','Layout','DMX'].map(v=><button className={view===v?'active':''} onClick={()=>setView(v)} key={v}>{v}</button>)}</div><span className="sep"/><input className="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Filter fixtures…"/><button className="btn small" onClick={()=>setSelected(fixtures.map(f=>f.id))}>Select all</button><button className="btn small" onClick={()=>setSelected(visible.map(f=>f.id))}>Select visible</button><button className="btn small" onClick={()=>setSelected([])}>Clear</button><span className="right hint">Select fixtures · empty cells are unpatched positions</span></div>
      <div className="tablewrap">{view==='Fixture Sheet'?<div className="fixtureGrid squareFixtureGrid">{[...visible,...Array.from({length:Math.max(0,24-visible.length)},(_,i)=>({empty:true,key:`empty-${i}`}))].map((f,i)=>f.empty?<div key={f.key} className="fixtureTile emptyTile" aria-hidden="true"/>:<button key={f.id} className={'fixtureTile squareFixture '+(selected.includes(f.id)?'selected':'')} onClick={()=>toggle(f.id)} title={`${f.name} · U${f.uni} / ${f.addr}`}><span className="fixtureDot" style={{'--fixture-color':f.color,opacity:Math.max(.18,f.dim/100)}}/><b className="fixtureName">{f.name}</b><span className="fixtureAddress">{String(f.addr).padStart(3,'0')}</span></button>)}</div>:view==='Layout'?<div className="fixtureGrid layoutGrid">{visible.map(f=><button onClick={()=>toggle(f.id)} key={f.id} className={'fixtureTile '+(selected.includes(f.id)?'selected':'')}><div className="fixtureTileTop"><span className="tileId">{String(f.id).padStart(3,'0')}</span><span className="tileSelect">{selected.includes(f.id)?'✓':'+'}</span></div><div className="fixtureVisual"><span className="fixtureBeam" style={{background:f.color}}/><span className="fixtureLens" style={{background:f.color}}/></div><b className="fixtureName">{f.name}</b><span className="fixtureType">{f.group}</span></button>)}</div>:<table className="fixturetable"><thead><tr><th>FIXTURE</th><th>UNIVERSE</th><th>START ADDRESS</th><th>DIMMER DMX</th><th>PAN DMX</th><th>TILT DMX</th></tr></thead><tbody>{visible.map(f=><tr key={f.id}><td>{f.name}</td><td>{f.uni}</td><td>{f.addr}</td><td>{Math.round(f.dim*2.55)}</td><td>{f.pan}</td><td>{f.tilt}</td></tr>)}</tbody></table>}</div></div>
     <div className="panel scenePanel splitScenePanel"><div className="ph"><strong>SCENES</strong><span className="meta">{scenes.length} LOOKS</span></div><div className="sheettools sceneTools"><span className="hint">SCENE POOL</span><span className="right"/><button className="btn small" onClick={()=>{const sc={id:Math.max(0,...scenes.map(x=>x.id))+1,name:`SCENE ${String(scenes.length+1).padStart(2,'0')}`,color:chosen[0]?.color||'#ffffff',dim:chosen[0]?.dim??100};setScenes(a=>[...a,sc]);setActiveScene(sc.id)}}>＋ STORE LOOK</button><button className="btn small" onClick={()=>setScenes(initialScenes)}>RESET</button></div><div className="sceneSheetGrid">{[...scenes,...Array.from({length:Math.max(0,24-scenes.length)},(_,i)=>({empty:true,id:`scene-empty-${i}`}))].map(sc=>sc.empty?<div key={sc.id} className="sceneSquare emptyScene"/>:<button key={sc.id} className={'sceneSquare '+(activeScene===sc.id?'active':'')} onClick={()=>recallScene(sc)} title={`${sc.name} · ${sc.dim}%`}><span className="sceneDot" style={{background:sc.color,boxShadow:`0 0 12px ${sc.color}66`}}/><b>{sc.name}</b><small>{sc.dim===0?'BLACKOUT':`${sc.dim}%`}</small></button>)}</div></div>
     </div>
@@ -390,12 +426,13 @@ export default function App(){
    </section>
    <aside className="rightcol">
     <div className="panel presetpanel"><div className="ph"><strong>PRESET POOLS</strong><span className="meta">RECALL / STORE</span></div><div className="pbody"><div className="viewtabs" style={{marginBottom:5}}>{['Color','Position','Gobo','Beam'].map(a=><button key={a} className={attribute===a?'active':''} onClick={()=>setAttribute(a)}>{a.toUpperCase()}</button>)}</div><div className="presetgrid">{(attribute==='Color'?palette:attribute==='Position'?[{n:'DOWNSTAGE',c:'#4b5563'},{n:'UPSTAGE',c:'#697482'},{n:'AUDIENCE',c:'#46566b'},{n:'CENTER',c:'#87919c'},{n:'STAGE L',c:'#596778'},{n:'STAGE R',c:'#596778'}]:[{n:'OPEN',c:'#68727e'},{n:'GOBO 1',c:'#4c5662'},{n:'GOBO 2',c:'#4c5662'},{n:'NARROW',c:'#78828d'},{n:'WIDE',c:'#78828d'},{n:'PRISM',c:'#78828d'}]).map(p=><button key={p.n} className="preset" onClick={()=>attribute==='Color'?applyColor(p):null}><span className="mini" style={{background:p.c}}/><b>{p.n.toUpperCase()}</b></button>)}</div><div className="sceneActions"><button className="btn small">STORE</button><button className="btn small">UPDATE</button><button className="btn small">DELETE</button></div></div></div>
-   </aside>
-  </main>
-  <div className={'commandDock '+(!cmdOpen?'collapsed':'')}>
+    <div className={'commandDock '+(!cmdOpen?'collapsed':'')}>
+   
    <div className="commandHead"><span><b>COMMAND LINE</b><small>{cmdHistory}</small></span><button className="dockToggle" onClick={()=>setCmdOpen(!cmdOpen)}>{cmdOpen?'−':'⌃'}</button></div>
    {cmdOpen&&<><div className="commandInput"><span className="cmdPrompt">›</span><input aria-label="Console command" value={command} onChange={e=>setCommand(e.target.value)} onKeyDown={e=>e.key==='Enter'&&runCommand()} placeholder="Fixture 1 Thru 4 · At 75 · Full"/><button onClick={runCommand}>↵</button></div><div className="commandKeys">{['1','2','3','FIXTURE','4','5','6','THRU','7','8','9','AT','0','SPACE','BACK','ENTER'].map(k=><button key={k} className={['AT','THRU','FIXTURE','ENTER'].includes(k)?'keyFn':''} onClick={()=>addKey(k)}>{k==='SPACE'?'SPACE':k==='BACK'?'⌫':k}</button>)}<button className="keyWide" onClick={()=>addKey('FULL')}>FULL</button><button className="keyWide" onClick={()=>addKey('CLEAR')}>CLEAR INPUT</button></div></>}
-  </div>
+    </div>
+   </aside>
+  </main>
   <footer className="bottom"><span><b>PROGRAMMER</b> {selected.length?'ACTIVE':'CLEAR'}</span><span>SELECTED <b>{selected.length}</b></span><span>DMX UNIVERSES <b>02</b></span><span>FPS <b>60</b></span><span>SYNC <b>INTERNAL</b></span><div className="master">GRAND MASTER <b>{master}%</b><input type="range" min="0" max="100" value={master} onChange={e=>setMaster(Number(e.target.value))}/></div></footer>
  </div>
 }
