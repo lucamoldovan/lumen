@@ -1,0 +1,91 @@
+const ARTNET_ID = new TextEncoder().encode('Art-Net\0');
+const SACN_ID = new TextEncoder().encode('ASC-E1.17\0\0\0');
+
+const asBytes = values => values instanceof Uint8Array ? values : Uint8Array.from(values || []);
+const writeU16BE = (view, offset, value) => view.setUint16(offset, value, false);
+const writeU16LE = (view, offset, value) => view.setUint16(offset, value, true);
+const writeU32BE = (view, offset, value) => view.setUint32(offset, value, false);
+const writePduLength = (view, offset, length) => writeU16BE(view, offset, 0x7000 | length);
+
+export function buildArtDmxPacket({ universe, slots, sequence = 0, physical = 0 }) {
+  const portAddress = Number(universe) - 1;
+  if (!Number.isInteger(portAddress) || portAddress < 0 || portAddress > 0x7fff) throw new RangeError('Art-Net universe must be 1–32768');
+  const data = asBytes(slots);
+  if (data.length < 1 || data.length > 512) throw new RangeError('DMX data must contain 1–512 slots');
+  const length = Math.max(2, data.length + (data.length % 2));
+  const packet = new Uint8Array(18 + length);
+  packet.set(ARTNET_ID, 0);
+  const view = new DataView(packet.buffer);
+  writeU16LE(view, 8, 0x5000);
+  writeU16BE(view, 10, 14);
+  packet[12] = Number(sequence) & 0xff;
+  packet[13] = Number(physical) & 0xff;
+  packet[14] = portAddress & 0xff;
+  packet[15] = (portAddress >> 8) & 0x7f;
+  writeU16BE(view, 16, length);
+  packet.set(data, 18);
+  return packet;
+}
+
+export function buildSacnDataPacket({ universe, slots, cid, sourceName = 'LUMEN', priority = 100, sequence = 0, preview = false }) {
+  const universeNumber = Number(universe);
+  if (!Number.isInteger(universeNumber) || universeNumber < 1 || universeNumber > 63999) throw new RangeError('sACN universe must be 1–63999');
+  const data = asBytes(slots);
+  if (data.length < 1 || data.length > 512) throw new RangeError('DMX data must contain 1–512 slots');
+  if (!cid || cid.length !== 16) throw new TypeError('sACN requires a 16-byte CID');
+  const packet = new Uint8Array(126 + data.length);
+  const view = new DataView(packet.buffer);
+  writeU16BE(view, 0, 0x0010);
+  writeU16BE(view, 2, 0);
+  packet.set(SACN_ID, 4);
+  writePduLength(view, 16, packet.length - 16);
+  writeU32BE(view, 18, 0x00000004);
+  packet.set(asBytes(cid), 22);
+  writePduLength(view, 38, packet.length - 38);
+  writeU32BE(view, 40, 0x00000002);
+  const encodedName = new TextEncoder().encode(String(sourceName).slice(0, 63));
+  packet.set(encodedName, 44);
+  packet[108] = Math.max(0, Math.min(200, Number(priority) || 100));
+  writeU16BE(view, 109, 0);
+  packet[111] = Number(sequence) & 0xff;
+  packet[112] = preview ? 0x80 : 0;
+  writeU16BE(view, 113, universeNumber);
+  writePduLength(view, 115, packet.length - 115);
+  packet[117] = 0x02;
+  packet[118] = 0xa1;
+  writeU16BE(view, 119, 0);
+  writeU16BE(view, 121, 1);
+  writeU16BE(view, 123, data.length + 1);
+  packet[125] = 0;
+  packet.set(data, 126);
+  return packet;
+}
+
+export class LocalDmxBridge {
+  constructor(url = 'ws://127.0.0.1:17890') {
+    this.url = url;
+    this.socket = null;
+    this.listeners = new Set();
+  }
+  get connected() { return this.socket?.readyState === WebSocket.OPEN; }
+  subscribe(listener) { this.listeners.add(listener); return () => this.listeners.delete(listener); }
+  emit(status) { for (const listener of this.listeners) listener(status); }
+  connect() {
+    if (typeof WebSocket === 'undefined') throw new Error('WebSocket is not available in this browser');
+    if (this.connected) return Promise.resolve(true);
+    return new Promise((resolve, reject) => {
+      const socket = new WebSocket(this.url);
+      socket.binaryType = 'arraybuffer';
+      const timeout = setTimeout(() => { socket.close(); reject(new Error('Local DMX bridge connection timed out')); }, 2500);
+      socket.onopen = () => { clearTimeout(timeout); this.socket = socket; this.emit({ connected: true }); resolve(true); };
+      socket.onerror = () => { clearTimeout(timeout); this.emit({ connected: false }); reject(new Error('Local DMX bridge is unavailable')); };
+      socket.onclose = () => { this.socket = null; this.emit({ connected: false }); };
+      socket.onmessage = event => this.emit({ connected: true, message: event.data });
+    });
+  }
+  send(packet) {
+    if (!this.connected) throw new Error('Local DMX bridge is not connected');
+    this.socket.send(asBytes(packet));
+  }
+  close() { this.socket?.close(); this.socket = null; }
+}
