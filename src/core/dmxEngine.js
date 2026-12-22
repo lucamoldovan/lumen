@@ -71,6 +71,6 @@ export function applyGrandMaster(universes, master = 100) {
   const scale = clamp(master, 0, 100) / 100;
   return universes.map(universe => ({
     ...universe,
-    slots: Uint8Array.from(universe.slots, (value, index) => index % 512 === 0 ? value : Math.round(value * scale)),
+    slots: Uint8Array.from(universe.slots, value => Math.round(value * scale)),
   }));
 }
