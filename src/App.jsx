@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createProgrammer, setProgrammerValue, clearProgrammer } from './core/programmer.js';
 import { buildDmxUniverses, applyGrandMaster } from './core/dmxEngine.js';
 import { createShowSnapshot, loadShowFromBrowser, saveShowToBrowser, exportShowFile, importShowFile } from './core/showStorage.js';
+import { parseCommand } from './core/commands.js';
 
 const seed = [
   {id:1,name:'MH SPOT 01',type:'Robe MegaPointe',group:'Stage Left',uni:1,addr:1,dim:82,pan:128,tilt:142,color:'#4b78ff',gobo:'Open',beam:'Spot'},
@@ -679,7 +680,7 @@ export default function App(){
  useEffect(()=>{const onKey=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveShowNow()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undoLast()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redoLast()}};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[fixtures,scenes,cues,buskPresets,buskManualColumns,outputProtocol,outputEnabled,outputInterface,outputIp,outputMode,outputRows]);
  const patchFootprint=f=>patchProfiles.find(p=>p.name===f.type)?.channels||8;
  const patchConflict=(u,a,ch,ignore=[])=>fixtures.some(f=>f.uni===u&&!ignore.includes(f.id)&&a<=f.addr+patchFootprint(f)-1&&a+ch-1>=f.addr);
- const patchAdd=(opts={})=>{const profile=opts.profile||selectedPatchProfile,count=Math.max(1,Math.min(24,Number(opts.quantity??patchQuantity)||1)),ch=profile.channels,start=Number(opts.address??patchAddress),universe=Number(opts.universe??patchUniverse),fixtureGroup=opts.group||patchGroup;if(!Number.isInteger(start)||start<1||start+(count-1)*ch+ch-1>512){setCmdHistory('Patch rejected · address range exceeds universe');return}const additions=[];for(let i=0;i<count;i++){const addr=start+i*ch;if(patchConflict(universe,addr,ch)||additions.some(f=>addr<=f.addr+ch-1&&addr+ch-1>=f.addr)){setCmdHistory('Patch rejected · DMX address conflict');return}const id=Math.max(0,...fixtures.map(f=>f.id),...additions.map(f=>f.id))+1;additions.push({id,name:profile.name.toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim()+' '+String(fixtures.length+additions.length+1).padStart(2,'0'),type:profile.name,profileId:profile.id==='dimmer'?'generic-dimmer-1ch':profile.id==='rgbw'?'generic-rgbw-4ch':undefined,group:fixtureGroup,uni:universe,addr,dim:0,pan:128,tilt:128,color:hslHex(((id-1)*30)%360,86,60),gobo:'Open',beam:profile.category})}setFixtures(fs=>[...fs,...additions]);setPatchSelected(additions.map(f=>f.id));setPatchAddress(start+count*ch<=512?start+count*ch:1);setCmdHistory(count+' fixture'+(count===1?'':'s')+' patched · U'+universe)};
+ const patchAdd=(opts={})=>{const profile=opts.profile||selectedPatchProfile,count=Math.max(1,Math.min(24,Number(opts.quantity??patchQuantity)||1)),ch=profile.channels,start=Number(opts.address??patchAddress),universe=Number(opts.universe??patchUniverse),fixtureGroup=opts.group||patchGroup;if(!Number.isInteger(start)||start<1||start+(count-1)*ch+ch-1>512){setCmdHistory('Patch rejected · address range exceeds universe');return false}const additions=[];for(let i=0;i<count;i++){const addr=start+i*ch;if(patchConflict(universe,addr,ch)||additions.some(f=>addr<=f.addr+ch-1&&addr+ch-1>=f.addr)){setCmdHistory('Patch rejected · DMX address conflict');return false}const id=Math.max(0,...fixtures.map(f=>f.id),...additions.map(f=>f.id))+1;additions.push({id,name:profile.name.toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim()+' '+String(fixtures.length+additions.length+1).padStart(2,'0'),type:profile.name,profileId:profile.id==='dimmer'?'generic-dimmer-1ch':profile.id==='rgbw'?'generic-rgbw-4ch':undefined,group:fixtureGroup,uni:universe,addr,dim:0,pan:128,tilt:128,color:hslHex(((id-1)*30)%360,86,60),gobo:'Open',beam:profile.category})}setFixtures(fs=>[...fs,...additions]);setPatchSelected(additions.map(f=>f.id));setPatchAddress(start+count*ch<=512?start+count*ch:1);setCmdHistory(count+' fixture'+(count===1?'':'s')+' patched · U'+universe);return true};
  const patchDelete=()=>{if(!patchSelected.length)return;setFixtures(fs=>fs.filter(f=>!patchSelected.includes(f.id)));setPatchSelected([]);setCmdHistory('Removed patched fixtures')};
  const fixtureGroups=[...new Set(fixtures.map(f=>f.group).filter(Boolean))].sort(); const groups=['All Fixtures',...fixtureGroups];
  const visible=useMemo(()=>fixtures.filter(f=>(group==='All Fixtures'||f.group===group)&&(`${f.name} ${f.type} ${f.group}`.toLowerCase().includes(filter.toLowerCase()))),[fixtures,group,filter]);
@@ -699,34 +700,59 @@ export default function App(){
  const storeScene=()=>{const id=Math.max(0,...scenes.map(x=>x.id))+1;const fixtureValues=Object.fromEntries(fixtures.filter(f=>selected.includes(f.id)).map(f=>[String(f.id),{dim:f.dim,pan:f.pan,tilt:f.tilt,color:f.color,gobo:f.gobo,beam:f.beam,zoom:f.zoom,focus:f.focus}]));const first=fixtures.find(f=>selected.includes(f.id));const scene={id,name:`SCENE ${String(id).padStart(2,'0')}`,color:first?.color||'#ffffff',dim:first?.dim??100,fixtureValues,fixtureIds:selected.slice()};setScenes(a=>[...a,scene]);setActiveScene(id);setCmdHistory(`Stored scene ${id} · ${Object.keys(fixtureValues).length} fixtures`)};
  const playCue=i=>{setActiveExec(i);setCues(cs=>cs.map((c,j)=>({...c,state:j===i?'PLAYING':'READY'})));const cue=cues[i];const targetScene=cue?.sceneId?scenes.find(scene=>scene.id===cue.sceneId):scenes[i];if(targetScene)recallScene(targetScene)};
  const runCommand=()=>{
-  const raw=command.trim(); if(!raw)return; const v=raw.toLowerCase();
-  const done=(msg)=>{setCmdHistory(msg);setCommand('')};
-  if(v==='clear selection'||v==='select none'){setSelected([]);done('Selection cleared');return}
-  if(v==='clear'||v==='clear programmer'){setProgrammer(p=>clearProgrammer(p));done('Programmer cleared · live values held');return}
-  if(v==='full'||v==='at full'){update('dim',100);done(`Dimmer FULL · ${selected.length} fixtures`);return}
-  if(v==='zero'||v==='at 0'){update('dim',0);done(`Dimmer 0 · ${selected.length} fixtures`);return}
-  const fixtureMatch=v.match(/^(?:fixture|fixtures|fi)\s+(\d+)(?:\s+(?:thru|through|t)\s+(\d+))?$/);
-  if(fixtureMatch){const a=Number(fixtureMatch[1]),b=Number(fixtureMatch[2]||a);setSelected(fixtures.filter(f=>f.id>=Math.min(a,b)&&f.id<=Math.max(a,b)).map(f=>f.id));done(`Selected fixtures ${a}${fixtureMatch[2]?` thru ${b}`:''}`);return}
-  const groupMatch=groups.find(g=>g.toLowerCase()===v.replace(/^group\s+/,''));
-  if(groupMatch){chooseGroup(groupMatch);done(`Group ${groupMatch} selected`);return}
-  const colorMatch=palette.find(p=>p.n.toLowerCase()===v.replace(/^color\s+/,''));
-  if(colorMatch){applyColor(colorMatch);done(`Color ${colorMatch.n} · ${selected.length} fixtures`);return}
-  const attrMatch=v.match(/^(?:at\s+)?(dim|dimmer|pan|tilt)\s+(-?\d+(?:\.\d+)?)$/);
-  const atMatch=v.match(/^at\s+(-?\d+(?:\.\d+)?)$/);
-  if(attrMatch||atMatch){const key=attrMatch?(attrMatch[1].startsWith('dim')?'dim':attrMatch[1]):attribute.toLowerCase()==='position'?'pan':'dim';const n=Number((attrMatch||atMatch)[2]??(atMatch||[])[1]);const max=key==='dim'?100:255;update(key,Math.max(0,Math.min(max,n)));done(`${key.toUpperCase()} ${n} · ${selected.length} fixtures`);return}
-  const pm=v.match(/^patch\\s+(\\d+)\\s+(.+?)\\s+at\\s+(\\d+)(?:\\s+u(?:niverse)?\\s*(\\d+))?$/i);
-  if(pm){const p=patchProfiles.find(x=>x.name.toLowerCase()===pm[2].trim());if(!p){done('Unknown fixture profile: '+pm[2]);return}patchAdd({profile:p,quantity:Number(pm[1]),address:Number(pm[3]),universe:Number(pm[4]||patchUniverse)});done('Patch command · '+pm[1]+' × '+p.name);return}
-  const mm=v.match(/^(?:move|position)\\s+(?:fixture\\s+)?(\\d+)\\s+(?:to\\s+)?(-?\\d+(?:\\.\\d+)?)\\s*[, ]\\s*(-?\\d+(?:\\.\\d+)?)$/);
-  if(mm){const id=Number(mm[1]),x=Math.max(2,Math.min(98,Number(mm[2]))),y=Math.max(2,Math.min(98,Number(mm[3])));if(!fixtures.some(f=>f.id===id)){done('Fixture '+id+' not found');return}setFixtures(fs=>fs.map(f=>f.id===id?{...f,x,y}:f));setSelected([id]);done('Moved fixture '+id+' · '+x+'% / '+y+'%');return}
-  if(v==='layout reset'){setFixtures(fs=>fs.map(f=>({...f,x:undefined,y:undefined})));done('Visualizer layout reset');return}
-  if(v==='beams on'||v==='beams off'){setShowBeams(v==='beams on');done(v==='beams on'?'Beam preview enabled':'Beam preview disabled');return}
-  if(v==='undo'){done(undoLast()?'Undo · programmer change reverted':'Nothing to undo');return}
-  if(v==='redo'){done(redoLast()?'Redo · programmer change restored':'Nothing to redo');return}
-  if(v==='blackout'){setMaster(0);done('Grand Master BLACKOUT');return}
-  if(v==='release'){setProgrammer(p=>clearProgrammer(p));done('Programmer released · fixture values held');return}
-  if(v==='back'){playCue((activeExec-1+cues.length)%cues.length);done('Playback BACK');return}
-  if(v==='go'){playCue((activeExec+1)%cues.length);done('Playback GO');return}
-  done(`Unknown command: ${raw}`);
+  const raw=command.trim();if(!raw)return;
+  const parsed=parseCommand(raw);
+  const done=message=>{setCmdHistory(message);setCommand('')};
+  if(parsed.type==='selectFixtures'){
+    const low=Math.min(parsed.from,parsed.to),high=Math.max(parsed.from,parsed.to);
+    const ids=fixtures.filter(f=>f.id>=low&&f.id<=high).map(f=>f.id);
+    setSelected(ids);done(`Selected ${ids.length} fixtures · ${low} thru ${high}`);return;
+  }
+  if(parsed.type==='selectGroup'){
+    const found=groups.find(g=>g.toLowerCase()===parsed.name);
+    if(!found){done('Unknown group: '+parsed.name);return}
+    chooseGroup(found);done('Group '+found+' selected');return;
+  }
+  if(parsed.type==='setAttribute'){
+    const max=parsed.attribute==='dim'?100:255;
+    update(parsed.attribute,Math.max(0,Math.min(max,parsed.value)));
+    done(parsed.attribute.toUpperCase()+' '+Math.max(0,Math.min(max,parsed.value))+' · '+selected.length+' fixtures');return;
+  }
+  if(parsed.type==='setColor'){
+    const color=palette.find(item=>item.n.toLowerCase()===parsed.name);
+    if(!color){done('Unknown color palette: '+parsed.name);return}
+    applyColor(color);done('Color '+color.n+' · '+selected.length+' fixtures');return;
+  }
+  if(parsed.type==='patch'){
+    const profile=patchProfiles.find(item=>item.name.toLowerCase()===parsed.profile);
+    if(!profile){done('Unknown fixture profile: '+parsed.profile);return}
+    const ok=patchAdd({profile,quantity:parsed.quantity,address:parsed.address,universe:parsed.universe});
+    if(ok)done('Patch command · '+parsed.quantity+' × '+profile.name);else setCommand('');
+    return;
+  }
+  if(parsed.type==='moveFixture'){
+    const fixture=fixtures.find(item=>item.id===parsed.id);
+    if(!fixture){done('Fixture '+parsed.id+' not found');return}
+    const x=Math.max(2,Math.min(98,parsed.x)),y=Math.max(2,Math.min(98,parsed.y));
+    setFixtures(items=>items.map(item=>item.id===parsed.id?{...item,x,y}:item));
+    setSelected([parsed.id]);done('Moved fixture '+parsed.id+' · '+x+'% / '+y+'%');return;
+  }
+  if(parsed.type==='full'||parsed.type==='zero'){
+    const value=parsed.type==='full'?100:0;update('dim',value);done('Dimmer '+value+' · '+selected.length+' fixtures');return;
+  }
+  if(parsed.type==='clearProgrammer'){setProgrammer(p=>clearProgrammer(p));done('Programmer cleared · live values held');return}
+  if(parsed.type==='clearSelection'){setSelected([]);done('Selection cleared');return}
+  if(parsed.type==='undo'){done(undoLast()?'Undo · programmer change reverted':'Nothing to undo');return}
+  if(parsed.type==='redo'){done(redoLast()?'Redo · programmer change restored':'Nothing to redo');return}
+  if(parsed.type==='blackout'){setMaster(0);done('Grand Master BLACKOUT');return}
+  if(parsed.type==='release'){setProgrammer(p=>clearProgrammer(p));done('Programmer released · fixture values held');return}
+  if(parsed.type==='back'||parsed.type==='go'){
+    const next=(activeExec+(parsed.type==='go'?1:-1)+cues.length)%cues.length;
+    playCue(next);done('Playback '+parsed.type.toUpperCase());return;
+  }
+  if(parsed.type==='layoutReset'){setFixtures(items=>items.map(f=>({...f,x:undefined,y:undefined})));done('Visualizer layout reset');return}
+  if(parsed.type==='beamsOn'||parsed.type==='beamsOff'){setShowBeams(parsed.type==='beamsOn');done(parsed.type==='beamsOn'?'Beam preview enabled':'Beam preview disabled');return}
+  done('Unknown command: '+raw);
  };
  const addKey=(k)=>{if(k==='ENTER'){runCommand();return}if(k==='BACK'){setCommand(c=>c.slice(0,-1));return}if(k==='CLEAR'){setCommand('');return}setCommand(c=>c+(k==='SPACE'?' ':k))};
  const toggleFullscreen=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();setFullscreen(true)}else{await document.exitFullscreen();setFullscreen(false)}}catch(e){setCmdHistory('Fullscreen unavailable in this window')}};
