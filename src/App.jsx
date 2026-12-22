@@ -340,7 +340,7 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 /* Compact live workspace: groups-only rail, sheet-owned selection and right-side command console. */
 .workspace{grid-template-columns:154px minmax(420px,1fr) 260px}
 .workspace>.center{min-height:0}
-.workspace>.rightcol{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:0;min-height:0}
+.workspace>.rightcol{display:grid;grid-template-rows:minmax(0,1.08fr) minmax(0,.9fr);gap:5px;min-height:0}
 .workspace>.rightcol>.presetpanel{min-height:0;flex:none;height:100%}
 .workspace>.rightcol>.commandDock{min-height:0;height:100%;margin:0;display:flex;flex-direction:column;align-self:stretch;border:0;border-left:1px solid #383838;border-top:1px solid #383838;background:#050505}
 .workspace>.rightcol>.commandDock .commandHead{min-height:34px;height:34px;flex-shrink:0;border-right:0;border-bottom:1px solid #383838;padding:0 9px}
