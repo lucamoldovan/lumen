@@ -43,8 +43,8 @@ export function buildSacnDataPacket({ universe, slots, cid, sourceName = 'LUMEN'
   packet.set(asBytes(cid), 22);
   writePduLength(view, 38, packet.length - 38);
   writeU32BE(view, 40, 0x00000002);
-  const encodedName = new TextEncoder().encode(String(sourceName).slice(0, 63));
-  packet.set(encodedName, 44);
+  const encodedName = new TextEncoder().encode(String(sourceName));
+  packet.set(encodedName.slice(0, 63), 44);
   packet[108] = Math.max(0, Math.min(200, Number(priority) || 100));
   writeU16BE(view, 109, 0);
   packet[111] = Number(sequence) & 0xff;
@@ -67,7 +67,7 @@ export class LocalDmxBridge {
     this.socket = null;
     this.listeners = new Set();
   }
-  get connected() { return this.socket?.readyState === WebSocket.OPEN; }
+  get connected() { return typeof WebSocket !== 'undefined' && this.socket?.readyState === WebSocket.OPEN; }
   subscribe(listener) { this.listeners.add(listener); return () => this.listeners.delete(listener); }
   emit(status) { for (const listener of this.listeners) listener(status); }
   connect() {
