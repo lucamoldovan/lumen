@@ -1,16 +1,41 @@
-# React + Vite
+# LUMEN
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+LUMEN is a browser-based lighting-control workspace built with React and Vite. The current interface is intentionally kept as the dark console UI while the control model is being separated into reusable systems.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 22+
+- `npm install`
+- `npm run dev`
+- `npm test`
+- `npm run build`
 
-## React Compiler
+Vercel remains the web preview/deployment target. A browser deployment is not itself a local DMX transmitter.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Current core modules
 
-## Expanding the Oxlint configuration
+| Module | Responsibility |
+|---|---|
+| `src/core/fixtureProfiles.js` | Fixture profile schema, generic starter profiles and validation |
+| `src/core/programmer.js` | Attribute-level programmer buffer, clear, undo and redo primitives |
+| `src/core/dmxEngine.js` | 512-slot universe composition, fixture encoding and Grand Master dimmer scaling |
+| `src/core/playback.js` | Cue snapshots, playback recall/release and HTP dimmer resolution |
+| `src/core/commands.js` | Console command parsing |
+| `src/core/showStorage.js` | Versioned show snapshots, validation, browser save/load and JSON import/export |
+| `src/core/protocols.js` | ArtDmx and sACN packet encoders plus a WebSocket interface for a future local bridge |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Important limitations
+
+- The existing named Robe, Martin and Chauvet demo profiles are not certified fixture personalities. Do not send them to real fixtures until their manufacturer channel maps and modes have been verified.
+- Only the generic Dimmer and RGBW patch entries are currently mapped to the generic DMX encoder. Unmapped fixtures are reported as visual-only in the DMX preview.
+- Art-Net and sACN packet construction is implemented and tested as byte encoders, but the web app does not open UDP sockets. The local WebSocket bridge is an interface contract only; no bridge service is included yet.
+- The Output workspace is explicitly a simulation. It must not be represented as transmitting until a local transport is connected and verified.
+- Browser show autosave is origin-specific. Use Export to make a portable `.lumen.json` backup.
+
+## Engineering principles
+
+1. Keep the approved console interface stable.
+2. Keep fixture data, programmer data, playback state and output frames separate.
+3. Treat fixture personalities as authoritative data, never infer a manufacturer's channel map.
+4. Keep output disabled until transport, universe mapping and safety checks are verified.
+5. Add regression tests for core logic before wiring new UI controls.
