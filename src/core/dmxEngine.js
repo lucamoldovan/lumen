@@ -11,7 +11,7 @@ const hexToRgb = hex => {
 const toByte = value => Math.round(clamp(value, 0, 255));
 
 export function createUniverse(universe = 1) {
-  return { universe, slots: new Uint8Array(DMX_SLOTS), patched: 0, warnings: [] };
+  return { universe, slots: new Uint8Array(DMX_SLOTS), dimmerSlots: [], patched: 0, warnings: [] };
 }
 
 export function encodeFixture(fixture, profile) {
@@ -62,6 +62,8 @@ export function buildDmxUniverses(fixtures, profiles = {}) {
     const encoded = encodeFixture(fixture, profile);
     for (let index = 0; index < encoded.bytes.length; index++) universe.slots[address - 1 + index] = encoded.bytes[index];
     universe.patched += 1;
+    const dimmerOffset = profile.attributes?.dim?.offset;
+    if (Number.isInteger(dimmerOffset)) universe.dimmerSlots.push(address - 1 + dimmerOffset);
     if (encoded.warning) warnings.push(`${fixture.name}: ${encoded.warning}`);
   }
   return { universes: [...universes.values()], warnings };
@@ -71,6 +73,6 @@ export function applyGrandMaster(universes, master = 100) {
   const scale = clamp(master, 0, 100) / 100;
   return universes.map(universe => ({
     ...universe,
-    slots: Uint8Array.from(universe.slots, value => Math.round(value * scale)),
+    slots: Uint8Array.from(universe.slots, (value, index) => universe.dimmerSlots.includes(index) ? Math.round(value * scale) : value),
   }));
 }
