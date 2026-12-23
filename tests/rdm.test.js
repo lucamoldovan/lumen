@@ -5,7 +5,7 @@ import { buildArtTodRequest, parseArtTodData } from '../src/core/rdm.js';
 test('ArtTodRequest encodes the selected Art-Net Port-Address', () => {
   const packet = buildArtTodRequest(258);
   assert.equal(packet.length, 56);
-  assert.equal(packet.subarray(0, 8).toString(), 'Art-Net\0');
+  assert.equal(new TextDecoder().decode(packet.subarray(0, 8)), 'Art-Net\0');
   assert.equal(packet[8], 0);
   assert.equal(packet[9], 0x80);
   assert.equal(packet[11], 14);
