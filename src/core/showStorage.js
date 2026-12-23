@@ -25,6 +25,10 @@ export function validateShowSnapshot(snapshot) {
     ids.add(String(fixture.id));
     if (address < 1 || address > 512) errors.push(`${fixture.name || fixture.id}: address outside DMX universe`);
     const profile = getProfile(fixture.profileId, snapshot.customProfiles || []);
+    if (fixture.profileId && !profile) errors.push(`${fixture.name || fixture.id}: fixture profile ${fixture.profileId} is missing from this show`);
+    if (fixture.multiBreak && (!Array.isArray(fixture.mvrAddresses) || fixture.mvrAddresses.length < 2)) errors.push(`${fixture.name || fixture.id}: multi-break fixture is missing its break addresses`);
+    if (fixture.mvrAddresses !== undefined && !Array.isArray(fixture.mvrAddresses)) errors.push(`${fixture.name || fixture.id}: MVR addresses must be an array`);
+    for (const breakAddress of Array.isArray(fixture.mvrAddresses) ? fixture.mvrAddresses : []) if (!Number.isInteger(Number(breakAddress.break)) || Number(breakAddress.break) < 0 || !Number.isInteger(Number(breakAddress.universe)) || Number(breakAddress.universe) < 1 || Number(breakAddress.universe) > 63999 || !Number.isInteger(Number(breakAddress.address)) || Number(breakAddress.address) < 1 || Number(breakAddress.address) > 512) errors.push(`${fixture.name || fixture.id}: invalid MVR break address`);
     if (profile && Number.isInteger(address) && address >= 1 && address + profile.channels - 1 > 512) errors.push(`${fixture.name || fixture.id}: fixture footprint crosses universe boundary`);
     if (profile && Number.isInteger(address) && address >= 1 && address + profile.channels - 1 <= 512) {
       for (let slot = address; slot < address + profile.channels; slot++) {
