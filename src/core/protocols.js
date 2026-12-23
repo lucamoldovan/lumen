@@ -45,17 +45,23 @@ export function parseArtPollReply(input, sourceAddress = '') {
   if (view.getUint16(8, true) !== 0x2100) return null;
   const readText = (start, end) => new TextDecoder().decode(packet.slice(start, end)).replace(/\\0.*$/s, '').trim();
   const ip = [...packet.slice(10, 14)].join('.');
+  const net = packet[18] & 0x7f;
+  const subNet = packet[19] & 0x0f;
+  const numPorts = (packet[172] << 8) | packet[173];
+  const swOut = [...packet.slice(190, 194)];
   return {
     ip: ip === '0.0.0.0' ? sourceAddress : ip,
     port: view.getUint16(14, true),
+    firmware: (packet[16] << 8) | packet[17],
     shortName: readText(26, 44),
     longName: readText(44, 108),
     report: readText(108, 172),
-    numPorts: view.getUint16(172, false),
+    numPorts,
     portTypes: [...packet.slice(174, 178)],
-    goodOutput: [...packet.slice(178, 182)],
-    portAddresses: [view.getUint16(190, true), view.getUint16(192, true), view.getUint16(194, true), view.getUint16(196, true)],
+    goodOutput: [...packet.slice(182, 186)],
+    portAddresses: swOut.map(value => (net << 8) | (subNet << 4) | (value & 0x0f)),
     style: packet[200],
+    bindIndex: packet[212] || 1,
     source: sourceAddress
   };
 }
