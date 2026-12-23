@@ -4,7 +4,7 @@ import { parseCommand } from '../src/core/commands.js';
 import { createProgrammer, setProgrammerValue, clearProgrammer, programmerFixtureValues } from '../src/core/programmer.js';
 import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
-import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback } from '../src/core/playback.js';
+import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback } from '../src/core/playback.js';
 import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
 import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser.js';
 import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames } from '../src/core/outputSafety.js';
@@ -58,9 +58,15 @@ test('show files reject invalid patch data and validate custom personalities and
 test('playback applies fade-in interpolation and a timed release', () => {
   const cue = createCue('Blue', { '1': { color: '#0000ff', dim: 80 } }, { id: 'blue', fadeIn: 2, fadeOut: 2 });
   let state = recallCue(createPlaybackState(), cue, 0);
-  assert.equal(resolvePlayback([{ id: 1, color: '#ffffff', dim: 0 }], state, 1000)[0].dim, 40);
+  let frame = advancePlayback([{ id: 1, color: '#ffffff', dim: 0 }], state, 1000);
+  assert.equal(frame.fixtures[0].dim, 40);
+  state = frame.playback;
   state = beginReleaseCue(state, 'blue', 1000);
-  assert.ok(resolvePlayback([{ id: 1, color: '#ffffff', dim: 0 }], state, 2000)[0].dim < 40);
+  frame = advancePlayback([{ id: 1, color: '#ffffff', dim: 0 }], state, 2000);
+  assert.ok(frame.fixtures[0].dim < 40);
+  assert.equal(Object.keys(frame.playback.playbacks).length, 1);
+  frame = advancePlayback([{ id: 1, color: '#ffffff', dim: 0 }], frame.playback, 3000);
+  assert.equal(Object.keys(frame.playback.playbacks).length, 0);
   state = releaseCue(state, 'blue');
   assert.equal(Object.keys(state.playbacks).length, 0);
 });
