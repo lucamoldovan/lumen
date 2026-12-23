@@ -69,7 +69,7 @@ function sendDmx(state, universe, slots) {
   const route = state.routes.find(item => item.enabled && Number(item.universe) === universe);
   if (!route) throw new Error('Universe ' + universe + ' is not enabled');
   const packet = state.protocol === 'ART-NET'
-    ? buildArtDmxPacket({ universe, slots, sequence: (state.sequence = (state.sequence + 1) & 255) })
+    ? buildArtDmxPacket({ universe, slots, sequence: ((state.sequences.set(universe, ((state.sequences.get(universe) || 0) + 1) & 255), state.sequences.get(universe))) })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence: (state.sequence = (state.sequence + 1) & 255) });
   const port = state.protocol === 'ART-NET' ? 6454 : 5568;
   udp.send(packet, port, destination(route, state.protocol, universe));
@@ -88,7 +88,7 @@ function handle(socket, state, opcode, payload) {
     if (message.type === 'arm') {
       const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
       if (message.confirmed !== true || !check.valid) { sendJson(socket, { type: 'armed', ok: false, errors: message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
-      state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.blackout = false; state.sequence = 0; state.lastSent = new Map();
+      state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.blackout = false; state.sequences = new Map(); state.lastSent = new Map();
       sendJson(socket, { type: 'armed', ok: true, protocol: state.protocol, routes: state.routes.filter(x => x.enabled).length }); return;
     }
     if (message.type === 'blackout') { state.blackout = true; blackout(state); sendJson(socket, { type: 'blackout', ok: true }); return; }
