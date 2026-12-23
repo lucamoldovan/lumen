@@ -51,7 +51,7 @@ export function convertOflFixtureToProfiles(fixture, options = {}) {
       }
       if (attribute && !attributes[attribute]) {
         const capabilities = channel.capabilities || (channel.capability ? [channel.capability] : []);
-        const valueMap = capabilities.map(capability => { const range = capability.dmxRange; const from = Array.isArray(range) ? Number(range[0]) : Number(range?.start); const to = Array.isArray(range) ? Number(range[1]) : Number(range?.end); return { value: String(capability.name || capability.type || '').trim(), from, to }; }).filter(item => item.value && Number.isInteger(item.from) && Number.isInteger(item.to) && item.from >= 0 && item.to >= item.from && item.to <= 255);
+        const valueMap = capabilities.map(capability => { const range = capability.dmxRange; const from = Array.isArray(range) ? Number(range[0]) : Number(range?.start); const to = Array.isArray(range) ? Number(range[1]) : Number(range?.end); return { value: String(capability.name || capability.shutterEffect || capability.effectPreset || capability.effectName || capability.type || '').trim(), from, to }; }).filter(item => item.value && Number.isInteger(item.from) && Number.isInteger(item.to) && item.from >= 0 && item.to >= item.from && item.to <= 255);
         attributes[attribute] = { offset, resolution: 8, ...(defaultValue === undefined ? {} : { defaultValue }), ...(valueMap.length ? { valueMap } : {}) };
       } else if (defaultValue !== undefined) defaults.push({ offset, value: Math.max(0, Math.min(255, Math.round(defaultValue))) });
     }
