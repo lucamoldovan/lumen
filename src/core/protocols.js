@@ -8,8 +8,8 @@ const writeU32BE = (view, offset, value) => view.setUint32(offset, value, false)
 const writePduLength = (view, offset, length) => writeU16BE(view, offset, 0x7000 | length);
 
 export function buildArtDmxPacket({ universe, slots, sequence = 0, physical = 0 }) {
-  const portAddress = Number(universe) - 1;
-  if (!Number.isInteger(portAddress) || portAddress < 0 || portAddress > 0x7fff) throw new RangeError('Art-Net universe must be 1–32768');
+  const portAddress = Number(universe);
+  if (!Number.isInteger(portAddress) || portAddress < 1 || portAddress > 0x7fff) throw new RangeError('Art-Net universe must be 1–32767');
   const data = asBytes(slots);
   if (data.length < 1 || data.length > 512) throw new RangeError('DMX data must contain 1–512 slots');
   const length = Math.max(2, data.length + (data.length % 2));
