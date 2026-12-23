@@ -5,17 +5,41 @@ export const GENERIC_PROFILES = [
   { id: 'generic-moving-head-6ch', manufacturer: 'LUMEN', name: 'Generic Moving Head', mode: '6CH', channels: 6, verified: false, attributes: { pan: { offset: 0 }, tilt: { offset: 1 }, dim: { offset: 2 }, red: { offset: 3 }, green: { offset: 4 }, blue: { offset: 5 } } },
 ];
 
-export function getProfile(profileId) {
-  return GENERIC_PROFILES.find(profile => profile.id === profileId) || null;
-}
+export const PROFILE_ATTRIBUTES = new Set(['dim', 'pan', 'tilt', 'red', 'green', 'blue', 'white', 'amber', 'uv', 'shutter', 'strobe', 'zoom', 'focus', 'gobo', 'prism']);
 
 export function validateProfile(profile) {
   const errors = [];
-  if (!profile || typeof profile !== 'object') return ['Profile must be an object'];
-  if (!profile.id || !profile.name) errors.push('Profile id and name are required');
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return ['Profile must be an object'];
+  if (typeof profile.id !== 'string' || !/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(profile.id)) errors.push('Profile id must be 2–64 safe characters');
+  if (typeof profile.name !== 'string' || !profile.name.trim()) errors.push('Profile name is required');
   if (!Number.isInteger(profile.channels) || profile.channels < 1 || profile.channels > 512) errors.push('Channel footprint must be 1–512');
-  const offsets = Object.values(profile.attributes || {}).map(attribute => attribute.offset);
-  if (offsets.some(offset => !Number.isInteger(offset) || offset < 0 || offset >= profile.channels)) errors.push('Attribute offsets must be inside the channel footprint');
-  if (new Set(offsets).size !== offsets.length) errors.push('Two attributes cannot occupy the same channel in this profile');
+  if (!profile.attributes || typeof profile.attributes !== 'object' || Array.isArray(profile.attributes) || !Object.keys(profile.attributes).length) errors.push('At least one channel attribute is required');
+  const occupied = new Set();
+  for (const [name, mapping] of Object.entries(profile.attributes || {})) {
+    if (!PROFILE_ATTRIBUTES.has(name)) errors.push(`Unsupported attribute: ${name}`);
+    if (!mapping || typeof mapping !== 'object') { errors.push(`${name}: mapping must be an object`); continue; }
+    for (const key of ['offset', 'fineOffset']) {
+      if (mapping[key] === undefined || mapping[key] === null) continue;
+      if (!Number.isInteger(mapping[key]) || mapping[key] < 0 || mapping[key] >= profile.channels) errors.push(`${name}: ${key} must be inside the channel footprint`);
+      else if (occupied.has(mapping[key])) errors.push(`Channel offset ${mapping[key]} is assigned more than once`);
+      else occupied.add(mapping[key]);
+    }
+    if (mapping.resolution !== undefined && ![8, 16].includes(mapping.resolution)) errors.push(`${name}: resolution must be 8 or 16 bit`);
+    if (mapping.resolution === 16 && !Number.isInteger(mapping.fineOffset)) errors.push(`${name}: 16-bit attributes need fineOffset`);
+  }
   return errors;
+}
+
+export function normalizeProfile(profile) {
+  const errors = validateProfile(profile);
+  if (errors.length) throw new TypeError(errors.join('; '));
+  return { ...profile, manufacturer: String(profile.manufacturer || 'Custom'), mode: String(profile.mode || 'Default'), verified: profile.verified === true, attributes: Object.fromEntries(Object.entries(profile.attributes).map(([key, value]) => [key, { ...value, resolution: value.resolution || (value.fineOffset === undefined ? 8 : 16) }])) };
+}
+
+export function getProfile(profileId, customProfiles = []) {
+  return [...GENERIC_PROFILES, ...(Array.isArray(customProfiles) ? customProfiles : Object.values(customProfiles || {}))].find(profile => profile.id === profileId) || null;
+}
+
+export function profileFootprint(profileId, customProfiles = []) {
+  return getProfile(profileId, customProfiles)?.channels || 0;
 }
