@@ -35,7 +35,6 @@ export function convertOflFixtureToProfiles(fixture, options = {}) {
     for (const [channelName, channel] of Object.entries(fixture.availableChannels)) {
       for (const alias of channel.fineChannelAliases || []) aliases.set(alias, channelName);
     }
-    const offsetByName = new Map(channelNames.map((name, index) => [name, index]));
     for (let offset = 0; offset < channelNames.length; offset++) {
       const name = channelNames[offset], channel = fixture.availableChannels[name] || {};
       const defaultValue = asNumber(channel.defaultValue);
@@ -44,6 +43,7 @@ export function convertOflFixtureToProfiles(fixture, options = {}) {
         const attribute = mappedAttribute(fixture.availableChannels[coarseName]);
         attributes[attribute].fineOffset = offset;
         attributes[attribute].resolution = 16;
+        if (attributes[attribute].defaultValue !== undefined) attributes[attribute].defaultValue = Math.round(attributes[attribute].defaultValue * 257);
         continue;
       }
       const attribute = mappedAttribute(channel);
