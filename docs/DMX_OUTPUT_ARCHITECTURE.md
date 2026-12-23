@@ -57,8 +57,8 @@ The agent is not a second console and does not store show state. It is the trust
 - Use Art-Net 4 ArtDmx for DMX data.
 - UDP destination port: **6454**.
 - LUMEN's displayed Art-Net universe maps directly to the Art-Net Port-Address (universe 1 → Port-Address 1). The current Art-Net 4 specification marks Port-Address 0 as deprecated, so LUMEN rejects zero and limits Art-Net to 1–32767.
-- Support unicast and directed subnet broadcast routing initially. Art-Net's limited broadcast address `255.255.255.255` is rejected; configure the node subnet's directed broadcast address when broadcast is required.
-- ArtPoll node discovery is implemented using directed broadcast; ArtPollReply responses are parsed and shown in the Output workspace. The Art-Net 4 spec requires ArtPollReply responses to be unicast.
+- Support unicast and directed subnet broadcast routing initially. Art-Net's limited broadcast address `255.255.255.255` is rejected. Broadcast destinations are checked against active local IPv4 interface subnet masks, so non-/24 networks are supported without assuming every broadcast ends in `.255`.
+- ArtPoll node discovery is implemented using a subnet-directed broadcast calculated against the host's active IPv4 interface/netmask; ArtPollReply responses are parsed and shown in the Output workspace. The Art-Net 4 spec requires ArtPollReply responses to be unicast.
 - Art-Net RDM Table-of-Devices discovery is implemented as a separate read-only operation; receiving ArtTodData does not mean full RDM GET/SET support exists.
 
 Art-Net is the first commissioning target because it is widely implemented by Ethernet DMX nodes and straightforward to verify with a network monitor.
