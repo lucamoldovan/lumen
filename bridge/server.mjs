@@ -133,6 +133,21 @@ function sendDmx(state, universe, slots, onError = null) {
   const port = state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort;
   (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe), error => { if (error) onError?.(error); });
 }
+function listUsbSerialPorts(socket) {
+  if (process.platform !== 'win32') { sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: 'USB serial discovery is available on Windows only' }); return; }
+  const command = "$items = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\\(COM[0-9]+\\)' } | ForEach-Object { [PSCustomObject]@{ name = $_.Name; port = [regex]::Match($_.Name, 'COM[0-9]+').Value; serial = if ($_.PNPDeviceID -match 'AL00DG31') { 'AL00DG31' } else { '' } } }); ConvertTo-Json -InputObject $items -Compress";
+  const child = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { windowsHide: true });
+  let stdout = '', stderr = '';
+  child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
+  child.stdout.on('data', chunk => { stdout += chunk; });
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  child.on('error', error => sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: error.message }));
+  child.on('close', code => {
+    if (code !== 0) { sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: stderr.trim() || 'Could not enumerate Windows serial ports' }); return; }
+    try { const parsed = stdout.trim() ? JSON.parse(stdout) : []; const devices = (Array.isArray(parsed) ? parsed : [parsed]).filter(item => item?.port).map(item => ({ name: String(item.name || item.port), port: String(item.port).toUpperCase(), serial: String(item.serial || '') })); sendJson(socket, { type: 'usb-devices', ok: true, devices, matchedSerial: devices.find(item => item.serial === 'AL00DG31')?.port || null }); }
+    catch (error) { sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: 'Could not parse serial-port list: ' + error.message }); }
+  });
+}
 function sendUsbFrame(state, slots) {
   const worker = state.usbWorker;
   if (!worker || worker.killed || !worker.stdin?.writable || worker.busy) return;
@@ -184,6 +199,7 @@ function handle(socket, state, opcode, payload) {
   if (opcode === 1) {
     let message; try { message = JSON.parse(payload.toString('utf8')); } catch { sendJson(socket, { type: 'error', message: 'Invalid JSON control message' }); return; }
     if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null }); return; }
+    if (message.type === 'usb-list') { listUsbSerialPorts(socket); return; }
     if (message.type === 'artnet-discover') { const broadcast = String(message.broadcast || ''); if (!isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'artnet-discovery', ok: false, message: 'Enter the directed broadcast address for one of this computer’s active IPv4 interfaces' }); return; } artnetUdp.send(buildArtPollPacket(), 6454, broadcast, error => sendJson(socket, { type: 'artnet-discovery', ok: !error, broadcast, message: error?.message || 'ArtPoll sent · waiting up to 2 seconds for node replies' })); return; }
     if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32767 || !isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter an Art-Net universe and a directed broadcast address for an active local IPv4 interface' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
     if (message.type === 'arm') {
