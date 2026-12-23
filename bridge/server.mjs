@@ -67,7 +67,7 @@ export function inspectDmxPacket(data) {
 }
 function destination(route, protocol, universe) {
   if (route.mode === 'Unicast') return route.destination;
-  if (protocol === 'ART-NET' && route.mode === 'Broadcast') return route.destination || '255.255.255.255';
+  if (protocol === 'ART-NET' && route.mode === 'Broadcast') return route.destination && route.destination.endsWith('.255') ? route.destination : '255.255.255.255';
   return '239.255.' + ((universe >> 8) & 255) + '.' + (universe & 255);
 }
 function sendDmx(state, universe, slots) {
