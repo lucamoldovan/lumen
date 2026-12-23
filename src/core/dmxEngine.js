@@ -18,9 +18,10 @@ export function encodeFixture(fixture, profile) {
   const validation = validateProfile(profile);
   if (validation.length) return { bytes: [], warning: `Invalid profile: ${validation.join('; ')}` };
   const bytes = new Uint8Array(profile.channels);
+  for (const item of profile.defaults || []) bytes[item.offset] = toByte(item.value);
   const warnings = [];
   for (const [attribute, mapping] of Object.entries(profile.attributes || {})) {
-    let value = fixture[attribute];
+    let value = fixture[attribute] ?? mapping.defaultValue;
     if (attribute === 'dim') value = clamp(value, 0, 100);
     else if (attribute === 'pan' || attribute === 'tilt') value = mapping.resolution === 16 ? (Number(value) <= 255 ? clamp(value, 0, 255) * 257 : clamp(value, 0, 65535)) : clamp(value, 0, 255);
     else if (['red', 'green', 'blue', 'white'].includes(attribute) && typeof value === 'undefined') {
