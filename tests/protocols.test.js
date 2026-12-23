@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArtDmxPacket, buildSacnDataPacket } from '../src/core/protocols.js';
+import { inspectDmxPacket, parseClientFrames } from '../bridge/server.mjs';
 
 test('ArtDmx packet has protocol header, zero-based universe and even slot length', () => {
   const packet = buildArtDmxPacket({ universe: 2, slots: Uint8Array.from([1, 2, 3]) });
@@ -23,4 +24,27 @@ test('sACN data packet has expected ACN identifier and DMP data section', () => 
   assert.equal(packet[118], 0xa1);
   assert.equal(packet[125], 0);
   assert.deepEqual([...packet.slice(126)], [10, 20]);
+});
+
+test('local bridge accepts only structurally valid Art-Net and sACN data packets', () => {
+  const art = buildArtDmxPacket({ universe: 7, slots: new Uint8Array(512) });
+  assert.deepEqual(inspectDmxPacket(art), { protocol: 'ART-NET', universe: 7 });
+  const sacn = buildSacnDataPacket({ universe: 23, slots: new Uint8Array(512), cid: new Uint8Array(16) });
+  assert.deepEqual(inspectDmxPacket(sacn), { protocol: 'SACN', universe: 23 });
+  assert.throws(() => inspectDmxPacket(art.slice(0, 20)), /length/);
+  assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
+});
+
+test('local bridge decodes masked WebSocket client frames and retains partial frames', () => {
+  const payload = Buffer.from('{"type":"status"}');
+  const mask = Buffer.from([9, 8, 7, 6]);
+  const encoded = Buffer.from(payload.map((value, index) => value ^ mask[index & 3]));
+  const frame = Buffer.concat([Buffer.from([0x81, 0x80 | payload.length]), mask, encoded]);
+  const parsed = parseClientFrames(frame);
+  assert.equal(parsed.frames.length, 1);
+  assert.equal(parsed.frames[0].opcode, 1);
+  assert.equal(parsed.frames[0].payload.toString(), payload.toString());
+  const partial = parseClientFrames(frame.slice(0, 5));
+  assert.equal(partial.frames.length, 0);
+  assert.equal(partial.rest.length, 5);
 });
