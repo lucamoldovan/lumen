@@ -163,7 +163,8 @@ const xmlEscape = value => String(value ?? '').replaceAll('&', '&amp;').replaceA
 function fixtureUuid(fixture) {
   const value = String(fixture.mvrUuid || '');
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) return value;
-  return globalThis.crypto?.randomUUID?.() || '00000000-0000-4000-8000-' + String(fixture.id || 1).padStart(12, '0');
+  const suffix = Math.abs(Number(fixture.id) || 1).toString(16).slice(-12).padStart(12, '0');
+  return globalThis.crypto?.randomUUID?.() || '00000000-0000-4000-8000-' + suffix;
 }
 export function buildMvrSceneXml(fixtures) {
   const valid = (fixtures || []).filter(fixture => Number.isInteger(Number(fixture.uni)) && Number(fixture.uni) > 0 && Number(fixture.uni) <= 63999 && Number.isInteger(Number(fixture.addr)) && Number(fixture.addr) >= 1 && Number(fixture.addr) <= 512);
