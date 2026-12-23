@@ -22,8 +22,9 @@ async function start() {
   console.log('');
   console.log('  LUMEN is running');
   console.log('  Console:  http://' + host + ':' + port);
-  console.log('  Engine:   ws://127.0.0.1:17890/ws');
-  console.log('  Health:   http://127.0.0.1:17890/health');
+  const enginePort = bridge.address().port;
+  console.log('  Engine:   ws://127.0.0.1:' + enginePort + '/ws');
+  console.log('  Health:   http://127.0.0.1:' + enginePort + '/health');
   console.log('');
   console.log('  Local output agent: authenticated automatically by this LUMEN session');
   console.log('  Keep this terminal open while using LUMEN. Press Ctrl+C to stop.');
