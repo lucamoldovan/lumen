@@ -10,6 +10,7 @@ const TOKEN = process.env.LUMEN_BRIDGE_TOKEN || '';
 const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map(x => x.trim()));
 const CID = Uint8Array.from(crypto.randomBytes(16));
 const udp = dgram.createSocket('udp4');
+udp.setBroadcast(true);
 udp.on('error', error => console.error('[LUMEN UDP]', error.message));
 
 function frame(opcode, payload = Buffer.alloc(0)) {
