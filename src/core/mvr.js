@@ -62,32 +62,32 @@ function decodeXml(value) {
   return String(value || '').replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&apos;', "'");
 }
 function childText(body, tag) {
-  const match = body.match(new RegExp('<' + tag + '\\b[^>]*>([\\s\\S]*?)</' + tag + '>', 'i'));
+  const match = body.match(new RegExp('<' + tag + '\b[^>]*>([\s\S]*?)</' + tag + '>', 'i'));
   return match ? decodeXml(match[1].trim()) : '';
 }
 function parseAddress(text, breakId) {
   const value = String(text || '').trim();
-  const universeAddress = /^(\\d+)\\.(\\d+)$/.exec(value);
-  const absolute = /^(\\d+)$/.exec(value);
+  const universeAddress = /^(\d+)\.(\d+)$/.exec(value);
+  const absolute = /^(\d+)$/.exec(value);
   const universe = universeAddress ? Number(universeAddress[1]) : 1;
   const address = universeAddress ? Number(universeAddress[2]) : absolute ? Number(absolute[1]) : NaN;
   if (!Number.isInteger(universe) || universe < 1 || universe > 63999 || !Number.isInteger(address) || address < 1 || address > 512) return null;
   return { universe, address, break: Number(breakId) || 0 };
 }
 function parseMatrix(body) {
-  const match = body.match(/<Matrix\\b[^>]*>([\\s\\S]*?)<\\/Matrix>/i);
+  const match = body.match(/<Matrix\b[^>]*>([\s\S]*?)<\/Matrix>/i);
   if (!match) return null;
-  const rows = [...match[1].matchAll(/\\{([^}]+)\\}/g)].map(row => row[1].split(',').map(Number));
+  const rows = [...match[1].matchAll(/\{([^}]+)\}/g)].map(row => row[1].split(',').map(Number));
   const translation = rows[3] || rows[rows.length - 1];
   if (!translation || translation.length < 2 || !Number.isFinite(translation[0]) || !Number.isFinite(translation[1])) return null;
   return { x: translation[0], y: translation[1] };
 }
 export function parseMvrScene(xml) {
-  if (typeof xml !== 'string' || !/<GeneralSceneDescription\\b/i.test(xml)) throw new TypeError('Invalid MVR scene description XML');
+  if (typeof xml !== 'string' || !/<GeneralSceneDescription\b/i.test(xml)) throw new TypeError('Invalid MVR scene description XML');
   const fixtures = [], seenAddresses = new Set(), stack = [];
-  const tagPattern = /<\\/?([A-Za-z0-9_.:-]+)\\b([^>]*)>/g;
+  const tagPattern = /<\/?([A-Za-z0-9_.:-]+)\b([^>]*)>/g;
   for (const match of xml.matchAll(tagPattern)) {
-    const full = match[0], name = match[1].split(':').pop(), closing = full.startsWith('</'), selfClosing = /\\/\\s*>$/.test(full);
+    const full = match[0], name = match[1].split(':').pop(), closing = full.startsWith('</'), selfClosing = /\/\s*>$/.test(full);
     if (closing) {
       for (let index = stack.length - 1; index >= 0; index--) if (stack[index].name === name) { stack.length = index; break; }
       continue;
@@ -97,7 +97,7 @@ export function parseMvrScene(xml) {
       const bodyStart = match.index + full.length;
       const closeAt = xml.indexOf('</Fixture>', bodyStart);
       const body = closeAt < 0 ? '' : xml.slice(bodyStart, closeAt);
-      const addressMatches = [...body.matchAll(/<Address\\b([^>]*)>([^<]*)<\\/Address>/gi)];
+      const addressMatches = [...body.matchAll(/<Address\b([^>]*)>([^<]*)<\/Address>/gi)];
       const addresses = addressMatches.map(item => { const addressAttrs = attributesFromTag(item[1]); return parseAddress(item[2], addressAttrs.break); }).filter(Boolean);
       if (!addresses.length) { if (!selfClosing && closeAt >= 0) tagPattern.lastIndex = closeAt + 10; continue; }
       const first = addresses[0], key = first.universe + ':' + first.address;
@@ -107,13 +107,13 @@ export function parseMvrScene(xml) {
       const gdtfSpec = childText(body, 'GDTFSpec') || attrs.fixtureTypeId || attrs.fixtureType || 'MVR Fixture';
       const gdtfMode = childText(body, 'GDTFMode');
       const matrix = parseMatrix(body);
-      const directPosition = body.match(/<Position\\b([^>]*)\\/?>/i);
+      const directPosition = body.match(/<Position\b([^>]*)\/?>/i);
       const direct = directPosition ? attributesFromTag(directPosition[1]) : {};
       const manufacturer = gdtfSpec.includes('@') ? gdtfSpec.split('@')[0] : '';
       fixtures.push({
         id: fixtures.length + 1,
         name: decodeXml(attrs.name || attrs.uuid || 'MVR Fixture ' + (fixtures.length + 1)),
-        type: gdtfSpec.replace(/\\.gdtf$/i, ''),
+        type: gdtfSpec.replace(/\.gdtf$/i, ''),
         manufacturer,
         group,
         uni: first.universe,
