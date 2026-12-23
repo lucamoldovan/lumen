@@ -49,6 +49,14 @@ test('fixture profiles reject overlapping channels and normalize 16-bit mappings
   assert.equal(normalizeProfile({ ...profile, verified: true }).verified, false);
   assert.ok(validateProfile({ ...profile, attributes: { pan: { offset: 0 }, tilt: { offset: 0 } } }).length);
 });
+test('physical DMX composition requires explicit fixture personality confirmation when requested', () => {
+  const fixture = { id: 1, name: 'Test Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 50 };
+  const blocked = buildDmxUniverses([fixture], [], { requireOperatorConfirmation: true });
+  assert.equal(blocked.universes.length, 0);
+  assert.match(blocked.warnings[0], /not been operator-confirmed/);
+  const allowed = buildDmxUniverses([{ ...fixture, personalityConfirmed: true }], [], { requireOperatorConfirmation: true });
+  assert.equal(allowed.universes[0].slots[0], 128);
+});
 test('DMX encoder supports 16-bit values and rejects overlapping fixtures', () => {
   const profile = { id: 'custom-head', name: 'Custom Head', channels: 3, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 }, dim: { offset: 2 } } };
   assert.deepEqual(encodeFixture({ pan: 32768, dim: 50 }, profile).bytes, [128, 0, 128]);
