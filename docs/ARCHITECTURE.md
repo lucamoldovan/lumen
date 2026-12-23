@@ -30,7 +30,7 @@ Fixture Profiles ---> Programmer Buffer ---> Playback Resolver
 
 ## Show data
 
-A show snapshot is versioned and includes fixtures, scenes, cues, busking presets, manual busking columns and output configuration. Browser autosave is a convenience cache, not a backup. Portable show files use JSON and are validated before import.
+A show snapshot is versioned and includes fixtures, scenes, tracked cues, attribute presets, phasers, MIDI/OSC command maps, busking presets, manual busking columns and output configuration. Browser autosave is a convenience cache, not a backup. Portable show files use JSON and are validated before import.
 
 ## Programmer semantics
 
@@ -42,7 +42,11 @@ A profile defines a channel footprint and an explicit attribute-to-channel map. 
 
 ## Playback semantics
 
-Cue snapshots hold per-fixture attribute values. The initial resolver applies LTP ordering to non-intensity attributes and HTP to dimmer values. Cue fade interpolation, tracked snapshot compilation and playback intensity masters are implemented in the core. Advanced cue parts, tracking exceptions, priority layers and multiple independent executor stacks remain future work.
+Cue snapshots hold per-fixture attribute values. The initial resolver applies LTP ordering to non-intensity attributes and HTP to dimmer values. Cue fade interpolation, tracked snapshot compilation and playback intensity masters are implemented in the core. Per-cue tracking disable and a single stack playback master are available in the Live workspace. Advanced cue parts, per-executor priority layers, multiple independent playback stacks and complete tracking exceptions remain future work.
+
+## Interchange and external control
+
+MVR patch import/export handles fixture identities, group hierarchy, addresses and matrix-based placement. GDTF personalities and geometry resources are not embedded; profiles must be assigned separately. MIDI input uses Web MIDI, while OSC input is received by the local bridge and forwarded to the browser. RDM and USB-DMX hardware adapters require dedicated supported interfaces and are not implemented.
 
 ## Safety gates before real output
 
@@ -53,4 +57,6 @@ Cue snapshots hold per-fixture attribute values. The initial resolver applies LT
 - Require explicit operator arming.
 - Provide blackout and release-all behavior.
 - Surface missing profiles, conflicts, transport loss and stale frames.
-- Never show a transmitting state unless the transport confirms it.\n- Require all patched fixtures on enabled routes to have a valid profile before arming.\n- Keep OSC source-IP allowlists explicit; never bind remote control listeners broadly without an allowlist.
+- Never show a transmitting state unless the transport confirms it.
+- Require all patched fixtures on enabled routes to have a valid profile before arming.
+- Keep OSC source-IP allowlists explicit; never bind remote control listeners broadly without an allowlist.
