@@ -10,8 +10,8 @@ export function validatePhaser(phaser) {
   const maximum = phaser.attribute === 'dim' ? 100 : 255;
   if (!Number.isFinite(Number(phaser.low)) || !Number.isFinite(Number(phaser.high)) || Number(phaser.low) < 0 || Number(phaser.high) < 0 || Number(phaser.low) > maximum || Number(phaser.high) > maximum) errors.push('Phaser range must stay within 0–' + maximum);
   if (!['sine', 'ramp', 'triangle', 'square'].includes(phaser.waveform)) errors.push('Unsupported phaser waveform');
-  if (!Number.isFinite(Number(phaser.phase)) || Number(phaser.phase) < 0 || Number(phaser.phase) > 1) errors.push('Phaser phase must be between 0 and 1');
-  if (!Number.isFinite(Number(phaser.spread)) || Number(phaser.spread) < 0 || Number(phaser.spread) > 1) errors.push('Phaser spread must be between 0 and 1');
+  if (!Number.isFinite(Number(phaser.phase ?? 0)) || Number(phaser.phase ?? 0) < 0 || Number(phaser.phase ?? 0) > 1) errors.push('Phaser phase must be between 0 and 1');
+  if (!Number.isFinite(Number(phaser.spread ?? 1)) || Number(phaser.spread ?? 1) < 0 || Number(phaser.spread ?? 1) > 1) errors.push('Phaser spread must be between 0 and 1');
   return errors;
 }
 
