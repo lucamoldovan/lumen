@@ -11,9 +11,9 @@ import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames } from '../src/core/outputSafety.js';
 
 test('show snapshots preserve cue track count and derive tracks from cue assignments', () => {
-  const explicit = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 3 }], cueTracks: 5 });
+  const explicit = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 3, fixtureValues: {} }], cueTracks: 5 });
   assert.equal(explicit.cueTracks, 5);
-  const derived = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 2 }] });
+  const derived = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 2, fixtureValues: {} }] });
   assert.equal(derived.cueTracks, 3);
   assert.equal(validateShowSnapshot(explicit).valid, true);
   assert.equal(validateShowSnapshot({ ...explicit, cueTracks: 0 }).valid, false);
