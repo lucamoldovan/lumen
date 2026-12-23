@@ -39,6 +39,16 @@ export function validateShowSnapshot(snapshot) {
       for (let slot = address; slot < address + profile.channels; slot++) occupied.set(`${universe}:${slot}`, fixture.name || fixture.id);
     }
   }
+  const cueTrackCount = Math.max(1, Number(snapshot.cueTracks) || 1);
+  for (const [index, cue] of (Array.isArray(snapshot.cues) ? snapshot.cues : []).entries()) {
+    if (!cue || typeof cue !== 'object' || Array.isArray(cue)) { errors.push(`Cue ${index + 1} is malformed`); continue; }
+    const track = Number(cue.track || 0);
+    if (!Number.isInteger(track) || track < 0 || track >= cueTrackCount) errors.push(`Cue ${cue.n || index + 1}: track is outside the saved timeline`);
+    for (const field of ['timelineStart', 'duration', 'fadeIn', 'fadeOut', 'delay']) {
+      if (cue[field] !== undefined && (!Number.isFinite(Number(cue[field])) || Number(cue[field]) < 0 || (field === 'duration' && Number(cue[field]) <= 0))) errors.push(`Cue ${cue.n || index + 1}: invalid ${field}`);
+    }
+    if (cue.fixtureValues !== undefined && (!cue.fixtureValues || typeof cue.fixtureValues !== 'object' || Array.isArray(cue.fixtureValues))) errors.push(`Cue ${cue.n || index + 1}: fixture values must be an object`);
+  }
   for (const profile of Array.isArray(snapshot.customProfiles) ? snapshot.customProfiles : []) {
     if (profileIds.has(profile?.id)) errors.push(`Duplicate custom profile ID: ${profile?.id}`);
     profileIds.add(profile?.id);
