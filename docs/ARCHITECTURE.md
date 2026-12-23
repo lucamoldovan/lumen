@@ -46,7 +46,7 @@ Cue snapshots hold per-fixture attribute values. The initial resolver applies LT
 
 ## Interchange and external control
 
-MVR patch import/export handles fixture identities, group hierarchy, addresses and matrix-based placement. GDTF personalities and geometry resources are not embedded; profiles must be assigned separately. MIDI input uses Web MIDI, while OSC input is received by the local bridge and forwarded to the browser. RDM and USB-DMX hardware adapters require dedicated supported interfaces and are not implemented.
+MVR patch import/export handles fixture identities, group hierarchy, addresses and matrix-based placement. GDTF personalities and geometry resources are not embedded; profiles must be assigned separately. MIDI input uses Web MIDI, while OSC input is received by the local bridge and forwarded to the browser. Art-Net RDM Table-of-Devices discovery is implemented as a read-only path. RDM GET/SET, RDMnet and USB-DMX hardware adapters still require dedicated transport support.
 
 ## Safety gates before real output
 
