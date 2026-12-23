@@ -98,6 +98,7 @@ export class LocalDmxBridge {
   }
   arm(config, confirmed = false) { this.sendControl('arm', { ...config, confirmed }); }
   blackout() { this.sendControl('blackout'); }
+  resume() { this.sendControl('resume'); }
   disarm() { this.sendControl('disarm'); }
   send(packet) {
     if (!this.connected) throw new Error('Local DMX bridge is not connected');
