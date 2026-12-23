@@ -168,14 +168,13 @@ function fixtureUuid(fixture) {
 export function buildMvrSceneXml(fixtures) {
   const valid = (fixtures || []).filter(fixture => Number.isInteger(Number(fixture.uni)) && Number(fixture.uni) > 0 && Number(fixture.uni) <= 63999 && Number.isInteger(Number(fixture.addr)) && Number(fixture.addr) >= 1 && Number(fixture.addr) <= 512);
   if (!valid.length) throw new Error('There are no addressed fixtures to export');
-  const groups = new Map();
+  const groups = new Map(), usedAddresses = new Set();
   for (const fixture of valid) { const key = fixture.group || 'Unassigned'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(fixture); }
   let fixtureId = 1;
   const groupXml = [...groups.entries()].map(([groupName, members]) => {
     const children = members.map(fixture => {
       const addresses = fixture.multiBreak && Array.isArray(fixture.mvrAddresses) && fixture.mvrAddresses.length ? fixture.mvrAddresses : [{ break: 0, universe: Number(fixture.uni), address: Number(fixture.addr) }];
-      const addressKeys = new Set();
-      const addressXml = addresses.map(address => { const universe = Number(address.universe), dmxAddress = Number(address.address), breakId = Number(address.break || 0); if (!Number.isInteger(universe) || universe < 1 || universe > 63999 || !Number.isInteger(dmxAddress) || dmxAddress < 1 || dmxAddress > 512 || !Number.isInteger(breakId) || breakId < 0) throw new Error('Fixture ' + fixture.name + ' has an invalid MVR DMX address'); const key = breakId + ':' + universe + ':' + dmxAddress; if (addressKeys.has(key)) throw new Error('Fixture ' + fixture.name + ' repeats an MVR break address'); addressKeys.add(key); return '<Address break="' + breakId + '">' + universe + '.' + dmxAddress + '</Address>'; }).join('');
+      const addressXml = addresses.map(address => { const universe = Number(address.universe), dmxAddress = Number(address.address), breakId = Number(address.break || 0); if (!Number.isInteger(universe) || universe < 1 || universe > 63999 || !Number.isInteger(dmxAddress) || dmxAddress < 1 || dmxAddress > 512 || !Number.isInteger(breakId) || breakId < 0) throw new Error('Fixture ' + fixture.name + ' has an invalid MVR DMX address'); const key = breakId + ':' + universe + ':' + dmxAddress; if (usedAddresses.has(key)) throw new Error('MVR export contains duplicate DMX addresses on break ' + breakId); usedAddresses.add(key); return '<Address break="' + breakId + '">' + universe + '.' + dmxAddress + '</Address>'; }).join('');
       const px = Number.isFinite(Number(fixture.x)) ? Math.max(0, Math.min(100, Number(fixture.x))) : 50, py = Number.isFinite(Number(fixture.y)) ? Math.max(0, Math.min(100, Number(fixture.y))) : 50;
       const x = Math.round(px * 100), y = Math.round(py * 100);
       const currentId = fixtureId++;
