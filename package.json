@@ -4,12 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node local/server.mjs",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "node --test",
-    "bridge": "node bridge/server.mjs"
+    "bridge": "node bridge/server.mjs",
+    "lumen": "node local/server.mjs",
+    "dev:ui": "vite"
   },
   "dependencies": {
     "react": "^19.3.1",
