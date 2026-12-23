@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArtDmxPacket, buildSacnDataPacket } from '../src/core/protocols.js';
 import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge } from '../bridge/server.mjs';
+import dgram from 'node:dgram';
 
 test('ArtDmx packet has protocol header, zero-based universe and even slot length', () => {
   const packet = buildArtDmxPacket({ universe: 2, slots: Uint8Array.from([1, 2, 3]) });
@@ -61,5 +62,23 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const socket = new WebSocket('ws://127.0.0.1:' + port + '/ws?token=test-secret-token-1234567890');
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   assert.equal(socket.readyState, WebSocket.OPEN);
+  const packet = Buffer.concat([
+    Buffer.from('/lumen/go\\0\\0\\0'),
+    Buffer.from(',i\\0\\0'),
+    Buffer.from([0, 0, 0, 1]),
+  ]);
+  const osc = dgram.createSocket('udp4');
+  const received = new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('OSC bridge event timed out')), 1500);
+    socket.addEventListener('message', event => {
+      const message = JSON.parse(event.data);
+      if (message.type === 'osc') { clearTimeout(timeout); resolve(message); }
+    });
+  });
+  await new Promise((resolve, reject) => osc.send(packet, server.oscPort, '127.0.0.1', error => error ? reject(error) : resolve()));
+  const event = await received;
+  assert.equal(event.address, '/lumen/go');
+  assert.deepEqual(event.args, [1]);
+  osc.close();
   socket.close();
 });
