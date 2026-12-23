@@ -40,7 +40,7 @@ const refreshTimer = setInterval(() => {
         sendJson(socket, { type: 'watchdog', universe, message: 'No fresh frame received; continuous zero output enabled' });
         continue;
       }
-      try { sendDmx(state, universe, frame.slots, error => sendJson(socket, { type: 'error', message: error.message })); }
+      try { if (state.protocol === 'DMX-USB') sendUsbFrame(state, frame.slots); else sendDmx(state, universe, frame.slots, error => sendJson(socket, { type: 'error', message: error.message })); }
       catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
     }
   }
