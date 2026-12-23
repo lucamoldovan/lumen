@@ -7,6 +7,7 @@ import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorag
 import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback } from '../src/core/playback.js';
 import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
 import { createPhaser, evaluatePhaser } from '../src/core/phaser.js';
+import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames } from '../src/core/outputSafety.js';
 
 test('command parser supports fixture ranges, patching and movement', () => {
   assert.equal(parseCommand('Fixture 1 Thru 4').from, 1);
@@ -66,4 +67,16 @@ test('phaser generates repeatable waveform values and fixture phase spread', () 
   assert.equal(evaluatePhaser(phaser, 0.1), 100);
   assert.equal(evaluatePhaser(phaser, 0.7), 0);
   assert.notEqual(evaluatePhaser(phaser, 0.1, 0, 4), evaluatePhaser(phaser, 0.1, 2, 4));
+});
+
+test('output safety requires valid routing, operator confirmation and connected transport', () => {
+  const config = { protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '192.168.1.50', port: 6454 }] };
+  const initial = createOutputSafetyState();
+  assert.equal(armOutput(initial, config).ok, false);
+  assert.equal(armOutput(initial, config, { operatorConfirmed: true, transportConnected: false }).ok, false);
+  const armed = armOutput(initial, config, { operatorConfirmed: true, transportConnected: true });
+  assert.equal(armed.ok, true);
+  assert.equal(gateOutputFrames([{ universe: 1, slots: Uint8Array.from([1, 2]), dimmerSlots: [0] }], armed.state).length, 1);
+  assert.equal(gateOutputFrames([{ universe: 1, slots: Uint8Array.from([1, 2]), dimmerSlots: [0] }], disarmOutput(armed.state)).length, 0);
+  assert.equal(armOutput(initial, { ...config, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '999.1.1.1' }] }, { operatorConfirmed: true, transportConnected: true }).ok, false);
 });
