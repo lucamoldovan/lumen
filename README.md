@@ -60,7 +60,7 @@ Test first on an isolated network with a DMX monitor or a single non-critical fi
 - Seed fixtures are visual-only until an exact LUMEN or imported OFL personality is assigned in the Patch table. Unknown channel footprints are not guessed.
 - The local bridge and UDP packet path are implemented and covered by automated packet/frame tests, but a real lighting network and physical fixtures have not been tested. Start on an isolated network with a DMX monitor or one non-critical fixture.
 - Web MIDI input mapping and OSC-over-UDP command mapping are implemented. MIDI requires a browser with Web MIDI support. OSC remote input requires an explicit listener host and source-IP allowlist.
-- MVR import brings in scene-description fixture addresses and basic coordinates. Embedded GDTF personality conversion and MVR export are not implemented.
+- MVR import/export handles the scene-description patch, fixture identities, groups and matrix-based 2D placement. Imported fixtures remain unassigned until a personality is mapped. Export does not embed GDTF personality files, geometry or textures, so it is a patch/layout interchange rather than a complete GDTF/MVR round-trip.
 - RDM discovery/configuration, USB-DMX interfaces, advanced cue parts/priority and full manufacturer-specific capability mapping remain future work.
 - Browser show autosave is origin-specific. Use Export to make a portable `.lumen.json` backup.
 
