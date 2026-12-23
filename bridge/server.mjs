@@ -48,13 +48,14 @@ export function parseClientFrames(buffer) {
 export function inspectDmxPacket(data) {
   const p = Buffer.from(data);
   if (p.length >= 18 && p.subarray(0, 8).toString('ascii') === 'Art-Net\0' && p.readUInt16LE(8) === 0x5000) {
-    const length = p.readUInt16BE(16);
-    if (length < 2 || length > 512 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet length');
+    const length = p.readUInt16BE(16), version = p.readUInt16BE(10);
+    if (version < 14 || length < 2 || length > 512 || length % 2 !== 0 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet header or length');
     return { protocol: 'ART-NET', universe: (((p[15] & 0x7f) << 8) | p[14]) + 1 };
   }
   if (p.length >= 126 && p.subarray(4, 16).toString('ascii') === 'ASC-E1.17\0\0\0') {
     const universe = p.readUInt16BE(113), count = p.readUInt16BE(123);
-    if (universe < 1 || universe > 63999 || count < 2 || count > 513 || p.length !== 125 + count) throw new Error('Invalid sACN packet length');
+    const rootLength = p.readUInt16BE(16) & 0x0fff, frameLength = p.readUInt16BE(38) & 0x0fff, dmpLength = p.readUInt16BE(115) & 0x0fff;
+    if (universe < 1 || universe > 63999 || count < 2 || count > 513 || p.length !== 125 + count || rootLength !== p.length - 16 || frameLength !== p.length - 38 || dmpLength !== p.length - 115 || p.readUInt32BE(18) !== 4 || p.readUInt32BE(40) !== 2 || p[117] !== 2 || p[118] !== 0xa1 || p.readUInt16BE(119) !== 0 || p.readUInt16BE(121) !== 1 || p[125] !== 0) throw new Error('Invalid sACN data packet structure');
     return { protocol: 'SACN', universe };
   }
   throw new Error('Unsupported DMX packet');
@@ -87,16 +88,17 @@ function handle(socket, state, opcode, payload) {
     if (message.type === 'arm') {
       const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
       if (message.confirmed !== true || !check.valid) { sendJson(socket, { type: 'armed', ok: false, errors: message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
-      state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.sequence = 0;
+      state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.blackout = false; state.sequence = 0; state.lastSent = new Map();
       sendJson(socket, { type: 'armed', ok: true, protocol: state.protocol, routes: state.routes.filter(x => x.enabled).length }); return;
     }
-    if (message.type === 'blackout') { blackout(state); sendJson(socket, { type: 'blackout', ok: true }); return; }
+    if (message.type === 'blackout') { state.blackout = true; blackout(state); sendJson(socket, { type: 'blackout', ok: true }); return; }
+    if (message.type === 'resume') { if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; } state.blackout = false; sendJson(socket, { type: 'resumed', ok: true }); return; }
     if (message.type === 'disarm') { blackout(state); state.armed = false; sendJson(socket, { type: 'armed', ok: false, disarmed: true }); return; }
     sendJson(socket, { type: 'error', message: 'Unknown command' }); return;
   }
   if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
   if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; }
-  try { const info = inspectDmxPacket(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe); if (!route) throw new Error('Universe ' + info.universe + ' is not enabled'); const port = state.protocol === 'ART-NET' ? 6454 : 5568; udp.send(payload, port, destination(route, state.protocol, info.universe), error => { if (error) sendJson(socket, { type: 'error', message: error.message }); }); }
+  try { const info = inspectDmxPacket(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe); if (!route) throw new Error('Universe ' + info.universe + ' is not enabled'); const now = Date.now(), last = state.lastSent.get(info.universe) || 0; if (now - last < 20) return; state.lastSent.set(info.universe, now); if (state.blackout) { sendDmx(state, info.universe, new Uint8Array(512)); return; } const port = state.protocol === 'ART-NET' ? 6454 : 5568; udp.send(payload, port, destination(route, state.protocol, info.universe), error => { if (error) sendJson(socket, { type: 'error', message: error.message }); }); }
   catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
 }
 const server = http.createServer((req, res) => {
@@ -111,7 +113,7 @@ server.on('upgrade', (req, socket) => {
   if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
-  const state = { armed: false, protocol: null, routes: [], sequence: 0 }; let pending = Buffer.alloc(0);
+  const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map() }; let pending = Buffer.alloc(0);
   socket.on('data', chunk => { try { const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
   clients.add(socket);
   socket.on('close', () => { clients.delete(socket); try { blackout(state); } finally { state.armed = false; } });
