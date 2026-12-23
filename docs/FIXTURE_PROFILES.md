@@ -1,6 +1,6 @@
 # Custom fixture profile format
 
-LUMEN can import a JSON fixture personality from the Patch tab's **Import Fixture Profile JSON** action. A profile describes one exact operating mode and maps each attribute to an absolute, zero-based channel offset inside its footprint.
+LUMEN can import a JSON fixture personality from the Patch tab's **Import Fixture Profile JSON** action or author one in the built-in **Profile JSON Editor**. The editor validates the profile before saving it into the show; **Export Profile JSON** writes the selected personality to a portable file. A profile describes one exact operating mode and maps each attribute to an absolute, zero-based channel offset inside its footprint.
 
 Example (generic development personality only):
 
