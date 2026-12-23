@@ -34,3 +34,22 @@ test('OFL importer creates per-mode profiles with coarse/fine pan and channel de
   assert.equal(encoded.bytes[1], 255);
   assert.equal(encoded.bytes[5], 12);
 });
+
+test('OFL discrete shutter capabilities become safe named value maps', () => {
+  const fixture = {
+    name: 'Example Shutter Fixture',
+    availableChannels: {
+      Dimmer: { capability: { type: 'Intensity' }, defaultValue: 0 },
+      Shutter: { capabilities: [
+        { name: 'Open', dmxRange: [0, 31] },
+        { name: 'Strobe', dmxRange: [32, 255] },
+      ] },
+    },
+    modes: [{ name: 'Basic', channels: ['Dimmer', 'Shutter'] }],
+  };
+  const profile = convertOflFixtureToProfiles(fixture)[0];
+  assert.equal(profile.attributes.shutter.valueMap.length, 2);
+  const encoded = encodeFixture({ dim: 0, shutter: 'Open' }, profile);
+  assert.equal(encoded.bytes[1], 16);
+  assert.equal(encoded.warning, null);
+});
