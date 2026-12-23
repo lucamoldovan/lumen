@@ -63,12 +63,14 @@ export function resolvePlayback(baseFixtures, playbackState, now = Date.now()) {
     for (const [fixtureId, values] of Object.entries(cue.fixtureValues || {})) {
       const fixture = byId.get(String(fixtureId));
       if (!fixture) continue;
-      const previous = { ...fixture };
+      const base = baseFixtures.find(candidate => String(candidate.id) === String(fixtureId)) || fixture;
       for (const [attribute, target] of Object.entries(values)) {
-        const from = item.status === 'RELEASING' ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? target) : (previous[attribute] ?? target);
-        const faded = interpolateValue(from, target, fadeProgress);
+        const from = item.status === 'RELEASING' ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? target) : (fixture[attribute] ?? target);
+        const destination = item.status === 'RELEASING' ? (base[attribute] ?? 0) : target;
+        const progress = item.status === 'RELEASING' ? releaseProgress : fadeProgress;
+        const faded = interpolateValue(from, destination, progress);
         if (attribute === 'dim') fixture.dim = Math.max(Number(fixture.dim) || 0, Number(faded) || 0);
-        else fixture[attribute] = faded;
+        else fixture[attribute] = fadeProgress >= 1 || item.status === 'RELEASING' ? faded : interpolateValue(base[attribute] ?? target, target, fadeProgress);
         resolved[fixtureId] ||= {};
         resolved[fixtureId][attribute] = faded;
       }
