@@ -48,6 +48,8 @@ export function validateShowSnapshot(snapshot) {
       if (cue[field] !== undefined && (!Number.isFinite(Number(cue[field])) || Number(cue[field]) < 0 || (field === 'duration' && Number(cue[field]) <= 0))) errors.push(`Cue ${cue.n || index + 1}: invalid ${field}`);
     }
     if (cue.fixtureValues !== undefined && (!cue.fixtureValues || typeof cue.fixtureValues !== 'object' || Array.isArray(cue.fixtureValues))) errors.push(`Cue ${cue.n || index + 1}: fixture values must be an object`);
+    if (cue.flashMode !== undefined && !['HTP', 'LTP', 'FLASH'].includes(cue.flashMode)) errors.push(`Cue ${cue.n || index + 1}: unsupported flash mode`);
+    if (cue.priority !== undefined && !['HTP', 'LTP'].includes(cue.priority)) errors.push(`Cue ${cue.n || index + 1}: unsupported playback priority`);
   }
   for (const profile of Array.isArray(snapshot.customProfiles) ? snapshot.customProfiles : []) {
     if (profileIds.has(profile?.id)) errors.push(`Duplicate custom profile ID: ${profile?.id}`);
