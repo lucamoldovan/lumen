@@ -45,9 +45,9 @@ Custom LUMEN JSON personalities and Open Fixture Library JSON personalities can 
 
 Start the complete local application with `npm run lumen`. This launches the LUMEN console at `http://127.0.0.1:5173` and the internal DMX network service in the same process. The service is an implementation detail of LUMEN, not a second application.
 
-## Local DMX bridge
+## Local DMX output agent
 
-The local bridge is a separate Node.js process. Its authenticated WebSocket control endpoint binds to loopback (`127.0.0.1`); its Art-Net and sACN UDP sockets bind to the machine's network interfaces on the protocol-standard ports so lighting nodes can receive DMX and return Art-Net RDM discovery data. It requires a secret token for browser control. In PowerShell, start it with:
+The output agent is an internal service started and stopped by the single LUMEN launcher. Its authenticated WebSocket control endpoint binds to loopback (`127.0.0.1`); its Art-Net and sACN UDP sockets bind to the machine's network interfaces on the protocol-standard ports so lighting nodes can receive DMX and return Art-Net RDM discovery data. The browser produces universe frames; the agent owns the 40 Hz network output clock. It primes enabled universes with zero on arm, clears cached looks on blackout, and requires fresh frames after resume. It requires a secret token for browser control. In PowerShell, start it with:
 
 ```powershell
 $env:LUMEN_BRIDGE_TOKEN = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
@@ -69,6 +69,10 @@ OSC input defaults to `127.0.0.1:8001` and accepts loopback traffic only. To rec
 MVR import reads scene-description fixture names, start addresses, groups and matrix-based placement. Patch export writes a valid MVR scene archive with fixture identities, groups, DMX addresses and placement. Imported fixtures remain unassigned until a personality is mapped; embedded GDTF personality files, geometry and textures are not preserved.
 
 Test first on an isolated network with a DMX monitor or a single non-critical fixture.
+
+## DMX output engineering notes
+
+See [docs/DMX_OUTPUT_ARCHITECTURE.md](docs/DMX_OUTPUT_ARCHITECTURE.md) for the architecture, protocol decisions, safety model, commissioning checklist, current limitations, and research references. Art-Net broadcast requires a directed subnet broadcast address; the limited broadcast address `255.255.255.255` is rejected.
 
 ## MIDI, OSC and MVR
 
