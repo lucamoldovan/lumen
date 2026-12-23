@@ -31,6 +31,7 @@ test('fixture profiles reject overlapping channels and normalize 16-bit mappings
   const profile = { id: 'custom-head', name: 'Custom Head', channels: 3, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 }, dim: { offset: 2 } } };
   assert.deepEqual(validateProfile(profile), []);
   assert.equal(normalizeProfile(profile).attributes.pan.resolution, 16);
+  assert.equal(normalizeProfile({ ...profile, verified: true }).verified, false);
   assert.ok(validateProfile({ ...profile, attributes: { pan: { offset: 0 }, tilt: { offset: 0 } } }).length);
 });
 test('DMX encoder supports 16-bit values and rejects overlapping fixtures', () => {
