@@ -1,4 +1,5 @@
 import { GENERIC_PROFILES, getProfile, validateProfile } from './fixtureProfiles.js';
+import { validatePhaser } from './phaser.js';
 
 const STORAGE_KEY = 'lumen.show.v1';
 const SCHEMA_VERSION = 2;
@@ -34,6 +35,8 @@ export function validateShowSnapshot(snapshot) {
     profileIds.add(profile?.id);
     errors.push(...validateProfile(profile).map(message => `Profile ${profile?.name || profile?.id}: ${message}`));
   }
+  if (snapshot.phasers !== undefined && !Array.isArray(snapshot.phasers)) errors.push('Phasers must be an array');
+  for (const phaser of snapshot.phasers || []) errors.push(...validatePhaser(phaser).map(message => `Phaser ${phaser?.name || phaser?.id || ''}: ${message}`));
   for (const cue of snapshot.cues || []) {
     if (!cue || typeof cue !== 'object' || typeof cue.fixtureValues !== 'object' || Array.isArray(cue.fixtureValues)) errors.push('A cue record is malformed');
     else if (['fadeIn', 'fadeOut', 'delay'].some(key => cue[key] !== undefined && (!Number.isFinite(Number(cue[key])) || Number(cue[key]) < 0))) errors.push(`Cue ${cue.name || cue.n || ''} has invalid timing`);
