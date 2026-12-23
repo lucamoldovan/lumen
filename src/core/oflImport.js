@@ -26,7 +26,7 @@ function mappedAttribute(channel) {
 }
 export function convertOflFixtureToProfiles(fixture, options = {}) {
   if (!fixture || typeof fixture !== 'object' || !fixture.availableChannels || !Array.isArray(fixture.modes)) throw new TypeError('Not a valid Open Fixture Library fixture JSON');
-  const manufacturer = options.manufacturer || fixture.manufacturer || 'Open Fixture Library';
+  const manufacturer = options.manufacturer || fixture.manufacturer || options.manufacturerKey || 'Open Fixture Library';
   const manufacturerKey = options.manufacturerKey || slug(manufacturer);
   const fixtureKey = options.fixtureKey || slug(fixture.shortName || fixture.name);
   const output = [];
