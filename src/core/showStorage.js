@@ -60,6 +60,8 @@ export function validateShowSnapshot(snapshot) {
   const presetIds = new Set();
   for (const preset of Array.isArray(snapshot.attributePresets) ? snapshot.attributePresets : []) {
     if (!preset || typeof preset !== 'object' || !Number.isInteger(Number(preset.id)) || typeof preset.name !== 'string' || !preset.name.trim() || !['Dimmer', 'Position', 'Color', 'Gobo', 'Beam'].includes(preset.attribute) || !preset.values || typeof preset.values !== 'object' || Array.isArray(preset.values)) errors.push('An attribute preset is malformed');
+    const allowedValues = { Dimmer: ['dim'], Position: ['pan', 'tilt'], Color: ['color', 'red', 'green', 'blue', 'white'], Gobo: ['gobo'], Beam: ['beam', 'zoom', 'focus', 'strobe', 'shutter', 'prism'] };
+    for (const [key, value] of Object.entries(preset?.values || {})) { if (!allowedValues[preset?.attribute]?.includes(key) || !['string', 'number'].includes(typeof value) || (typeof value === 'number' && !Number.isFinite(value))) errors.push('An attribute preset contains an unsupported value'); if (typeof value === 'number' && (value < 0 || value > (key === 'dim' ? 100 : 65535))) errors.push('An attribute preset value is outside its supported range'); if (key === 'color' && typeof value === 'string' && !/^#[0-9a-f]{6}$/i.test(value)) errors.push('Color preset values must be six-digit hex colors'); }
     if (presetIds.has(preset?.id)) errors.push(`Duplicate attribute preset ID: ${preset?.id}`);
     presetIds.add(preset?.id);
   }
