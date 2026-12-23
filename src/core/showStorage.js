@@ -1,11 +1,12 @@
 import { GENERIC_PROFILES, getProfile, validateProfile } from './fixtureProfiles.js';
 import { validatePhaser } from './phaser.js';
+import { validateMidiBinding } from './midi.js';
 
 const STORAGE_KEY = 'lumen.show.v1';
 const SCHEMA_VERSION = 2;
 
 export function createShowSnapshot(data = {}) {
-  return { schemaVersion: SCHEMA_VERSION, app: 'LUMEN', savedAt: new Date().toISOString(), fixtures: data.fixtures || [], scenes: data.scenes || [], cues: data.cues || [], attributePresets: data.attributePresets || [], buskPresets: data.buskPresets || [], buskManualColumns: data.buskManualColumns || [], customProfiles: data.customProfiles || [], phasers: data.phasers || [], output: data.output || {}, layouts: data.layouts || {} };
+  return { schemaVersion: SCHEMA_VERSION, app: 'LUMEN', savedAt: new Date().toISOString(), fixtures: data.fixtures || [], scenes: data.scenes || [], cues: data.cues || [], attributePresets: data.attributePresets || [], midiBindings: data.midiBindings || [], buskPresets: data.buskPresets || [], buskManualColumns: data.buskManualColumns || [], customProfiles: data.customProfiles || [], phasers: data.phasers || [], output: data.output || {}, layouts: data.layouts || {} };
 }
 
 export function validateShowSnapshot(snapshot) {
@@ -14,7 +15,7 @@ export function validateShowSnapshot(snapshot) {
   if (![1, SCHEMA_VERSION].includes(snapshot.schemaVersion)) return { valid: false, errors: ['Unsupported LUMEN show-file version'] };
   if (!Array.isArray(snapshot.fixtures) || !Array.isArray(snapshot.scenes)) return { valid: false, errors: ['Show file is missing fixtures or scenes'] };
   const errors = [], ids = new Set(), profileIds = new Set(GENERIC_PROFILES.map(profile => profile.id)), occupied = new Map();
-  for (const key of ['cues', 'attributePresets', 'buskPresets', 'buskManualColumns', 'customProfiles', 'phasers']) if (snapshot[key] !== undefined && !Array.isArray(snapshot[key])) errors.push(`${key} must be an array`);
+  for (const key of ['cues', 'attributePresets', 'midiBindings', 'buskPresets', 'buskManualColumns', 'customProfiles', 'phasers']) if (snapshot[key] !== undefined && !Array.isArray(snapshot[key])) errors.push(`${key} must be an array`);
   for (const fixture of snapshot.fixtures) {
     if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) { errors.push('A fixture record is malformed'); continue; }
     const id = Number(fixture.id), universe = Number(fixture.uni), address = Number(fixture.addr);
@@ -39,6 +40,12 @@ export function validateShowSnapshot(snapshot) {
   }
   if (snapshot.phasers !== undefined && !Array.isArray(snapshot.phasers)) errors.push('Phasers must be an array');
   for (const phaser of Array.isArray(snapshot.phasers) ? snapshot.phasers : []) errors.push(...validatePhaser(phaser).map(message => `Phaser ${phaser?.name || phaser?.id || ''}: ${message}`));
+  const midiIds = new Set();
+  for (const binding of Array.isArray(snapshot.midiBindings) ? snapshot.midiBindings : []) {
+    for (const message of validateMidiBinding(binding)) errors.push('MIDI binding: ' + message);
+    if (midiIds.has(binding?.id)) errors.push('Duplicate MIDI binding ID: ' + binding?.id);
+    midiIds.add(binding?.id);
+  }
   const presetIds = new Set();
   for (const preset of Array.isArray(snapshot.attributePresets) ? snapshot.attributePresets : []) {
     if (!preset || typeof preset !== 'object' || !Number.isInteger(Number(preset.id)) || typeof preset.name !== 'string' || !preset.name.trim() || !['Dimmer', 'Position', 'Color', 'Gobo', 'Beam'].includes(preset.attribute) || !preset.values || typeof preset.values !== 'object' || Array.isArray(preset.values)) errors.push('An attribute preset is malformed');
