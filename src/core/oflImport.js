@@ -1,11 +1,11 @@
 const slug = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-const asNumber = value => {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
+const asNumber = (value, attribute = null) => {
+  if (typeof value === 'number' && Number.isFinite(value)) return attribute === 'dim' ? value * 100 / 255 : value;
   if (typeof value !== 'string') return undefined;
   const match = value.match(/^\s*(-?\d+(?:\.\d+)?)\s*(%)?\s*$/);
   if (!match) return undefined;
   const number = Number(match[1]);
-  return match[2] ? Math.round(number * 2.55) : number;
+  return match[2] ? (attribute === 'dim' ? number : Math.round(number * 2.55)) : (attribute === 'dim' ? number * 100 / 255 : number);
 };
 function mappedAttribute(channel) {
   const capability = channel?.capability || channel?.capabilities?.[0] || {};
@@ -37,7 +37,8 @@ export function convertOflFixtureToProfiles(fixture, options = {}) {
     }
     for (let offset = 0; offset < channelNames.length; offset++) {
       const name = channelNames[offset], channel = fixture.availableChannels[name] || {};
-      const defaultValue = asNumber(channel.defaultValue);
+      const attribute = mappedAttribute(channel);
+      const defaultValue = asNumber(channel.defaultValue, attribute);
       const coarseName = aliases.get(name);
       if (coarseName && attributes[mappedAttribute(fixture.availableChannels[coarseName])] ) {
         const attribute = mappedAttribute(fixture.availableChannels[coarseName]);
@@ -46,7 +47,6 @@ export function convertOflFixtureToProfiles(fixture, options = {}) {
         if (attributes[attribute].defaultValue !== undefined) attributes[attribute].defaultValue = Math.round(attributes[attribute].defaultValue * 257);
         continue;
       }
-      const attribute = mappedAttribute(channel);
       if (attribute && !attributes[attribute]) {
         attributes[attribute] = { offset, resolution: 8, ...(defaultValue === undefined ? {} : { defaultValue }) };
       } else if (defaultValue !== undefined) defaults.push({ offset, value: Math.max(0, Math.min(255, Math.round(defaultValue))) });
@@ -55,16 +55,16 @@ export function convertOflFixtureToProfiles(fixture, options = {}) {
       if (mapping.resolution === 16 && !Number.isInteger(mapping.fineOffset)) mapping.resolution = 8;
     }
     if (!Object.keys(attributes).length) continue;
-    const modeSlug = slug(mode.shortName || mode.name || 'mode');
+    const modeSlug = slug(mode.shortName || mode.name || 'mode').slice(0, 12);
     output.push({
-      id: 'custom-' + manufacturerKey + '-' + fixtureKey + '-' + modeSlug,
+      id: 'custom-' + slug(manufacturerKey).slice(0, 12) + '-' + slug(fixtureKey).slice(0, 24) + '-' + modeSlug,
       manufacturer,
       name: fixture.name || fixture.shortName || fixtureKey,
       mode: mode.name || mode.shortName || 'Default',
       channels: mode.channels.length,
       verified: false,
       source: 'Open Fixture Library',
-      sourceUrl: options.oflUrl || '',
+      sourceUrl: options.oflUrl || fixture.oflURL || '',
       channelNames,
       defaults,
       attributes,
