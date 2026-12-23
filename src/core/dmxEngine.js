@@ -29,7 +29,7 @@ export function encodeFixture(fixture, profile) {
       value = attribute === 'white' ? 0 : rgb[attribute];
     }
     if (typeof value === 'undefined') continue;
-    if (typeof value === 'string') { warnings.push(`String attribute ${attribute} needs a profile-specific value map`); continue; }
+    if (typeof value === 'string') { const match = (mapping.valueMap || []).find(item => item.value.toLowerCase() === value.toLowerCase()); if (match) value = Math.round((match.from + match.to) / 2); else { warnings.push(`String attribute ${attribute} needs a profile-specific value map`); continue; } }
     const max = mapping.resolution === 16 ? 65535 : 255;
     const scaled = attribute === 'dim' ? clamp(value, 0, 100) * max / 100 : clamp(value, 0, max);
     const raw = Math.round(scaled);
