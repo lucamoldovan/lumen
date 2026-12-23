@@ -52,7 +52,7 @@ test('MVR archive reader finds and reads GeneralSceneDescription.xml', async () 
   assert.equal((await importMvrFile(file)).fixtures.length, 2);
 });
 test('MVR parser rejects duplicate fixture start addresses and malformed scenes', () => {
-  const duplicate = xml.replace('2.25','1.2');
+  const duplicate = xml.replace('>25</Address>','>1.2</Address>');
   assert.throws(() => parseMvrScene(duplicate), /duplicate fixture start address/i);
   assert.throws(() => parseMvrScene('<root/>'), /Invalid MVR/i);
 });
