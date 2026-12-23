@@ -24,6 +24,10 @@ test('show validation rejects unsupported cue flash and priority modes', () => {
   assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], flashMode: 'AUTO' }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], priority: 'LOW' }] }).valid, false);
 });
+test('show validation accepts sequence cues that recall a scene instead of storing fixture values', () => {
+  const snapshot = createShowSnapshot({ fixtures: [], scenes: [{ id: 1, name: 'OPEN' }], cues: [{ n: '01', name: 'OPENING LOOK', sceneId: 1 }] });
+  assert.equal(validateShowSnapshot(snapshot).valid, true);
+});
 test('show validation rejects cues with invalid track and timing data', () => {
   const base = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ n: '01', track: 0, timelineStart: 0, duration: 2, fadeIn: 1, fadeOut: 1, delay: 0, fixtureValues: {} }], cueTracks: 1 });
   assert.equal(validateShowSnapshot(base).valid, true);
