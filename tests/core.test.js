@@ -6,7 +6,7 @@ import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
 import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback } from '../src/core/playback.js';
 import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
-import { createPhaser, evaluatePhaser } from '../src/core/phaser.js';
+import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser.js';
 import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames } from '../src/core/outputSafety.js';
 
 test('command parser supports fixture ranges, patching and movement', () => {
@@ -67,6 +67,8 @@ test('phaser generates repeatable waveform values and fixture phase spread', () 
   const phaser = createPhaser({ low: 0, high: 100, rate: 1, waveform: 'square', steps: 1 });
   assert.equal(evaluatePhaser(phaser, 0.1), 100);
   assert.equal(evaluatePhaser(phaser, 0.7), 0);
+  assert.deepEqual(validatePhaser(phaser), []);
+  assert.ok(validatePhaser({ ...phaser, attribute: 'unsupported' }).length);
   assert.notEqual(evaluatePhaser(phaser, 0.1, 0, 4), evaluatePhaser(phaser, 0.1, 2, 4));
 });
 
