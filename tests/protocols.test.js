@@ -199,7 +199,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.equal(rdm.source, '127.0.0.1');
   assert.equal(rdm.universe, 1);
   const nodeEvent = waitFor('artnet-node');
-  const nodeReply = new Uint8Array(207); nodeReply.set(new TextEncoder().encode('Art-Net\\0'), 0); nodeReply[8] = 0; nodeReply[9] = 0x21; nodeReply.set([192, 168, 10, 20], 10); nodeReply[14] = 0x36; nodeReply[15] = 0x19; nodeReply.set(new TextEncoder().encode('TEST NODE'), 26); nodeReply[173] = 1; nodeReply[174] = 0xc0; nodeReply[190] = 1;
+  const nodeReply = new Uint8Array(207); nodeReply.set(buildArtPollPacket().slice(0, 8), 0); nodeReply[8] = 0; nodeReply[9] = 0x21; nodeReply.set([192, 168, 10, 20], 10); nodeReply[14] = 0x36; nodeReply[15] = 0x19; nodeReply.set(new TextEncoder().encode('TEST NODE'), 26); nodeReply[173] = 1; nodeReply[174] = 0xc0; nodeReply[190] = 1;
   await new Promise((resolve, reject) => rdmUdp.send(nodeReply, server.artnetPort, '127.0.0.1', error => error ? reject(error) : resolve()));
   const node = await nodeEvent; assert.equal(node.ip, '192.168.10.20'); assert.equal(node.shortName, 'TEST NODE'); assert.equal(node.numPorts, 1);
   assert.equal(buildArtTodRequest(1).length, 56);
