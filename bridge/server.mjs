@@ -10,7 +10,6 @@ const TOKEN = process.env.LUMEN_BRIDGE_TOKEN || '';
 const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map(x => x.trim()));
 const CID = Uint8Array.from(crypto.randomBytes(16));
 const udp = dgram.createSocket('udp4');
-udp.setBroadcast(true);
 udp.on('error', error => console.error('[LUMEN UDP]', error.message));
 
 function frame(opcode, payload = Buffer.alloc(0)) {
@@ -112,6 +111,6 @@ server.on('upgrade', (req, socket) => {
 
 export function startBridge() {
   if (!TOKEN) throw new Error('Set LUMEN_BRIDGE_TOKEN to a long random secret before starting the bridge');
-  return new Promise((resolve, reject) => { server.once('error', reject); server.listen(PORT, HOST, () => { console.log('LUMEN bridge listening on ws://' + HOST + ':' + PORT + '/ws'); resolve(server); }); });
+  return new Promise((resolve, reject) => { server.once('error', reject); udp.bind(0, () => udp.setBroadcast(true)); server.listen(PORT, HOST, () => { console.log('LUMEN bridge listening on ws://' + HOST + ':' + PORT + '/ws'); resolve(server); }); });
 }
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) startBridge().catch(error => { console.error(error.message); process.exitCode = 1; });
