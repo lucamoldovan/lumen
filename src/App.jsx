@@ -719,6 +719,65 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 @media(max-width:720px){.cueConsole{overflow:auto}.cueConsoleBody{display:flex;flex-direction:column;overflow:visible}.cueTimelineMain{min-height:330px;flex:none}.cueSide{display:flex;flex-direction:column;overflow:visible}.cueSideCues{min-height:240px}.cueSideAttributes{min-height:310px}.cueSideSequences{min-height:90px}.cueConsole .cueTop{flex-wrap:wrap}.cueConsole .cueTransport{flex-wrap:wrap}}
 
 
+
+/* CUES workspace: match the neutral-black surface used across the console. */
+.cueConsole,
+.cueConsole .cueTop,
+.cueConsole .cueConsoleBody,
+.cueConsole .cueTimelineMain,
+.cueConsole .cueTimelineHead,
+.cueConsole .cueTimelineScroll,
+.cueConsole .cueTimelineCanvas,
+.cueConsole .cueRuler,
+.cueConsole .cueRulerScale,
+.cueConsole .cueTrackLane,
+.cueConsole .cueTrackName,
+.cueConsole .cueTrackScale,
+.cueConsole .cueTimelineScrub,
+.cueConsole .cueSide,
+.cueConsole .cueSidePanel,
+.cueConsole .cueSidePanel .ph,
+.cueConsole .cueSidePanel .pbody,
+.cueConsole .cueRows,
+.cueConsole .cueRow,
+.cueConsole .cueEditorBody,
+.cueConsole .cueListFoot,
+.cueConsole .cueBottom,
+.cueConsole .sequenceItem,
+.cueConsole .sequenceIcon,
+.cueConsole .cueEditorBody input,
+.cueConsole .cueEditorBody select,
+.cueConsole .trackAssign,
+.cueConsole .cueTransport .btn,
+.cueConsole .cueTimelineTools .btn,
+.cueConsole .cueTimelineTools select {
+  background-color:#000!important;
+  background-image:none!important;
+}
+.cueConsole .cueRow.active,
+.cueConsole .sequenceItem:hover,
+.cueConsole .cueTransport .btn:hover,
+.cueConsole .cueTimelineTools .btn:hover,
+.cueConsole .trackAssign:hover,
+.cueConsole .cueEditorBody input:focus,
+.cueConsole .cueEditorBody select:focus {
+  background-color:#111!important;
+}
+.cueConsole .cueTimelineMain,
+.cueConsole .cueSidePanel,
+.cueConsole .cueEditorBody input,
+.cueConsole .cueEditorBody select,
+.cueConsole .sequenceItem,
+.cueConsole .trackAssign,
+.cueConsole .cueTransport .btn,
+.cueConsole .cueTimelineTools .btn,
+.cueConsole .cueTimelineTools select {
+  border-color:#292929!important;
+  box-shadow:none!important;
+}
+.cueConsole .cueClip{background:#171717;border-color:#555}
+.cueConsole .cueClip.selected{background:#242424;border-color:#eee}
+
 /* Expanded multi-track timeline */
 .cueConsoleBody{grid-template-columns:minmax(0,1fr) 330px}
 .cueTimelineMain{display:flex;flex-direction:column;min-height:0;height:100%;max-height:none;flex:1}
