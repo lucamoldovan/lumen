@@ -23,16 +23,16 @@ const seed = [
   {id:7,name:'LS90 #2 (Set A)',type:'LS90 Moving Head',profileId:'local-ls90-16ch',personalityConfirmed:false,group:'Moving Heads',uni:1,addr:57,dim:0,pan:128,tilt:128,color:'#ffffff'},
   {id:8,name:'LS90 #1 (Set B)',type:'LS90 Moving Head',profileId:'local-ls90-16ch',personalityConfirmed:false,group:'Moving Heads',uni:1,addr:78,dim:0,pan:128,tilt:128,color:'#ffffff'},
   {id:9,name:'LS90 #2 (Set B)',type:'LS90 Moving Head',profileId:'local-ls90-16ch',personalityConfirmed:false,group:'Moving Heads',uni:1,addr:94,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:10,name:'TOBE Front Light',type:'TOBE Front Light',profileId:'local-tobe-front-26ch',personalityConfirmed:false,group:'Front Lights',uni:1,addr:110,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:11,name:'wall wash1',type:'Wall Wash',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:136,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:12,name:'wall wash2',type:'Wall Wash',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:162,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:13,name:'wall wash3',type:'Wall Wash',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:188,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:14,name:'wall wash4',type:'Wall Wash',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:214,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:15,name:'wall wash5',type:'Wall Wash',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:240,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:16,name:'wall wash6',type:'Wall Wash',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:266,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:17,name:'wall wash7',type:'Wall Wash',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:292,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:18,name:'wall wash8',type:'Wall Wash',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:318,dim:0,pan:128,tilt:128,color:'#ffffff'},
-  {id:19,name:'Pian backlight',type:'Pian Backlight',profileId:'local-pian-backlight-26ch',personalityConfirmed:false,group:'Backlight',uni:1,addr:344,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:10,name:'Wall Wash LED Bar 1',type:'Wall Wash LED Bar',profileId:'local-tobe-front-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:110,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:11,name:'Wall Wash LED Bar 2',type:'Wall Wash LED Bar',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:136,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:12,name:'Wall Wash LED Bar 3',type:'Wall Wash LED Bar',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:162,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:13,name:'Wall Wash LED Bar 4',type:'Wall Wash LED Bar',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:188,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:14,name:'Wall Wash LED Bar 5',type:'Wall Wash LED Bar',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:214,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:15,name:'Wall Wash LED Bar 6',type:'Wall Wash LED Bar',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:240,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:16,name:'Wall Wash LED Bar 7',type:'Wall Wash LED Bar',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:266,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:17,name:'Wall Wash LED Bar 8',type:'Wall Wash LED Bar',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:292,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:18,name:'Wall Wash LED Bar 9',type:'Wall Wash LED Bar',profileId:'local-wall-wash-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:318,dim:0,pan:128,tilt:128,color:'#ffffff'},
+  {id:19,name:'Wall Wash LED Bar 10',type:'Wall Wash LED Bar',profileId:'local-pian-backlight-26ch',personalityConfirmed:false,group:'Wall Wash',uni:1,addr:344,dim:0,pan:128,tilt:128,color:'#ffffff'},
   {id:20,name:'front light spot1',type:'Front Light Spot 1',profileId:'local-front-spot-8ch',personalityConfirmed:false,group:'Front Lights',uni:1,addr:370,dim:0,pan:128,tilt:128,color:'#ffffff'},
   {id:21,name:'front light spot2',type:'Front Light Spot 2',profileId:'local-front-spot2-8ch',personalityConfirmed:false,group:'Front Lights',uni:1,addr:378,dim:0,pan:128,tilt:128,color:'#ffffff'},
   {id:22,name:'Front Light #1',type:'Generic Dimmer',profileId:'generic-dimmer-1ch',personalityConfirmed:false,group:'Front Lights',uni:1,addr:500,dim:0,color:'#ffffff'},
@@ -46,12 +46,16 @@ const seed = [
 // Merge the QLC+ starter patch into an existing browser show without deleting user fixtures.
 const hydrateShowFixtures = (saved) => {
   if (!Array.isArray(saved) || !saved.length) return seed;
-  const existingNames = new Set(saved.map(f => String(f.name || '').trim().toLowerCase()));
-  const existingAddresses = new Set(saved.map(f => `${Number(f.uni || 1)}:${Number(f.addr)}`));
   let nextId = Math.max(0, ...saved.map(f => Number(f.id) || 0)) + 1;
-  const missing = seed.filter(f => !existingNames.has(f.name.toLowerCase()) && !existingAddresses.has(`${f.uni}:${f.addr}`))
-    .map(f => ({ ...f, id: nextId++ }));
-  return [...saved, ...missing];
+  const remaining = [...saved];
+  // The QLC+ patch defines the canonical order and identity for these addresses.
+  const patched = seed.map(template => {
+    const index = remaining.findIndex(f => Number(f.uni || 1) === template.uni && Number(f.addr) === template.addr);
+    if (index < 0) return { ...template, id: nextId++ };
+    const [existing] = remaining.splice(index, 1);
+    return { ...existing, ...template, id: existing.id, dim: existing.dim ?? template.dim, color: existing.color ?? template.color };
+  });
+  return [...patched, ...remaining];
 };
 const palette = [{n:'Open White',c:'#f4f1e8'},{n:'Warm White',c:'#ffc58a'},{n:'Red',c:'#f04452'},{n:'Deep Blue',c:'#3157ed'},{n:'Cyan',c:'#00c9d8'},{n:'Magenta',c:'#d83fc5'},{n:'Violet',c:'#8055db'},{n:'Green',c:'#46bf78'},{n:'Amber',c:'#ff9d32'},{n:'UV',c:'#874cff'},{n:'Pink',c:'#ff6cae'},{n:'Lime',c:'#b8d84a'}];
 const initialCues = [{n:'01',name:'OPENING LOOK',time:'2.0s',state:'PLAYING'},{n:'02',name:'VERSE / BLUE',time:'1.5s',state:'READY'},{n:'03',name:'CHORUS HIT',time:'0.3s',state:'READY'},{n:'04',name:'BREAKDOWN',time:'4.0s',state:'READY'},{n:'05',name:'OUTRO',time:'2.0s',state:'READY'}];
