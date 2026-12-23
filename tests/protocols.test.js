@@ -12,7 +12,7 @@ test('ArtDmx packet has protocol header, zero-based universe and even slot lengt
   assert.equal(new TextDecoder().decode(packet.slice(0, 8)), 'Art-Net\0');
   assert.equal(packet[8], 0x00);
   assert.equal(packet[9], 0x50);
-  assert.equal(packet[14], 1);
+  assert.equal(packet[14], 2);
   assert.equal(packet[15], 0);
   assert.equal(packet[17], 4);
   assert.deepEqual([...packet.slice(18)], [1, 2, 3, 0]);
@@ -63,6 +63,7 @@ test('local bridge accepts only structurally valid Art-Net and sACN data packets
   const sacn = buildSacnDataPacket({ universe: 23, slots: new Uint8Array(512), cid: new Uint8Array(16) });
   assert.deepEqual(inspectDmxPacket(sacn), { protocol: 'SACN', universe: 23 });
   assert.throws(() => inspectDmxPacket(art.slice(0, 20)), /length/);
+  const reservedArt = buildArtDmxPacket({ universe: 1, slots: new Uint8Array(512) }); reservedArt[14] = 0; assert.throws(() => inspectDmxPacket(reservedArt), /Port-Address/);
   const badArt = Buffer.from(art); badArt.writeUInt16BE(12, 10); assert.throws(() => inspectDmxPacket(badArt), /header/);
   const badSacn = Buffer.from(sacn); badSacn.writeUInt32BE(9, 18); assert.throws(() => inspectDmxPacket(badSacn), /structure/);
   assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
@@ -180,7 +181,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const tod = new Uint8Array(34);
   tod.set(new TextEncoder().encode('Art-Net\0'), 0);
   tod[8] = 0; tod[9] = 0x81; tod[11] = 14; tod[12] = 1; tod[13] = 1;
-  tod[20] = 1; tod[21] = 0; tod[22] = 0; tod[23] = 0;
+  tod[20] = 1; tod[21] = 0; tod[22] = 0; tod[23] = 1;
   tod[25] = 1; tod[26] = 0; tod[27] = 1;
   tod.set([0x12, 0x34, 0, 0, 0, 1], 28);
   rdmUdp = dgram.createSocket('udp4');
