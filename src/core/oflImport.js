@@ -1,0 +1,75 @@
+const slug = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const asNumber = value => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value !== 'string') return undefined;
+  const match = value.match(/^\s*(-?\d+(?:\.\d+)?)\s*(%)?\s*$/);
+  if (!match) return undefined;
+  const number = Number(match[1]);
+  return match[2] ? Math.round(number * 2.55) : number;
+};
+function mappedAttribute(channel) {
+  const capability = channel?.capability || channel?.capabilities?.[0] || {};
+  const type = capability.type;
+  if (type === 'Intensity') return 'dim';
+  if (type === 'Pan') return 'pan';
+  if (type === 'Tilt') return 'tilt';
+  if (type === 'Zoom') return 'zoom';
+  if (type === 'Focus') return 'focus';
+  if (type === 'ColorIntensity') {
+    const color = String(capability.color || '').toLowerCase();
+    return ({ red: 'red', green: 'green', blue: 'blue', white: 'white', amber: 'amber', uv: 'uv' })[color] || null;
+  }
+  if (type === 'ShutterStrobe') return 'shutter';
+  return null;
+}
+export function convertOflFixtureToProfiles(fixture, options = {}) {
+  if (!fixture || typeof fixture !== 'object' || !fixture.availableChannels || !Array.isArray(fixture.modes)) throw new TypeError('Not a valid Open Fixture Library fixture JSON');
+  const manufacturer = options.manufacturer || fixture.manufacturer || 'Open Fixture Library';
+  const manufacturerKey = options.manufacturerKey || slug(manufacturer);
+  const fixtureKey = options.fixtureKey || slug(fixture.shortName || fixture.name);
+  const output = [];
+  for (const mode of fixture.modes) {
+    if (!Array.isArray(mode.channels) || !mode.channels.length || mode.channels.length > 512) continue;
+    const attributes = {}, defaults = [], channelNames = [...mode.channels];
+    const aliases = new Map();
+    for (const [channelName, channel] of Object.entries(fixture.availableChannels)) {
+      for (const alias of channel.fineChannelAliases || []) aliases.set(alias, channelName);
+    }
+    const offsetByName = new Map(channelNames.map((name, index) => [name, index]));
+    for (let offset = 0; offset < channelNames.length; offset++) {
+      const name = channelNames[offset], channel = fixture.availableChannels[name] || {};
+      const defaultValue = asNumber(channel.defaultValue);
+      const coarseName = aliases.get(name);
+      if (coarseName && attributes[mappedAttribute(fixture.availableChannels[coarseName])] ) {
+        const attribute = mappedAttribute(fixture.availableChannels[coarseName]);
+        attributes[attribute].fineOffset = offset;
+        attributes[attribute].resolution = 16;
+        continue;
+      }
+      const attribute = mappedAttribute(channel);
+      if (attribute && !attributes[attribute]) {
+        attributes[attribute] = { offset, resolution: 8, ...(defaultValue === undefined ? {} : { defaultValue }) };
+      } else if (defaultValue !== undefined) defaults.push({ offset, value: Math.max(0, Math.min(255, Math.round(defaultValue))) });
+    }
+    for (const mapping of Object.values(attributes)) {
+      if (mapping.resolution === 16 && !Number.isInteger(mapping.fineOffset)) mapping.resolution = 8;
+    }
+    if (!Object.keys(attributes).length) continue;
+    const modeSlug = slug(mode.shortName || mode.name || 'mode');
+    output.push({
+      id: 'custom-' + manufacturerKey + '-' + fixtureKey + '-' + modeSlug,
+      manufacturer,
+      name: fixture.name || fixture.shortName || fixtureKey,
+      mode: mode.name || mode.shortName || 'Default',
+      channels: mode.channels.length,
+      verified: false,
+      source: 'Open Fixture Library',
+      sourceUrl: options.oflUrl || '',
+      channelNames,
+      defaults,
+      attributes,
+    });
+  }
+  if (!output.length) throw new TypeError('No supported DMX modes with encodable attributes were found');
+  return output;
+}
