@@ -1,4 +1,4 @@
-import { validateProfile } from './fixtureProfiles.js';
+import { GENERIC_PROFILES, getProfile, validateProfile } from './fixtureProfiles.js';
 
 const STORAGE_KEY = 'lumen.show.v1';
 const SCHEMA_VERSION = 2;
@@ -12,7 +12,7 @@ export function validateShowSnapshot(snapshot) {
   if (snapshot.app !== 'LUMEN') return { valid: false, errors: ['This is not a LUMEN show file'] };
   if (![1, SCHEMA_VERSION].includes(snapshot.schemaVersion)) return { valid: false, errors: ['Unsupported LUMEN show-file version'] };
   if (!Array.isArray(snapshot.fixtures) || !Array.isArray(snapshot.scenes)) return { valid: false, errors: ['Show file is missing fixtures or scenes'] };
-  const errors = [], ids = new Set(), profileIds = new Set();
+  const errors = [], ids = new Set(), profileIds = new Set(GENERIC_PROFILES.map(profile => profile.id)), occupied = new Map();
   for (const fixture of snapshot.fixtures) {
     if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) { errors.push('A fixture record is malformed'); continue; }
     const id = Number(fixture.id), universe = Number(fixture.uni), address = Number(fixture.addr);
@@ -20,6 +20,14 @@ export function validateShowSnapshot(snapshot) {
     if (ids.has(String(fixture.id))) errors.push(`Duplicate fixture ID: ${fixture.id}`);
     ids.add(String(fixture.id));
     if (address < 1 || address > 512) errors.push(`${fixture.name || fixture.id}: address outside DMX universe`);
+    const profile = getProfile(fixture.profileId, snapshot.customProfiles || []);
+    if (profile && Number.isInteger(address) && address >= 1 && address + profile.channels - 1 <= 512) {
+      for (let slot = address; slot < address + profile.channels; slot++) {
+        const key = `${universe}:${slot}`;
+        if (occupied.has(key)) { errors.push(`${fixture.name || fixture.id}: DMX footprint overlaps fixture ${occupied.get(key)} at U${universe} / ${slot}`); break; }
+      }
+      for (let slot = address; slot < address + profile.channels; slot++) occupied.set(`${universe}:${slot}`, fixture.name || fixture.id);
+    }
   }
   for (const profile of snapshot.customProfiles || []) {
     if (profileIds.has(profile?.id)) errors.push(`Duplicate custom profile ID: ${profile?.id}`);
