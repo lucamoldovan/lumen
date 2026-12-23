@@ -43,6 +43,8 @@ const hexToRgb = hex => {
 };
 const rgbToHex = rgb => '#' + rgb.map(value => Math.round(value).toString(16).padStart(2, '0')).join('');
 
+function clone(value) { return typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value)); }
+
 function interpolateValue(from, to, progress) {
   if (typeof from === 'number' && typeof to === 'number') return lerp(from, to, progress);
   const a = hexToRgb(from), b = hexToRgb(to);
