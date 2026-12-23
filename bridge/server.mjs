@@ -39,12 +39,12 @@ export function parseClientFrames(buffer) {
 }
 export function inspectDmxPacket(data) {
   const p = Buffer.from(data);
-  if (p.length >= 18 && p.subarray(0, 8).toString('ascii') === 'Art-Net\\0' && p.readUInt16LE(8) === 0x5000) {
+  if (p.length >= 18 && p.subarray(0, 8).toString('ascii') === 'Art-Net\0' && p.readUInt16LE(8) === 0x5000) {
     const length = p.readUInt16BE(16);
     if (length < 2 || length > 512 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet length');
     return { protocol: 'ART-NET', universe: (((p[15] & 0x7f) << 8) | p[14]) + 1 };
   }
-  if (p.length >= 126 && p.subarray(4, 16).toString('ascii') === 'ASC-E1.17\\0\\0\\0') {
+  if (p.length >= 126 && p.subarray(4, 16).toString('ascii') === 'ASC-E1.17\0\0\0') {
     const universe = p.readUInt16BE(113), count = p.readUInt16BE(123);
     if (universe < 1 || universe > 63999 || count < 2 || count > 513 || p.length !== 125 + count) throw new Error('Invalid sACN packet length');
     return { protocol: 'SACN', universe };
@@ -100,9 +100,9 @@ server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'], origin = req.headers.origin, token = url.searchParams.get('token');
   const supplied = Buffer.from(token || ''), expected = Buffer.from(TOKEN);
   const tokenOk = TOKEN.length > 0 && supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
-  if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n'); socket.destroy(); return; }
+  if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-  socket.write('HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Accept: ' + accept + '\\r\\n\\r\\n');
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
   const state = { armed: false, protocol: null, routes: [], sequence: 0 }; let pending = Buffer.alloc(0);
   socket.on('data', chunk => { try { const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
   socket.on('close', () => { try { blackout(state); } finally { state.armed = false; } });
