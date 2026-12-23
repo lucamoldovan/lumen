@@ -62,7 +62,7 @@ function decodeXml(value) {
   return String(value || '').replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&apos;', "'");
 }
 function childText(body, tag) {
-  const match = body.match(new RegExp('<' + tag + '\b[^>]*>([\s\S]*?)</' + tag + '>', 'i'));
+  const match = body.match(new RegExp('<' + tag + '\\b[^>]*>([\\s\\S]*?)</' + tag + '>', 'i'));
   return match ? decodeXml(match[1].trim()) : '';
 }
 function parseAddress(text, breakId) {
