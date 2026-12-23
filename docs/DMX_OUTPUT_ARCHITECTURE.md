@@ -100,7 +100,7 @@ A per-universe watchdog currently trips after 1000 ms without a fresh browser fr
 8. Disarm sends zeroed frames and stops normal output.
 9. WebSocket disconnect and LUMEN shutdown send zeroed frames to enabled routes.
 10. If a universe stops receiving fresh frames for the watchdog interval, the agent sends zero and drops the stale frame.
-11. If the UDP transport reports an error, the UI must show a transport fault and stop normal output rather than claim that the fixtures are receiving data.
+11. If the UDP transport reports an error, the UI must show a transport fault and stop normal output rather than claim that the fixtures are receiving data. A successful UDP send callback confirms only that the operating system accepted the datagram; it does not prove that a node received it or that a fixture emitted light.
 
 A software blackout is not a replacement for venue emergency procedures, fixture local controls, a physical DMX splitter/node fail-safe, or a hardware power cut where required.
 
@@ -117,7 +117,7 @@ Start with one computer, one isolated wired Ethernet lighting network, one Art-N
 - Only then add additional universes or test sACN multicast.
 - Do not connect a large rig or high-risk fixtures until the route, patch, and blackout behavior are verified.
 
-The current network-interface selector in the UI is informational. The operating system chooses the outgoing interface based on its routing table. Explicit NIC binding and multi-NIC output are not yet implemented. A later network adapter layer should enumerate interfaces, allow an explicit bind, and report the actual selected source address.
+The current network-interface selector in the UI is informational. The operating system chooses the outgoing interface based on its routing table. The status label reports UDP streaming, not an acknowledged physical DMX signal; Art-Net and sACN data transmission has no generic per-frame delivery acknowledgement. Explicit NIC binding and multi-NIC output are not yet implemented. A later network adapter layer should enumerate interfaces, allow an explicit bind, and report the actual selected source address.
 
 ## Current implementation state
 
