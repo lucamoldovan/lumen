@@ -53,7 +53,7 @@ test('local bridge decodes masked WebSocket client frames and retains partial fr
 });
 
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
-  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, oscPort: 0 });
+  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0 });
   let socket, osc;
   t.after(async () => { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} await stopBridge(); });
   const port = server.address().port;
