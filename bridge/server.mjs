@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { buildArtDmxPacket, buildSacnDataPacket } from '../src/core/protocols.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { parseOscPacket } from '../src/core/osc.js';
+import { buildArtTodRequest, parseArtTodData } from '../src/core/rdm.js';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.LUMEN_BRIDGE_PORT || 17890);
@@ -13,12 +14,15 @@ const OSC_HOST = process.env.LUMEN_OSC_LISTEN_HOST || '127.0.0.1';
 const OSC_PORT = Number(process.env.LUMEN_OSC_LISTEN_PORT || 8001);
 const OSC_ALLOWED_IPS = new Set((process.env.LUMEN_OSC_ALLOWED_IPS || '127.0.0.1').split(',').map(x => x.trim()));
 const CID = Uint8Array.from(crypto.randomBytes(16));
-const udp = dgram.createSocket('udp4');
+const artnetUdp = dgram.createSocket('udp4');
+const sacnUdp = dgram.createSocket('udp4');
 const oscSocket = dgram.createSocket('udp4');
 const clients = new Set();
 oscSocket.on('message', (packet, remote) => { if (!OSC_ALLOWED_IPS.has(remote.address)) return; try { for (const message of parseOscPacket(packet)) for (const client of clients) sendJson(client, { type: 'osc', ...message, source: remote.address }); } catch (error) { console.warn('[LUMEN OSC]', error.message); } });
 oscSocket.on('error', error => console.error('[LUMEN OSC UDP]', error.message));
-udp.on('error', error => console.error('[LUMEN UDP]', error.message));
+artnetUdp.on('error', error => console.error('[LUMEN Art-Net UDP]', error.message));
+sacnUdp.on('error', error => console.error('[LUMEN sACN UDP]', error.message));
+artnetUdp.on('message', (packet, remote) => { try { const tod = parseArtTodData(packet, remote.address); if (tod) for (const client of clients) sendJson(client, { type: 'rdm-tod', ...tod }); } catch (error) { console.warn('[LUMEN RDM]', error.message); } });
 
 function frame(opcode, payload = Buffer.alloc(0)) {
   const data = Buffer.from(payload);
@@ -74,7 +78,7 @@ function sendDmx(state, universe, slots) {
     ? buildArtDmxPacket({ universe, slots, sequence })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
   const port = state.protocol === 'ART-NET' ? 6454 : 5568;
-  udp.send(packet, port, destination(route, state.protocol, universe));
+  (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, destination(route, state.protocol, universe));
 }
 function blackout(state) {
   if (!state.armed) return;
@@ -87,6 +91,7 @@ function handle(socket, state, opcode, payload) {
   if (opcode === 1) {
     let message; try { message = JSON.parse(payload.toString('utf8')); } catch { sendJson(socket, { type: 'error', message: 'Invalid JSON control message' }); return; }
     if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null }); return; }
+    if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32768 || !/^(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)$/.test(broadcast) || broadcast === '255.255.255.255') { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter a valid directed IPv4 broadcast address and Art-Net universe' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
     if (message.type === 'arm') {
       const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
       if (message.confirmed !== true || !check.valid) { sendJson(socket, { type: 'armed', ok: false, errors: message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
@@ -100,7 +105,7 @@ function handle(socket, state, opcode, payload) {
   }
   if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
   if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; }
-  try { const info = inspectDmxPacket(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe); if (!route) throw new Error('Universe ' + info.universe + ' is not enabled'); const now = Date.now(), last = state.lastSent.get(info.universe) || 0; if (now - last < 20) return; state.lastSent.set(info.universe, now); if (state.blackout) { sendDmx(state, info.universe, new Uint8Array(512)); return; } const port = state.protocol === 'ART-NET' ? 6454 : 5568; udp.send(payload, port, destination(route, state.protocol, info.universe), error => { if (error) sendJson(socket, { type: 'error', message: error.message }); }); }
+  try { const info = inspectDmxPacket(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe); if (!route) throw new Error('Universe ' + info.universe + ' is not enabled'); const now = Date.now(), last = state.lastSent.get(info.universe) || 0; if (now - last < 20) return; state.lastSent.set(info.universe, now); if (state.blackout) { sendDmx(state, info.universe, new Uint8Array(512)); return; } const port = state.protocol === 'ART-NET' ? 6454 : 5568; (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(payload, port, destination(route, state.protocol, info.universe), error => { if (error) sendJson(socket, { type: 'error', message: error.message }); }); }
   catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
 }
 const server = http.createServer((req, res) => {
@@ -126,17 +131,21 @@ export function startBridge(options = {}) {
   activeToken = String(options.token || process.env.LUMEN_BRIDGE_TOKEN || activeToken || '');
   if (!activeToken) throw new Error('Set LUMEN_BRIDGE_TOKEN to a long random secret before starting the bridge');
   const port = Number.isInteger(options.port) ? options.port : PORT;
+  const artnetPort = Number.isInteger(options.artnetPort) ? options.artnetPort : 6454;
+  const sacnPort = Number.isInteger(options.sacnPort) ? options.sacnPort : 5568;
   const oscPort = Number.isInteger(options.oscPort) ? options.oscPort : OSC_PORT;
   return new Promise((resolve, reject) => {
     if (server.listening) { reject(new Error('LUMEN bridge is already running')); return; }
     server.once('error', reject);
-    udp.bind(0, () => {
-      udp.setBroadcast(true);
-      oscSocket.bind(oscPort, OSC_HOST, () => {
-        server.listen(port, HOST, () => {
-          server.oscPort = oscSocket.address().port;
-          console.log('LUMEN bridge listening on ws://' + HOST + ':' + server.address().port + '/ws · OSC UDP ' + OSC_HOST + ':' + server.oscPort);
-          resolve(server);
+    artnetUdp.bind(artnetPort, '0.0.0.0', () => {
+      artnetUdp.setBroadcast(true);
+      sacnUdp.bind(sacnPort, '0.0.0.0', () => {
+        oscSocket.bind(oscPort, OSC_HOST, () => {
+          server.listen(port, HOST, () => {
+            server.oscPort = oscSocket.address().port; server.artnetPort = artnetUdp.address().port; server.sacnPort = sacnUdp.address().port;
+            console.log('LUMEN bridge listening on ws://' + HOST + ':' + server.address().port + '/ws · Art-Net UDP ' + server.artnetPort + ' · sACN UDP ' + server.sacnPort + ' · OSC UDP ' + OSC_HOST + ':' + server.oscPort);
+            resolve(server);
+          });
         });
       });
     });
@@ -150,7 +159,8 @@ export async function stopBridge() {
     server.closeAllConnections?.();
     closing.push(new Promise(resolve => server.close(resolve)));
   }
-  try { if (udp.address()) closing.push(new Promise(resolve => udp.close(resolve))); } catch {}
+  try { if (artnetUdp.address()) closing.push(new Promise(resolve => artnetUdp.close(resolve))); } catch {}
+  try { if (sacnUdp.address()) closing.push(new Promise(resolve => sacnUdp.close(resolve))); } catch {}
   try { if (oscSocket.address()) closing.push(new Promise(resolve => oscSocket.close(resolve))); } catch {}
   await Promise.all(closing);
   activeToken = '';
