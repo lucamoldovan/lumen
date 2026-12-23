@@ -14,6 +14,7 @@ export function validateShowSnapshot(snapshot) {
   if (![1, SCHEMA_VERSION].includes(snapshot.schemaVersion)) return { valid: false, errors: ['Unsupported LUMEN show-file version'] };
   if (!Array.isArray(snapshot.fixtures) || !Array.isArray(snapshot.scenes)) return { valid: false, errors: ['Show file is missing fixtures or scenes'] };
   const errors = [], ids = new Set(), profileIds = new Set(GENERIC_PROFILES.map(profile => profile.id)), occupied = new Map();
+  for (const key of ['cues', 'buskPresets', 'buskManualColumns', 'customProfiles', 'phasers']) if (snapshot[key] !== undefined && !Array.isArray(snapshot[key])) errors.push(`${key} must be an array`);
   for (const fixture of snapshot.fixtures) {
     if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) { errors.push('A fixture record is malformed'); continue; }
     const id = Number(fixture.id), universe = Number(fixture.uni), address = Number(fixture.addr);
@@ -22,6 +23,7 @@ export function validateShowSnapshot(snapshot) {
     ids.add(String(fixture.id));
     if (address < 1 || address > 512) errors.push(`${fixture.name || fixture.id}: address outside DMX universe`);
     const profile = getProfile(fixture.profileId, snapshot.customProfiles || []);
+    if (profile && Number.isInteger(address) && address >= 1 && address + profile.channels - 1 > 512) errors.push(`${fixture.name || fixture.id}: fixture footprint crosses universe boundary`);
     if (profile && Number.isInteger(address) && address >= 1 && address + profile.channels - 1 <= 512) {
       for (let slot = address; slot < address + profile.channels; slot++) {
         const key = `${universe}:${slot}`;
@@ -30,14 +32,14 @@ export function validateShowSnapshot(snapshot) {
       for (let slot = address; slot < address + profile.channels; slot++) occupied.set(`${universe}:${slot}`, fixture.name || fixture.id);
     }
   }
-  for (const profile of snapshot.customProfiles || []) {
+  for (const profile of Array.isArray(snapshot.customProfiles) ? snapshot.customProfiles : []) {
     if (profileIds.has(profile?.id)) errors.push(`Duplicate custom profile ID: ${profile?.id}`);
     profileIds.add(profile?.id);
     errors.push(...validateProfile(profile).map(message => `Profile ${profile?.name || profile?.id}: ${message}`));
   }
   if (snapshot.phasers !== undefined && !Array.isArray(snapshot.phasers)) errors.push('Phasers must be an array');
-  for (const phaser of snapshot.phasers || []) errors.push(...validatePhaser(phaser).map(message => `Phaser ${phaser?.name || phaser?.id || ''}: ${message}`));
-  for (const cue of snapshot.cues || []) {
+  for (const phaser of Array.isArray(snapshot.phasers) ? snapshot.phasers : []) errors.push(...validatePhaser(phaser).map(message => `Phaser ${phaser?.name || phaser?.id || ''}: ${message}`));
+  for (const cue of Array.isArray(snapshot.cues) ? snapshot.cues : []) {
     if (!cue || typeof cue !== 'object' || typeof cue.fixtureValues !== 'object' || Array.isArray(cue.fixtureValues)) errors.push('A cue record is malformed');
     else if (['fadeIn', 'fadeOut', 'delay'].some(key => cue[key] !== undefined && (!Number.isFinite(Number(cue[key])) || Number(cue[key]) < 0))) errors.push(`Cue ${cue.name || cue.n || ''} has invalid timing`);
   }
