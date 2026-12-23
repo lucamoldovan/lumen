@@ -20,6 +20,25 @@ const sacnUdp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
 const oscSocket = dgram.createSocket('udp4');
 const clients = new Set();
 const clientStates = new Map();
+const OUTPUT_REFRESH_MS = 25;
+const FRAME_WATCHDOG_MS = 1000;
+const refreshTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [socket, state] of clientStates) {
+    if (!state.armed || state.blackout) continue;
+    for (const [universe, frame] of state.latestFrames || []) {
+      if (now - frame.receivedAt > FRAME_WATCHDOG_MS) {
+        state.latestFrames.delete(universe);
+        try { sendDmx(state, universe, new Uint8Array(512)); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
+        sendJson(socket, { type: 'watchdog', universe, message: 'No fresh frame received; universe sent to zero' });
+        continue;
+      }
+      try { sendDmx(state, universe, frame.slots); }
+      catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
+    }
+  }
+n}, OUTPUT_REFRESH_MS);
+refreshTimer.unref?.();
 oscSocket.on('message', (packet, remote) => { if (!OSC_ALLOWED_IPS.has(remote.address)) return; try { for (const message of parseOscPacket(packet)) for (const client of clients) sendJson(client, { type: 'osc', ...message, source: remote.address }); } catch (error) { console.warn('[LUMEN OSC]', error.message); } });
 oscSocket.on('error', error => console.error('[LUMEN OSC UDP]', error.message));
 artnetUdp.on('error', error => console.error('[LUMEN Art-Net UDP]', error.message));
@@ -97,7 +116,7 @@ function handle(socket, state, opcode, payload) {
     if (message.type === 'arm') {
       const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
       if (message.confirmed !== true || !check.valid) { sendJson(socket, { type: 'armed', ok: false, errors: message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
-      state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.blackout = false; state.sequences = new Map(); state.lastSent = new Map();
+      state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.blackout = false; state.sequences = new Map(); state.lastSent = new Map(); state.latestFrames = new Map();
       sendJson(socket, { type: 'armed', ok: true, protocol: state.protocol, routes: state.routes.filter(x => x.enabled).length }); return;
     }
     if (message.type === 'blackout') { state.blackout = true; blackout(state); sendJson(socket, { type: 'blackout', ok: true }); return; }
@@ -107,7 +126,7 @@ function handle(socket, state, opcode, payload) {
   }
   if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
   if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; }
-  try { const info = inspectDmxPacket(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe); if (!route) throw new Error('Universe ' + info.universe + ' is not enabled'); const now = Date.now(), last = state.lastSent.get(info.universe) || 0; if (now - last < 20) return; state.lastSent.set(info.universe, now); if (state.blackout) { sendDmx(state, info.universe, new Uint8Array(512)); return; } const port = state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort; (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(payload, port, resolveDmxDestination(route, state.protocol, info.universe), error => { if (error) sendJson(socket, { type: 'error', message: error.message }); }); }
+  try { const info = inspectDmxPacket(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe); if (!route) throw new Error('Universe ' + info.universe + ' is not enabled'); const now = Date.now(), last = state.lastSent.get(info.universe) || 0; const slots = Uint8Array.from(payload.subarray(state.protocol === 'ART-NET' ? 18 : 126)); state.latestFrames ||= new Map(); state.latestFrames.set(info.universe, { slots, receivedAt: now }); if (now - last < 20) return; state.lastSent.set(info.universe, now); if (state.blackout) { sendDmx(state, info.universe, new Uint8Array(512)); return; } const port = state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort; (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(payload, port, resolveDmxDestination(route, state.protocol, info.universe), error => { if (error) sendJson(socket, { type: 'error', message: error.message }); }); }
   catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
 }
 const server = http.createServer((req, res) => {
@@ -122,10 +141,10 @@ server.on('upgrade', (req, socket) => {
   if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
-  const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map() }; let pending = Buffer.alloc(0);
+  const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map() }; let pending = Buffer.alloc(0);
   socket.on('data', chunk => { try { const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
   clients.add(socket); clientStates.set(socket, state);
-  socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { blackout(state); } finally { state.armed = false; } });
+  socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { blackout(state); } finally { state.armed = false; state.latestFrames?.clear(); } });
   sendJson(socket, { type: 'connected', host: HOST, port: PORT });
 });
 
