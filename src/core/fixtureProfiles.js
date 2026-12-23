@@ -33,7 +33,7 @@ export function validateProfile(profile) {
 export function normalizeProfile(profile) {
   const errors = validateProfile(profile);
   if (errors.length) throw new TypeError(errors.join('; '));
-  return { ...profile, manufacturer: String(profile.manufacturer || 'Custom'), mode: String(profile.mode || 'Default'), verified: profile.verified === true, attributes: Object.fromEntries(Object.entries(profile.attributes).map(([key, value]) => [key, { ...value, resolution: value.resolution || (value.fineOffset === undefined ? 8 : 16) }])) };
+  return { ...profile, manufacturer: String(profile.manufacturer || 'Custom'), mode: String(profile.mode || 'Default'), verified: false, attributes: Object.fromEntries(Object.entries(profile.attributes).map(([key, value]) => [key, { ...value, resolution: value.resolution || (value.fineOffset === undefined ? 8 : 16) }])) };
 }
 
 export function getProfile(profileId, customProfiles = []) {
