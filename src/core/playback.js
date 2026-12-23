@@ -132,3 +132,19 @@ export function trackCueSnapshots(cues) {
   }
   return tracked;
 }
+
+export function mergeCueValues(baseFixtures, fixtureValues, { priority = 'LTP', flashMode = 'HTP', master = 100, momentary = false } = {}) {
+  const baseById = new Map((baseFixtures || []).map(fixture => [String(fixture.id), fixture]));
+  const mergeMode = momentary ? flashMode : priority;
+  const level = Math.max(0, Math.min(100, Number(master) || 0));
+  return Object.fromEntries(Object.entries(fixtureValues || {}).map(([id, attributes]) => {
+    const values = { ...(attributes || {}) };
+    if (values.dim !== undefined) {
+      let dim = Math.max(0, Math.min(100, Number(values.dim) || 0)) * level / 100;
+      if (momentary && mergeMode === 'FLASH') dim = level;
+      else if (mergeMode === 'HTP') dim = Math.max(Number(baseById.get(String(id))?.dim) || 0, dim);
+      values.dim = dim;
+    }
+    return [String(id), values];
+  }));
+}
