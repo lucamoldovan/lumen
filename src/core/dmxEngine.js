@@ -11,7 +11,7 @@ const hexToRgb = hex => {
 const toByte = value => Math.round(clamp(value, 0, 255));
 
 export function createUniverse(universe = 1) {
-  return { universe, slots: new Uint8Array(DMX_SLOTS), dimmerSlots: [], patched: 0, warnings: [] };
+  return { universe, slots: new Uint8Array(DMX_SLOTS), dimmerSlots: [], dimmerChannels: [], patched: 0, warnings: [] };
 }
 
 export function encodeFixture(fixture, profile) {
@@ -71,7 +71,7 @@ export function buildDmxUniverses(fixtures, profiles = []) {
     }
     universe.patched += 1;
     const dimmer = profile.attributes?.dim;
-    if (dimmer) { universe.dimmerSlots.push(address - 1 + dimmer.offset); if (dimmer.resolution === 16 && Number.isInteger(dimmer.fineOffset)) universe.dimmerSlots.push(address - 1 + dimmer.fineOffset); }
+    if (dimmer) { const coarse = address - 1 + dimmer.offset; const fine = dimmer.resolution === 16 && Number.isInteger(dimmer.fineOffset) ? address - 1 + dimmer.fineOffset : null; universe.dimmerSlots.push(coarse); if (fine !== null) universe.dimmerSlots.push(fine); universe.dimmerChannels.push({ coarse, fine }); }
     if (encoded.warning) warnings.push(`${fixture.name}: ${encoded.warning}`);
   }
   return { universes: [...universes.values()], warnings };
@@ -79,8 +79,14 @@ export function buildDmxUniverses(fixtures, profiles = []) {
 
 export function applyGrandMaster(universes, master = 100) {
   const scale = clamp(master, 0, 100) / 100;
-  return universes.map(universe => ({
-    ...universe,
-    slots: Uint8Array.from(universe.slots, (value, index) => universe.dimmerSlots.includes(index) ? Math.round(value * scale) : value),
-  }));
+  return universes.map(universe => {
+    const slots = Uint8Array.from(universe.slots);
+    if (Array.isArray(universe.dimmerChannels) && universe.dimmerChannels.length) {
+      for (const channel of universe.dimmerChannels) {
+        if (Number.isInteger(channel.fine)) { const raw = (slots[channel.coarse] << 8) | slots[channel.fine]; const scaled = Math.round(raw * scale); slots[channel.coarse] = (scaled >> 8) & 255; slots[channel.fine] = scaled & 255; }
+        else slots[channel.coarse] = Math.round(slots[channel.coarse] * scale);
+      }
+    } else for (const index of universe.dimmerSlots || []) slots[index] = Math.round(slots[index] * scale);
+    return { ...universe, slots };
+  });
 }
