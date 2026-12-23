@@ -79,8 +79,9 @@ export function inspectDmxPacket(data) {
   const p = Buffer.from(data);
   if (p.length >= 18 && p.subarray(0, 8).toString('ascii') === 'Art-Net\0' && p.readUInt16LE(8) === 0x5000) {
     const length = p.readUInt16BE(16), version = p.readUInt16BE(10);
-    if (version < 14 || length < 2 || length > 512 || length % 2 !== 0 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet header or length');
-    return { protocol: 'ART-NET', universe: (((p[15] & 0x7f) << 8) | p[14]) + 1 };
+    const portAddress = ((p[15] & 0x7f) << 8) | p[14];
+    if (version < 14 || portAddress < 1 || length < 2 || length > 512 || length % 2 !== 0 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet header, Port-Address or length');
+    return { protocol: 'ART-NET', universe: portAddress };
   }
   if (p.length >= 126 && p.subarray(4, 16).toString('ascii') === 'ASC-E1.17\0\0\0') {
     const universe = p.readUInt16BE(113), count = p.readUInt16BE(123);
