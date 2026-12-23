@@ -14,6 +14,8 @@ export function validateOutputConfig(config = {}) {
     if (seen.has(universe)) errors.push(`Duplicate output universe: ${universe}`);
     seen.add(universe);
     if (route.enabled && !['Unicast', 'Broadcast', 'Multicast'].includes(route.mode)) errors.push(`Universe ${universe}: unsupported routing mode`);
+    if (route.enabled && String(config.protocol).toUpperCase() === 'ART-NET' && route.mode === 'Multicast') errors.push(`Universe ${universe}: Art-Net routing supports unicast or broadcast, not sACN multicast`);
+    if (route.enabled && String(config.protocol).toUpperCase() === 'SACN' && route.mode === 'Broadcast') errors.push(`Universe ${universe}: sACN uses multicast or unicast, not broadcast`);
     if (route.enabled && route.mode === 'Unicast' && !IPV4.test(String(route.destination || ''))) errors.push(`Universe ${universe}: unicast destination must be a valid IPv4 address`);
     if (route.enabled && route.port !== undefined && (!Number.isInteger(Number(route.port)) || Number(route.port) < 1 || Number(route.port) > 65535)) errors.push(`Universe ${universe}: invalid UDP port`);
   }
