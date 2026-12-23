@@ -1,0 +1,116 @@
+import http from 'node:http';
+import dgram from 'node:dgram';
+import crypto from 'node:crypto';
+import { buildArtDmxPacket, buildSacnDataPacket } from '../src/core/protocols.js';
+import { validateOutputConfig } from '../src/core/outputSafety.js';
+
+const HOST = '127.0.0.1';
+const PORT = Number(process.env.LUMEN_BRIDGE_PORT || 17890);
+const TOKEN = process.env.LUMEN_BRIDGE_TOKEN || '';
+const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map(x => x.trim()));
+const CID = Uint8Array.from(crypto.randomBytes(16));
+const udp = dgram.createSocket('udp4');
+udp.on('error', error => console.error('[LUMEN UDP]', error.message));
+
+function frame(opcode, payload = Buffer.alloc(0)) {
+  const data = Buffer.from(payload);
+  if (data.length < 126) return Buffer.concat([Buffer.from([0x80 | opcode, data.length]), data]);
+  if (data.length > 65535) throw new Error('WebSocket response too large');
+  const head = Buffer.alloc(4); head[0] = 0x80 | opcode; head[1] = 126; head.writeUInt16BE(data.length, 2);
+  return Buffer.concat([head, data]);
+}
+function sendJson(socket, value) { if (!socket.destroyed) socket.write(frame(1, JSON.stringify(value))); }
+function parseFrames(buffer) {
+  const frames = []; let offset = 0;
+  while (buffer.length - offset >= 2) {
+    const a = buffer[offset], b = buffer[offset + 1];
+    if ((a & 0x70) !== 0 || (b & 0x80) === 0) throw new Error('Invalid WebSocket client frame');
+    let length = b & 0x7f, head = 2;
+    if (length === 126) { if (buffer.length - offset < 4) break; length = buffer.readUInt16BE(offset + 2); head = 4; }
+    else if (length === 127) { if (buffer.length - offset < 10) break; const n = buffer.readBigUInt64BE(offset + 2); if (n > 65536n) throw new Error('WebSocket frame too large'); length = Number(n); head = 10; }
+    if (length > 65536) throw new Error('WebSocket frame too large');
+    if (buffer.length - offset < head + 4 + length) break;
+    const mask = buffer.subarray(offset + head, offset + head + 4);
+    const payload = Buffer.from(buffer.subarray(offset + head + 4, offset + head + 4 + length));
+    for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
+    frames.push({ opcode: a & 15, payload }); offset += head + 4 + length;
+  }
+  return { frames, rest: buffer.subarray(offset) };
+}
+function packetInfo(data) {
+  const p = Buffer.from(data);
+  if (p.length >= 18 && p.subarray(0, 8).toString('ascii') === 'Art-Net\\0' && p.readUInt16LE(8) === 0x5000) {
+    const length = p.readUInt16BE(16);
+    if (length < 2 || length > 512 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet length');
+    return { protocol: 'ART-NET', universe: (((p[15] & 0x7f) << 8) | p[14]) + 1 };
+  }
+  if (p.length >= 126 && p.subarray(4, 16).toString('ascii') === 'ASC-E1.17\\0\\0\\0') {
+    const universe = p.readUInt16BE(113), count = p.readUInt16BE(123);
+    if (universe < 1 || universe > 63999 || count < 2 || count > 513 || p.length !== 125 + count) throw new Error('Invalid sACN packet length');
+    return { protocol: 'SACN', universe };
+  }
+  throw new Error('Unsupported DMX packet');
+}
+function destination(route, protocol, universe) {
+  if (route.mode === 'Unicast') return route.destination;
+  if (protocol === 'ART-NET' && route.mode === 'Broadcast') return route.destination || '255.255.255.255';
+  return '239.255.' + ((universe >> 8) & 255) + '.' + (universe & 255);
+}
+function sendDmx(state, universe, slots) {
+  const route = state.routes.find(item => item.enabled && Number(item.universe) === universe);
+  if (!route) throw new Error('Universe ' + universe + ' is not enabled');
+  const packet = state.protocol === 'ART-NET'
+    ? buildArtDmxPacket({ universe, slots, sequence: (state.sequence = (state.sequence + 1) & 255) })
+    : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence: (state.sequence = (state.sequence + 1) & 255) });
+  const port = state.protocol === 'ART-NET' ? 6454 : 5568;
+  udp.send(packet, port, destination(route, state.protocol, universe));
+}
+function blackout(state) {
+  if (!state.armed) return;
+  for (const route of state.routes.filter(item => item.enabled)) sendDmx(state, Number(route.universe), new Uint8Array(512));
+}
+function handle(socket, state, opcode, payload) {
+  if (opcode === 8) { blackout(state); state.armed = false; socket.end(frame(8, payload)); return; }
+  if (opcode === 9) { socket.write(frame(10, payload)); return; }
+  if (opcode === 10) return;
+  if (opcode === 1) {
+    let message; try { message = JSON.parse(payload.toString('utf8')); } catch { sendJson(socket, { type: 'error', message: 'Invalid JSON control message' }); return; }
+    if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null }); return; }
+    if (message.type === 'arm') {
+      const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
+      if (message.confirmed !== true || !check.valid) { sendJson(socket, { type: 'armed', ok: false, errors: message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
+      state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.sequence = 0;
+      sendJson(socket, { type: 'armed', ok: true, protocol: state.protocol, routes: state.routes.filter(x => x.enabled).length }); return;
+    }
+    if (message.type === 'blackout') { blackout(state); sendJson(socket, { type: 'blackout', ok: true }); return; }
+    if (message.type === 'disarm') { blackout(state); state.armed = false; sendJson(socket, { type: 'armed', ok: false, disarmed: true }); return; }
+    sendJson(socket, { type: 'error', message: 'Unknown command' }); return;
+  }
+  if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
+  if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; }
+  try { const info = packetInfo(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); sendDmx(state, info.universe, payload); }
+  catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
+}
+const server = http.createServer((req, res) => {
+  if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ service: 'LUMEN local DMX bridge', host: HOST, port: PORT })); return; }
+  res.writeHead(404); res.end('Not found');
+});
+server.on('upgrade', (req, socket) => {
+  const url = new URL(req.url || '/', 'http://' + HOST + ':' + PORT);
+  const key = req.headers['sec-websocket-key'], origin = req.headers.origin, token = url.searchParams.get('token');
+  const supplied = Buffer.from(token || ''), expected = Buffer.from(TOKEN);
+  const tokenOk = TOKEN.length > 0 && supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+  if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n'); socket.destroy(); return; }
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  socket.write('HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Accept: ' + accept + '\\r\\n\\r\\n');
+  const state = { armed: false, protocol: null, routes: [], sequence: 0 }; let pending = Buffer.alloc(0);
+  socket.on('data', chunk => { try { const parsed = parseFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
+  socket.on('close', () => { try { blackout(state); } finally { state.armed = false; } });
+  sendJson(socket, { type: 'connected', host: HOST, port: PORT });
+});
+
+export function startBridge() {
+  if (!TOKEN) throw new Error('Set LUMEN_BRIDGE_TOKEN to a long random secret before starting the bridge');
+  return new Promise((resolve, reject) => { server.once('error', reject); server.listen(PORT, HOST, () => { console.log('LUMEN bridge listening on ws://' + HOST + ':' + PORT + '/ws'); resolve(server); }); });
+}
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) startBridge().catch(error => { console.error(error.message); process.exitCode = 1; });
