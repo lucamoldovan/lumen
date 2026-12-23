@@ -7,14 +7,17 @@ export function validatePhaser(phaser) {
   if (!PHASER_ATTRIBUTES.has(phaser.attribute)) errors.push('Unsupported phaser attribute');
   if (!Number.isInteger(phaser.steps) || phaser.steps < 1 || phaser.steps > 64) errors.push('Phaser steps must be 1–64');
   if (!Number.isFinite(Number(phaser.rate)) || Number(phaser.rate) <= 0 || Number(phaser.rate) > 60) errors.push('Phaser rate must be greater than 0 and no more than 60 Hz');
-  if (!Number.isFinite(Number(phaser.low)) || !Number.isFinite(Number(phaser.high))) errors.push('Phaser range must be numeric');
+  const maximum = phaser.attribute === 'dim' ? 100 : 255;
+  if (!Number.isFinite(Number(phaser.low)) || !Number.isFinite(Number(phaser.high)) || Number(phaser.low) < 0 || Number(phaser.high) < 0 || Number(phaser.low) > maximum || Number(phaser.high) > maximum) errors.push('Phaser range must stay within 0–' + maximum);
   if (!['sine', 'ramp', 'triangle', 'square'].includes(phaser.waveform)) errors.push('Unsupported phaser waveform');
   return errors;
 }
 
 export function createPhaser(options = {}) {
+  const attribute = PHASER_ATTRIBUTES.has(options.attribute) ? options.attribute : 'dim';
+  const maximum = attribute === 'dim' ? 100 : 255;
   const steps = Math.max(1, Math.min(64, Math.floor(Number(options.steps) || 4)));
-  return { id: options.id || `phaser-${Date.now()}`, name: options.name || 'New Phaser', attribute: options.attribute || 'dim', low: Number(options.low ?? 0), high: Number(options.high ?? 100), steps, rate: Math.min(60, Math.max(0.01, Number(options.rate) || 1)), phase: Number(options.phase) || 0, waveform: ['sine', 'ramp', 'triangle', 'square'].includes(options.waveform) ? options.waveform : 'sine', enabled: options.enabled !== false };
+  return { id: options.id || `phaser-${Date.now()}`, name: options.name || 'New Phaser', attribute, low: clamp(options.low ?? 0, 0, maximum), high: clamp(options.high ?? maximum, 0, maximum), steps, rate: Math.min(60, Math.max(0.01, Number(options.rate) || 1)), phase: Number(options.phase) || 0, waveform: ['sine', 'ramp', 'triangle', 'square'].includes(options.waveform) ? options.waveform : 'sine', enabled: options.enabled !== false };
 }
 export function evaluateWaveform(waveform, phase) {
   const p = ((phase % 1) + 1) % 1;
@@ -25,7 +28,7 @@ export function evaluateWaveform(waveform, phase) {
 }
 export function evaluatePhaser(phaser, elapsedSeconds, fixtureIndex = 0, fixtureCount = 1) {
   if (!phaser?.enabled) return Number(phaser?.low) || 0;
-  const spread = fixtureCount > 1 ? fixtureIndex / fixtureCount : 0;
+  const spread = fixtureCount > 1 ? fixtureIndex / (fixtureCount - 1) : 0;
   const phase = (elapsedSeconds * Math.max(0.01, Number(phaser.rate) || 1) + Number(phaser.phase || 0) + spread) % 1;
   const wave = evaluateWaveform(phaser.waveform, phase);
   const steps = Math.max(1, Math.floor(Number(phaser.steps) || 1));
