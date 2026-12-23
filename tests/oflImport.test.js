@@ -53,3 +53,41 @@ test('OFL discrete shutter capabilities become safe named value maps', () => {
   assert.equal(encoded.bytes[1], 16);
   assert.equal(encoded.warning, null);
 });
+
+test('OFL MAC Aura-style multi-mode fixture data produces bounded standard and extended personalities', () => {
+  const availableChannels = {
+    Shutter: { capabilities: [{ type: 'ShutterStrobe', shutterEffect: 'Closed', dmxRange: [0, 19] }, { type: 'ShutterStrobe', shutterEffect: 'Open', dmxRange: [20, 255] }] },
+    'Beam dimmer': { capability: { type: 'Intensity' } },
+    Zoom: { capability: { type: 'Zoom' } },
+    Pan: { fineChannelAliases: ['Pan fine'], defaultValue: '50%', capability: { type: 'Pan' } },
+    Tilt: { fineChannelAliases: ['Tilt fine'], defaultValue: '50%', capability: { type: 'Tilt' } },
+    'Pan fine': {}, 'Tilt fine': {},
+    'Fixture control settings': { defaultValue: 0, capability: { type: 'NoFunction' } },
+    'Beam color wheel effect': { capabilities: [{ type: 'NoFunction', dmxRange: [0, 255] }] },
+    'Beam red': { capability: { type: 'ColorIntensity', color: 'Red' } },
+    'Beam green': { capability: { type: 'ColorIntensity', color: 'Green' } },
+    'Beam blue': { capability: { type: 'ColorIntensity', color: 'Blue' } },
+    'Beam white': { capability: { type: 'ColorIntensity', color: 'White' } },
+    'Beam amber': { capability: { type: 'ColorIntensity', color: 'Amber' } },
+  };
+  const fixture = {
+    name: 'MAC Aura', shortName: 'MartinAura', availableChannels,
+    modes: [
+      { name: 'Standard', shortName: 'std', channels: ['Shutter', 'Beam dimmer', 'Zoom', 'Pan', 'Pan fine', 'Tilt', 'Tilt fine', 'Fixture control settings', 'Beam color wheel effect', 'Beam red', 'Beam green', 'Beam blue', 'Beam white', 'Beam amber'] },
+      { name: 'Extended', shortName: 'ext', channels: [...Object.keys(availableChannels), 'Extra 1', 'Extra 2', 'Extra 3', 'Extra 4', 'Extra 5', 'Extra 6', 'Extra 7', 'Extra 8', 'Extra 9', 'Extra 10', 'Extra 11'] },
+    ],
+  };
+  const profiles = convertOflFixtureToProfiles(fixture, { manufacturer: 'Martin', manufacturerKey: 'martin', fixtureKey: 'mac-aura' });
+  assert.equal(profiles[0].channels, 14);
+  assert.equal(profiles[1].channels, 25);
+  assert.equal(profiles[0].attributes.pan.resolution, 16);
+  assert.equal(profiles[0].attributes.shutter.valueMap.some(item => item.value === 'Open'), true);
+  assert.ok(profiles.every(profile => profile.verified === false && profile.id.length <= 64));
+  assert.deepEqual(validateProfile(profiles[0]), []);
+  const encoded = encodeFixture({ dim: 100, pan: 255, tilt: 0, red: 255, green: 0, blue: 0, shutter: 'Open' }, profiles[0]);
+  assert.equal(encoded.bytes[0], 20);
+  assert.equal(encoded.bytes[1], 255);
+  assert.equal(encoded.bytes[2], 255);
+  assert.equal(encoded.bytes[3], 255);
+  assert.equal(encoded.warning, null);
+});
