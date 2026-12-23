@@ -39,6 +39,10 @@ test('local bridge accepts only structurally valid Art-Net and sACN data packets
   assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
 });
 
+test('Art-Net broadcast routes use a broadcast address rather than a stale unicast target', () => {
+  const source = require('node:fs').readFileSync(new URL('../bridge/server.mjs', import.meta.url), 'utf8');
+  assert.match(source, /route\.mode === 'Broadcast'\) return route\.destination && route\.destination\.endsWith\('\.255'\) \? route\.destination : '255\.255\.255\.255'/);
+});
 test('local bridge decodes masked WebSocket client frames and retains partial frames', () => {
   const payload = Buffer.from('{"type":"status"}');
   const mask = Buffer.from([9, 8, 7, 6]);
