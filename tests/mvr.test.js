@@ -25,16 +25,22 @@ function makeStoredZip(path, text) {
   ev.setUint32(12, central.length, true); ev.setUint32(16, local.length, true);
   return new Blob([local, central, end]);
 }
-const xml = '<GeneralSceneDescription><Scene><Fixtures><Fixture uuid="abc" name="Spot 1" fixtureTypeId="robe-megapointe"><Addresses><Address break="0">1.2</Address></Addresses><Position x="1.5" y="2.5"/></Fixture><Fixture uuid="def" name="Wash 1" fixtureTypeId="mac-aura"><Addresses><Address break="0">2.25</Address></Addresses></Fixture></Fixtures></Scene></GeneralSceneDescription>';
+const xml = '<GeneralSceneDescription verMajor="1" verMinor="6"><Scene><Layers><Layer name="Stage"><ChildList><GroupObject name="FOH"><ChildList><Fixture uuid="abc" name="Spot 1"><Matrix>{1,0,0}{0,1,0}{0,0,1}{1000,2000,0}</Matrix><GDTFSpec>Robe@MegaPointe.gdtf</GDTFSpec><GDTFMode>Standard</GDTFMode><Addresses><Address break="0">1.2</Address></Addresses><FixtureID>101</FixtureID></Fixture></ChildList></GroupObject><Fixture uuid="def" name="Wash 1"><GDTFSpec>Martin@MAC Aura.gdtf</GDTFSpec><GDTFMode>Extended</GDTFMode><Addresses><Address break="0">25</Address></Addresses></Fixture></ChildList></Layer></Layers></Scene></GeneralSceneDescription>';
 
 test('MVR scene parser extracts addressed fixtures without inventing personalities', () => {
   const fixtures = parseMvrScene(xml);
   assert.equal(fixtures.length, 2);
   assert.equal(fixtures[0].uni, 1);
   assert.equal(fixtures[0].addr, 2);
-  assert.equal(fixtures[0].x, 1.5);
-  assert.equal(fixtures[1].uni, 2);
+  assert.equal(fixtures[0].x, 50);
+  assert.equal(fixtures[0].y, 50);
+  assert.equal(fixtures[0].group, 'FOH');
+  assert.equal(fixtures[0].mvrGdtfSpec, 'Robe@MegaPointe.gdtf');
+  assert.equal(fixtures[0].mvrMode, 'Standard');
+  assert.equal(fixtures[0].mvrFixtureId, '101');
+  assert.equal(fixtures[1].uni, 1);
   assert.equal(fixtures[1].addr, 25);
+  assert.equal(fixtures[1].mvrMode, 'Extended');
   assert.equal(fixtures[1].profileId, undefined);
   assert.equal(fixtures[1].needsPersonality, true);
 });
