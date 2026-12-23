@@ -18,6 +18,7 @@ const artnetUdp = dgram.createSocket('udp4');
 const sacnUdp = dgram.createSocket('udp4');
 const oscSocket = dgram.createSocket('udp4');
 const clients = new Set();
+const clientStates = new Map();
 oscSocket.on('message', (packet, remote) => { if (!OSC_ALLOWED_IPS.has(remote.address)) return; try { for (const message of parseOscPacket(packet)) for (const client of clients) sendJson(client, { type: 'osc', ...message, source: remote.address }); } catch (error) { console.warn('[LUMEN OSC]', error.message); } });
 oscSocket.on('error', error => console.error('[LUMEN OSC UDP]', error.message));
 artnetUdp.on('error', error => console.error('[LUMEN Art-Net UDP]', error.message));
@@ -122,8 +123,8 @@ server.on('upgrade', (req, socket) => {
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
   const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map() }; let pending = Buffer.alloc(0);
   socket.on('data', chunk => { try { const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
-  clients.add(socket);
-  socket.on('close', () => { clients.delete(socket); try { blackout(state); } finally { state.armed = false; } });
+  clients.add(socket); clientStates.set(socket, state);
+  socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { blackout(state); } finally { state.armed = false; } });
   sendJson(socket, { type: 'connected', host: HOST, port: PORT });
 });
 
@@ -153,8 +154,9 @@ export function startBridge(options = {}) {
 }
 export async function stopBridge() {
   const closing = [];
-  for (const client of clients) { try { client.destroy(); } catch {} }
-  clients.clear();
+  for (const client of clients) { const state = clientStates.get(client); if (state?.armed) { try { blackout(state); } catch {} state.armed = false; } try { client.destroy(); } catch {} }
+  clients.clear(); clientStates.clear();
+  await new Promise(resolve => setTimeout(resolve, 50));
   if (server.listening) {
     server.closeAllConnections?.();
     closing.push(new Promise(resolve => server.close(resolve)));
@@ -165,4 +167,8 @@ export async function stopBridge() {
   await Promise.all(closing);
   activeToken = '';
 }
-if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) startBridge().catch(error => { console.error(error.message); process.exitCode = 1; });
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+  startBridge().catch(error => { console.error(error.message); process.exitCode = 1; });
+  const shutdown = async () => { await stopBridge(); process.exit(0); };
+  process.once('SIGINT', shutdown); process.once('SIGTERM', shutdown);
+}
