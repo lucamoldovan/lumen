@@ -7,6 +7,7 @@ import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorag
 import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback, setPlaybackMaster, trackCueSnapshots } from '../src/core/playback.js';
 import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
 import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser.js';
+import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames } from '../src/core/outputSafety.js';
 
 test('command parser supports fixture ranges, patching and movement', () => {
