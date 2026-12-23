@@ -39,7 +39,7 @@ Custom LUMEN JSON personalities and Open Fixture Library JSON personalities can 
 
 ## Local DMX bridge
 
-The local bridge is a separate Node.js process. It binds only to loopback (`127.0.0.1`) and requires a secret token. In PowerShell, start it with:
+The local bridge is a separate Node.js process. Its authenticated WebSocket control endpoint binds to loopback (`127.0.0.1`); its Art-Net and sACN UDP sockets bind to the machine's network interfaces on the protocol-standard ports so lighting nodes can receive DMX and return Art-Net RDM discovery data. It requires a secret token for browser control. In PowerShell, start it with:
 
 ```powershell
 $env:LUMEN_BRIDGE_TOKEN = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
