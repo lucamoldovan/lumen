@@ -80,16 +80,17 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   });
   socket.send(JSON.stringify({ type: 'arm', protocol: 'ART-NET', confirmed: true, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }));
   assert.equal((await waitFor('armed')).ok, true);
-  const waitForDmx = (receiver = dmxReceiver) => new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('DMX UDP frame timed out')), 1500);
-    receiver.once('message', packet => { clearTimeout(timeout); resolve(packet); });
+  const waitForDmx = (receiver = dmxReceiver, predicate = () => true) => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => { receiver.off('message', handler); reject(new Error('DMX UDP frame timed out')); }, 1500);
+    const handler = packet => { if (!predicate(packet)) return; clearTimeout(timeout); receiver.off('message', handler); resolve(packet); };
+    receiver.on('message', handler);
   });
   const firstFrame = waitForDmx();
   socket.send(Buffer.from(buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([42, 77]) })));
   const receivedFrame = await firstFrame;
   assert.deepEqual(inspectDmxPacket(receivedFrame), { protocol: 'ART-NET', universe: 1 });
   assert.deepEqual([...receivedFrame.slice(18)], [42, 77]);
-  const blackoutFrame = waitForDmx();
+  const blackoutFrame = waitForDmx(dmxReceiver, packet => packet.length >= 530 && [...packet.slice(18)].every(value => value === 0));
   const blackoutAck = waitFor('blackout');
   socket.send(JSON.stringify({ type: 'blackout' }));
   const blackoutPacket = await blackoutFrame;
@@ -97,6 +98,12 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.equal((await blackoutAck).ok, true);
   socket.send(JSON.stringify({ type: 'resume' }));
   assert.equal((await waitFor('resumed')).ok, true);
+  // Resume must not resurrect the last pre-blackout look; a fresh frame is required.
+  await new Promise((resolve, reject) => {
+    const onUnexpected = packet => { dmxReceiver.off('message', onUnexpected); reject(new Error('Stale DMX frame was retransmitted after Resume')); };
+    dmxReceiver.on('message', onUnexpected);
+    setTimeout(() => { dmxReceiver.off('message', onUnexpected); resolve(); }, 100);
+  });
   socket.send(JSON.stringify({ type: 'disarm' }));
   assert.equal((await waitFor('armed')).disarmed, true);
   const sacnArm = waitFor('armed');
