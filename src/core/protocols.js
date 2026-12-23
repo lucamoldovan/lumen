@@ -27,6 +27,39 @@ export function buildArtDmxPacket({ universe, slots, sequence = 0, physical = 0 
   return packet;
 }
 
+export function buildArtPollPacket({ protocolVersion = 14, talkToMe = 0, priority = 0 } = {}) {
+  const packet = new Uint8Array(14);
+  packet.set(ARTNET_ID, 0);
+  const view = new DataView(packet.buffer);
+  writeU16LE(view, 8, 0x2000);
+  writeU16BE(view, 10, protocolVersion);
+  packet[12] = Number(talkToMe) & 0x07;
+  packet[13] = Number(priority) & 0xff;
+  return packet;
+}
+
+export function parseArtPollReply(input, sourceAddress = '') {
+  const packet = asBytes(input);
+  if (packet.length < 207 || new TextDecoder().decode(packet.slice(0, 8)) !== 'Art-Net\\0') return null;
+  const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+  if (view.getUint16(8, true) !== 0x2100) return null;
+  const readText = (start, end) => new TextDecoder().decode(packet.slice(start, end)).replace(/\\0.*$/s, '').trim();
+  const ip = [...packet.slice(10, 14)].join('.');
+  return {
+    ip: ip === '0.0.0.0' ? sourceAddress : ip,
+    port: view.getUint16(14, true),
+    shortName: readText(26, 44),
+    longName: readText(44, 108),
+    report: readText(108, 172),
+    numPorts: view.getUint16(172, false),
+    portTypes: [...packet.slice(174, 178)],
+    goodOutput: [...packet.slice(178, 182)],
+    portAddresses: [view.getUint16(190, true), view.getUint16(192, true), view.getUint16(194, true), view.getUint16(196, true)],
+    style: packet[200],
+    source: sourceAddress
+  };
+}
+
 export function buildSacnDataPacket({ universe, slots, cid, sourceName = 'LUMEN', priority = 100, sequence = 0, preview = false }) {
   const universeNumber = Number(universe);
   if (!Number.isInteger(universeNumber) || universeNumber < 1 || universeNumber > 63999) throw new RangeError('sACN universe must be 1–63999');
