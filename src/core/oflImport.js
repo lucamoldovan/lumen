@@ -20,6 +20,8 @@ function mappedAttribute(channel) {
     return ({ red: 'red', green: 'green', blue: 'blue', white: 'white', amber: 'amber', uv: 'uv' })[color] || null;
   }
   if (type === 'ShutterStrobe') return 'shutter';
+  if (type === 'Gobo') return 'gobo';
+  if (type === 'Prism') return 'prism';
   return null;
 }
 export function convertOflFixtureToProfiles(fixture, options = {}) {
@@ -48,7 +50,9 @@ export function convertOflFixtureToProfiles(fixture, options = {}) {
         continue;
       }
       if (attribute && !attributes[attribute]) {
-        attributes[attribute] = { offset, resolution: 8, ...(defaultValue === undefined ? {} : { defaultValue }) };
+        const capabilities = channel.capabilities || (channel.capability ? [channel.capability] : []);
+        const valueMap = capabilities.map(capability => { const range = capability.dmxRange; const from = Array.isArray(range) ? Number(range[0]) : Number(range?.start); const to = Array.isArray(range) ? Number(range[1]) : Number(range?.end); return { value: String(capability.name || capability.type || '').trim(), from, to }; }).filter(item => item.value && Number.isInteger(item.from) && Number.isInteger(item.to) && item.from >= 0 && item.to >= item.from && item.to <= 255);
+        attributes[attribute] = { offset, resolution: 8, ...(defaultValue === undefined ? {} : { defaultValue }), ...(valueMap.length ? { valueMap } : {}) };
       } else if (defaultValue !== undefined) defaults.push({ offset, value: Math.max(0, Math.min(255, Math.round(defaultValue))) });
     }
     for (const mapping of Object.values(attributes)) {
