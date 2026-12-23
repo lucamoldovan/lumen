@@ -794,6 +794,8 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 .cueSideAttributes .cueTimingGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:720px){.cueTimelineMain{min-height:520px}.cueTimelineMain .cueTimelineCanvas{height:auto;min-height:0}.cueTimelineMain .cueTrackLane{min-height:78px;flex:0 0 78px}}
 
+/* Stage plan editor controls */
+.visualizerTools .btn{white-space:nowrap}
 `;
 
 export default function App(){
@@ -813,7 +815,8 @@ export default function App(){
  const [programmer,setProgrammer]=useState(createProgrammer());
  const [fixtureUndo,setFixtureUndo]=useState([]),[fixtureRedo,setFixtureRedo]=useState([]);
  const [showGrid,setShowGrid]=useState(true),[showLabels,setShowLabels]=useState(true),[showBeams,setShowBeams]=useState(true),[dragFixture,setDragFixture]=useState(null),[rotateFixture,setRotateFixture]=useState(null);
- const savedStage=restoredShow?.layouts?.stage||{};\n const [stageWidth,setStageWidth]=useState(Number(savedStage.width)||12),[stageDepth,setStageDepth]=useState(Number(savedStage.depth)||8),[stageElements,setStageElements]=useState(()=>Array.isArray(savedStage.elements)?savedStage.elements:[{id:'truss-upstage',type:'TRUSS',name:'UPSTAGE TRUSS',x:50,y:18,length:76,angle:0},{id:'truss-front',type:'TRUSS',name:'FRONT TRUSS',x:50,y:78,length:76,angle:0}]),[selectedStageElement,setSelectedStageElement]=useState(null),[dragStageElement,setDragStageElement]=useState(null);
+ const savedStage=restoredShow?.layouts?.stage||{};
+ const [stageWidth,setStageWidth]=useState(Number(savedStage.width)||12),[stageDepth,setStageDepth]=useState(Number(savedStage.depth)||8),[stageElements,setStageElements]=useState(()=>Array.isArray(savedStage.elements)?savedStage.elements:[{id:'truss-upstage',type:'TRUSS',name:'UPSTAGE TRUSS',x:50,y:18,length:76,angle:0},{id:'truss-front',type:'TRUSS',name:'FRONT TRUSS',x:50,y:78,length:76,angle:0}]),[selectedStageElement,setSelectedStageElement]=useState(null),[dragStageElement,setDragStageElement]=useState(null);
 
  const addStageElement=type=>{const count=stageElements.filter(item=>item.type===type).length+1;const element={id:'stage-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),type,name:type==='TRUSS'?`TRUSS ${count}`:type==='RISER'?`RISER ${count}`:`SCREEN ${count}`,x:50,y:type==='TRUSS'?Math.max(12,24+count*9):type==='RISER'?48:12,length:type==='TRUSS'?70:type==='RISER'?22:42,angle:0};setStageElements(items=>[...items,element]);setSelectedStageElement(element.id);setCmdHistory(`${element.name} added · drag to position`)};
  const updateStageElement=(key,value)=>setStageElements(items=>items.map(item=>item.id===selectedStageElement?{...item,[key]:value}:item));
