@@ -23,9 +23,28 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 | `src/core/playback.js` | Cue snapshots, playback recall/release and HTP dimmer resolution |
 | `src/core/commands.js` | Console command parsing |
 | `src/core/showStorage.js` | Versioned show snapshots, validation, browser save/load and JSON import/export |
-| `src/core/protocols.js` | ArtDmx and sACN packet encoders plus authenticated WebSocket client |\n| `src/core/outputSafety.js` | Route validation, explicit operator arming, blackout and fail-safe frame gating |\n| `src/core/phaser.js` | Reusable waveform and phase-spread engine for fixture effects |
+| `src/core/protocols.js` | ArtDmx and sACN packet encoders plus authenticated WebSocket client |
+| `src/core/outputSafety.js` | Route validation, explicit operator arming, blackout and fail-safe frame gating |
+| `src/core/phaser.js` | Reusable waveform and phase-spread engine for fixture effects |
 
-## Fixture profiles\n\nCustom fixture personalities can be imported from JSON in the Patch fixture library. See `docs/FIXTURE_PROFILES.md` for the format. Profiles remain unverified until their channel maps are checked against the manufacturer's exact mode documentation.\n\n## Local DMX bridge\n\nThe local bridge is a separate Node.js process. It binds only to loopback (`127.0.0.1`) and requires a secret token. In PowerShell, start it with:\n\n```powershell\n$env:LUMEN_BRIDGE_TOKEN = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')\nnpm run bridge\n```\n\nPaste that token into the Output workspace, connect the bridge, verify the patch and routing, then explicitly arm output. The bridge validates Art-Net/sACN packets and forwards them over UDP; disconnect or disarm sends blackout packets to enabled routes. Keep the token private. The default browser origins are local Vite (`localhost:5173` and `127.0.0.1:5173`); hosted HTTPS deployments need a trusted local WSS endpoint and are not assumed to be able to connect to this plain local WebSocket service.\n\nThe bridge does not discover network interfaces, USB-DMX hardware or fixture personalities. Test first on an isolated network with a DMX monitor or a single non-critical fixture.\n\n## Important limitations
+## Fixture profiles
+
+Custom fixture personalities can be imported from JSON in the Patch fixture library. See `docs/FIXTURE_PROFILES.md` for the format. Profiles remain unverified until their channel maps are checked against the manufacturer's exact mode documentation.
+
+## Local DMX bridge
+
+The local bridge is a separate Node.js process. It binds only to loopback (`127.0.0.1`) and requires a secret token. In PowerShell, start it with:
+
+```powershell
+$env:LUMEN_BRIDGE_TOKEN = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+npm run bridge
+```
+
+Paste that token into the Output workspace, connect the bridge, verify the patch and routing, then explicitly arm output. The bridge validates Art-Net/sACN packets and forwards them over UDP; disconnect or disarm sends blackout packets to enabled routes. Keep the token private. The default browser origins are local Vite (`localhost:5173` and `127.0.0.1:5173`); hosted HTTPS deployments need a trusted local WSS endpoint and are not assumed to be able to connect to this plain local WebSocket service.
+
+The bridge does not discover network interfaces, USB-DMX hardware or fixture personalities. Test first on an isolated network with a DMX monitor or a single non-critical fixture.
+
+## Important limitations
 
 - The existing named Robe, Martin and Chauvet demo profiles are not certified fixture personalities. Do not send them to real fixtures until their manufacturer channel maps and modes have been verified.
 - Only the generic Dimmer and RGBW patch entries are currently mapped to the generic DMX encoder. Unmapped fixtures are reported as visual-only in the DMX preview.
