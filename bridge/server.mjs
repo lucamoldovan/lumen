@@ -135,7 +135,7 @@ function sendDmx(state, universe, slots, onError = null) {
 }
 function listUsbSerialPorts(socket) {
   if (process.platform !== 'win32') { sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: 'USB serial discovery is available on Windows only' }); return; }
-  const command = "$items = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\\(COM[0-9]+\\)' } | ForEach-Object { [PSCustomObject]@{ name = $_.Name; port = [regex]::Match($_.Name, 'COM[0-9]+').Value; serial = if ($_.PNPDeviceID -match 'AL00DG31') { 'AL00DG31' } else { '' } } }); ConvertTo-Json -InputObject $items -Compress";
+  const command = "$items = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\(COM[0-9]+\)' } | ForEach-Object { [PSCustomObject]@{ name = $_.Name; port = [regex]::Match($_.Name, 'COM[0-9]+').Value; serial = if ($_.PNPDeviceID -match 'AL00DG31') { 'AL00DG31' } else { '' } } }); ConvertTo-Json -InputObject $items -Compress";
   const child = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { windowsHide: true });
   let stdout = '', stderr = '';
   child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
