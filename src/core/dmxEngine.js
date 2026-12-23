@@ -1,4 +1,4 @@
-import { getProfile } from './fixtureProfiles.js';
+import { getProfile, validateProfile } from './fixtureProfiles.js';
 
 export const DMX_SLOTS = 512;
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0));
@@ -15,11 +15,11 @@ export function createUniverse(universe = 1) {
 }
 
 export function encodeFixture(fixture, profile) {
-  if (!profile) return { bytes: [], warning: `No verified profile for ${fixture.name || fixture.id}` };
-  const errors = [];
+  const validation = validateProfile(profile);
+  if (validation.length) return { bytes: [], warning: `Invalid profile: ${validation.join('; ')}` };
   const bytes = new Uint8Array(profile.channels);
+  const warnings = [];
   for (const [attribute, mapping] of Object.entries(profile.attributes || {})) {
-    const offset = mapping.offset;
     let value = fixture[attribute];
     if (attribute === 'dim') value = clamp(value, 0, 100) * 255 / 100;
     else if (attribute === 'pan' || attribute === 'tilt') value = clamp(value, 0, 255);
@@ -28,42 +28,49 @@ export function encodeFixture(fixture, profile) {
       value = attribute === 'white' ? 0 : rgb[attribute];
     }
     if (typeof value === 'undefined') continue;
-    if (typeof value === 'string') {
-      errors.push(`String attribute ${attribute} needs a profile-specific value map`);
-      continue;
-    }
-    bytes[offset] = toByte(value);
+    if (typeof value === 'string') { warnings.push(`String attribute ${attribute} needs a profile-specific value map`); continue; }
+    const max = mapping.resolution === 16 ? 65535 : 255;
+    const scaled = attribute === 'dim' ? clamp(value, 0, 100) * max / 100 : clamp(value, 0, max);
+    const raw = Math.round(scaled);
+    bytes[mapping.offset] = mapping.resolution === 16 ? (raw >> 8) & 255 : toByte(raw);
+    if (mapping.resolution === 16) bytes[mapping.fineOffset] = raw & 255;
   }
-  return { bytes: Array.from(bytes), warning: errors.join('; ') || null };
+  return { bytes: Array.from(bytes), warning: warnings.join('; ') || null };
 }
 
-export function buildDmxUniverses(fixtures, profiles = {}) {
+export function buildDmxUniverses(fixtures, profiles = []) {
   const universes = new Map();
   const warnings = [];
+  const occupied = new Map();
   for (const fixture of fixtures) {
     const universeNumber = Number(fixture.uni) || 1;
     const address = Number(fixture.addr);
-    if (!Number.isInteger(address) || address < 1 || address > DMX_SLOTS) {
-      warnings.push(`${fixture.name}: invalid start address`);
+    if (!Number.isInteger(universeNumber) || universeNumber < 1 || universeNumber > 63999 || !Number.isInteger(address) || address < 1 || address > DMX_SLOTS) {
+      warnings.push(`${fixture.name}: invalid universe or start address`);
       continue;
     }
-    const profileId = fixture.profileId || profiles[fixture.type] || null;
-    const profile = getProfile(profileId);
-    if (!profile) {
-      warnings.push(`${fixture.name}: no DMX profile mapped (visual-only fixture)`);
-      continue;
+    const profileId = fixture.profileId || null;
+    const profile = getProfile(profileId, profiles);
+    if (!profile) { warnings.push(`${fixture.name}: no DMX profile mapped (visual-only fixture)`); continue; }
+    const validation = validateProfile(profile);
+    if (validation.length) { warnings.push(`${fixture.name}: invalid profile · ${validation.join('; ')}`); continue; }
+    if (address + profile.channels - 1 > DMX_SLOTS) { warnings.push(`${fixture.name}: footprint crosses universe boundary`); continue; }
+    const universe = universes.get(universeNumber) || createUniverse(universeNumber);
+    universes.set(universeNumber, universe);
+    let conflict = false;
+    for (let slot = address - 1; slot < address - 1 + profile.channels; slot++) {
+      if (occupied.has(`${universeNumber}:${slot}`)) { warnings.push(`${fixture.name}: DMX address conflict at U${universeNumber} / ${slot + 1}`); conflict = true; break; }
     }
-    if (!universes.has(universeNumber)) universes.set(universeNumber, createUniverse(universeNumber));
-    const universe = universes.get(universeNumber);
-    if (address + profile.channels - 1 > DMX_SLOTS) {
-      warnings.push(`${fixture.name}: footprint crosses universe boundary`);
-      continue;
-    }
+    if (conflict) continue;
     const encoded = encodeFixture(fixture, profile);
-    for (let index = 0; index < encoded.bytes.length; index++) universe.slots[address - 1 + index] = encoded.bytes[index];
+    for (let index = 0; index < encoded.bytes.length; index++) {
+      const slot = address - 1 + index;
+      universe.slots[slot] = encoded.bytes[index];
+      occupied.set(`${universeNumber}:${slot}`, fixture.id);
+    }
     universe.patched += 1;
-    const dimmerOffset = profile.attributes?.dim?.offset;
-    if (Number.isInteger(dimmerOffset)) universe.dimmerSlots.push(address - 1 + dimmerOffset);
+    const dimmer = profile.attributes?.dim;
+    if (dimmer) universe.dimmerSlots.push(address - 1 + dimmer.offset);
     if (encoded.warning) warnings.push(`${fixture.name}: ${encoded.warning}`);
   }
   return { universes: [...universes.values()], warnings };
