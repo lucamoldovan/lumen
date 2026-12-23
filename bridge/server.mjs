@@ -14,6 +14,7 @@ const OSC_HOST = process.env.LUMEN_OSC_LISTEN_HOST || '127.0.0.1';
 const OSC_PORT = Number(process.env.LUMEN_OSC_LISTEN_PORT || 8001);
 const OSC_ALLOWED_IPS = new Set((process.env.LUMEN_OSC_ALLOWED_IPS || '127.0.0.1').split(',').map(x => x.trim()));
 const CID = Uint8Array.from(crypto.randomBytes(16));
+let destinationArtNetPort = 6454, destinationSacnPort = 5568;
 const artnetUdp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
 const sacnUdp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
 const oscSocket = dgram.createSocket('udp4');
@@ -78,7 +79,7 @@ function sendDmx(state, universe, slots) {
   const packet = state.protocol === 'ART-NET'
     ? buildArtDmxPacket({ universe, slots, sequence })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
-  const port = state.protocol === 'ART-NET' ? 6454 : 5568;
+  const port = state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort;
   (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe));
 }
 function blackout(state) {
@@ -106,7 +107,7 @@ function handle(socket, state, opcode, payload) {
   }
   if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
   if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; }
-  try { const info = inspectDmxPacket(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe); if (!route) throw new Error('Universe ' + info.universe + ' is not enabled'); const now = Date.now(), last = state.lastSent.get(info.universe) || 0; if (now - last < 20) return; state.lastSent.set(info.universe, now); if (state.blackout) { sendDmx(state, info.universe, new Uint8Array(512)); return; } const port = state.protocol === 'ART-NET' ? 6454 : 5568; (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(payload, port, resolveDmxDestination(route, state.protocol, info.universe), error => { if (error) sendJson(socket, { type: 'error', message: error.message }); }); }
+  try { const info = inspectDmxPacket(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe); if (!route) throw new Error('Universe ' + info.universe + ' is not enabled'); const now = Date.now(), last = state.lastSent.get(info.universe) || 0; if (now - last < 20) return; state.lastSent.set(info.universe, now); if (state.blackout) { sendDmx(state, info.universe, new Uint8Array(512)); return; } const port = state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort; (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(payload, port, resolveDmxDestination(route, state.protocol, info.universe), error => { if (error) sendJson(socket, { type: 'error', message: error.message }); }); }
   catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
 }
 const server = http.createServer((req, res) => {
@@ -130,6 +131,8 @@ server.on('upgrade', (req, socket) => {
 
 export function startBridge(options = {}) {
   activeToken = String(options.token || process.env.LUMEN_BRIDGE_TOKEN || activeToken || '');
+  destinationArtNetPort = Number.isInteger(options.artnetDestinationPort) ? options.artnetDestinationPort : 6454;
+  destinationSacnPort = Number.isInteger(options.sacnDestinationPort) ? options.sacnDestinationPort : 5568;
   if (!activeToken) throw new Error('Set LUMEN_BRIDGE_TOKEN to a long random secret before starting the bridge');
   const port = Number.isInteger(options.port) ? options.port : PORT;
   const artnetPort = Number.isInteger(options.artnetPort) ? options.artnetPort : 6454;
