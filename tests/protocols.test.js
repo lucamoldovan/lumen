@@ -4,6 +4,7 @@ import { buildArtDmxPacket, buildSacnDataPacket } from '../src/core/protocols.js
 import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
 import { buildArtTodRequest } from '../src/core/rdm.js';
+import { validateOutputConfig } from '../src/core/outputSafety.js';
 
 test('ArtDmx packet has protocol header, zero-based universe and even slot length', () => {
   const packet = buildArtDmxPacket({ universe: 2, slots: Uint8Array.from([1, 2, 3]) });
@@ -37,6 +38,14 @@ test('local bridge accepts only structurally valid Art-Net and sACN data packets
   const badArt = Buffer.from(art); badArt.writeUInt16BE(12, 10); assert.throws(() => inspectDmxPacket(badArt), /header/);
   const badSacn = Buffer.from(sacn); badSacn.writeUInt32BE(9, 18); assert.throws(() => inspectDmxPacket(badSacn), /structure/);
   assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
+});
+
+test('Art-Net broadcast requires a directed broadcast address, never limited broadcast', () => {
+  const invalid = validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Broadcast', destination: '255.255.255.255' }] });
+  assert.equal(invalid.valid, false);
+  assert.match(invalid.errors.join(' '), /directed subnet broadcast/);
+  const valid = validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Broadcast', destination: '192.168.10.255' }] });
+  assert.equal(valid.valid, true);
 });
 
 test('Art-Net broadcast and sACN multicast routes resolve to protocol destinations', () => {
