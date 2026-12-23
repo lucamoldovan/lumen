@@ -18,6 +18,12 @@ test('show snapshots preserve cue track count and derive tracks from cue assignm
   assert.equal(validateShowSnapshot(explicit).valid, true);
   assert.equal(validateShowSnapshot({ ...explicit, cueTracks: 0 }).valid, false);
 });
+test('show validation rejects cues with invalid track and timing data', () => {
+  const base = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ n: '01', track: 0, timelineStart: 0, duration: 2, fadeIn: 1, fadeOut: 1, delay: 0, fixtureValues: {} }], cueTracks: 1 });
+  assert.equal(validateShowSnapshot(base).valid, true);
+  assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], track: 2 }] }).valid, false);
+  assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], duration: 0 }] }).valid, false);
+});
 test('command parser supports fixture ranges, patching and movement', () => {
   assert.equal(parseCommand('Fixture 1 Thru 4').from, 1);
   assert.equal(parseCommand('Fixture 1 Thru 4').to, 4);
