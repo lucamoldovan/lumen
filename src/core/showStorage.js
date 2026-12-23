@@ -1,4 +1,4 @@
-import { GENERIC_PROFILES, getProfile, validateProfile } from './fixtureProfiles.js';
+import { GENERIC_PROFILES, LOCAL_SHOW_PROFILES, getProfile, validateProfile } from './fixtureProfiles.js';
 import { validatePhaser } from './phaser.js';
 import { validateMidiBinding } from './midi.js';
 import { validateOscBinding } from './osc.js';
@@ -16,7 +16,7 @@ export function validateShowSnapshot(snapshot) {
   if (![1, SCHEMA_VERSION].includes(snapshot.schemaVersion)) return { valid: false, errors: ['Unsupported LUMEN show-file version'] };
   if (!Array.isArray(snapshot.fixtures) || !Array.isArray(snapshot.scenes)) return { valid: false, errors: ['Show file is missing fixtures or scenes'] };
   if (snapshot.cueTracks !== undefined && (!Number.isInteger(snapshot.cueTracks) || snapshot.cueTracks < 1 || snapshot.cueTracks > 128)) return { valid: false, errors: ['Cue track count must be an integer from 1 to 128'] };
-  const errors = [], ids = new Set(), profileIds = new Set(GENERIC_PROFILES.map(profile => profile.id)), occupied = new Map();
+  const errors = [], ids = new Set(), profileIds = new Set([...GENERIC_PROFILES, ...LOCAL_SHOW_PROFILES].map(profile => profile.id)), occupied = new Map();
   for (const key of ['cues', 'attributePresets', 'midiBindings', 'oscBindings', 'buskPresets', 'buskManualColumns', 'customProfiles', 'phasers']) if (snapshot[key] !== undefined && !Array.isArray(snapshot[key])) errors.push(`${key} must be an array`);
   for (const fixture of snapshot.fixtures) {
     if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) { errors.push('A fixture record is malformed'); continue; }
