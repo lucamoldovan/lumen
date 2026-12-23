@@ -63,6 +63,19 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   socket = new WebSocket('ws://127.0.0.1:' + port + '/ws?token=test-secret-token-1234567890');
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   assert.equal(socket.readyState, WebSocket.OPEN);
+  const waitFor = type => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Bridge ' + type + ' response timed out')), 1500);
+    const handler = event => { const message = JSON.parse(event.data); if (message.type === type) { clearTimeout(timeout); socket.removeEventListener('message', handler); resolve(message); } };
+    socket.addEventListener('message', handler);
+  });
+  socket.send(JSON.stringify({ type: 'arm', protocol: 'ART-NET', confirmed: true, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }));
+  assert.equal((await waitFor('armed')).ok, true);
+  socket.send(JSON.stringify({ type: 'blackout' }));
+  assert.equal((await waitFor('blackout')).ok, true);
+  socket.send(JSON.stringify({ type: 'resume' }));
+  assert.equal((await waitFor('resumed')).ok, true);
+  socket.send(JSON.stringify({ type: 'disarm' }));
+  assert.equal((await waitFor('armed')).disarmed, true);
   const packet = Buffer.concat([
     Buffer.from('/lumen/go\0\0\0'),
     Buffer.from(',i\0\0'),
