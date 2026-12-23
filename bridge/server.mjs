@@ -1,6 +1,7 @@
 import http from 'node:http';
 import dgram from 'node:dgram';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply } from '../src/core/protocols.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { parseOscPacket } from '../src/core/osc.js';
@@ -57,7 +58,27 @@ function frame(opcode, payload = Buffer.alloc(0)) {
   return Buffer.concat([head, data]);
 }
 function sendJson(socket, value) { if (!socket.destroyed) socket.write(frame(1, JSON.stringify(value))); }
-function isDirectedBroadcast(address) { const parts = String(address).split('.'); const octets = parts.map(Number); return parts.length === 4 && octets.every((value, index) => Number.isInteger(value) && value >= 0 && value <= 255 && String(value) === parts[index]) && octets[3] === 255 && address !== '255.255.255.255'; }
+function ipv4Number(address) {
+  const parts = String(address).split('.');
+  if (parts.length !== 4) return null;
+  const octets = parts.map(Number);
+  if (!octets.every((value, index) => Number.isInteger(value) && value >= 0 && value <= 255 && String(value) === parts[index])) return null;
+  return (((octets[0] << 24) >>> 0) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0;
+}
+function isDirectedBroadcast(address) {
+  const target = ipv4Number(address);
+  if (target === null || address === '255.255.255.255') return false;
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const entry of entries || []) {
+      if (entry.internal || (entry.family !== 'IPv4' && entry.family !== 4)) continue;
+      const local = ipv4Number(entry.address), mask = ipv4Number(entry.netmask);
+      if (local === null || mask === null) continue;
+      const broadcast = ((local & mask) | (~mask >>> 0)) >>> 0;
+      if (target === broadcast) return true;
+    }
+  }
+  return false;
+}
 export function parseClientFrames(buffer) {
   const frames = []; let offset = 0;
   while (buffer.length - offset >= 2) {
@@ -94,7 +115,7 @@ export function inspectDmxPacket(data) {
 export function resolveDmxDestination(route, protocol, universe) {
   if (route.mode === 'Unicast') return route.destination;
   if (protocol === 'ART-NET' && route.mode === 'Broadcast') {
-    if (!route.destination || route.destination === '255.255.255.255' || !route.destination.endsWith('.255')) throw new Error('Art-Net broadcast requires a directed subnet broadcast address');
+    if (!route.destination || route.destination === '255.255.255.255') throw new Error('Art-Net broadcast requires a directed subnet broadcast address');
     return route.destination;
   }
   return '239.255.' + ((universe >> 8) & 255) + '.' + (universe & 255);
@@ -123,10 +144,12 @@ function handle(socket, state, opcode, payload) {
   if (opcode === 1) {
     let message; try { message = JSON.parse(payload.toString('utf8')); } catch { sendJson(socket, { type: 'error', message: 'Invalid JSON control message' }); return; }
     if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null }); return; }
-    if (message.type === 'artnet-discover') { const broadcast = String(message.broadcast || ''); if (!isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'artnet-discovery', ok: false, message: 'Enter the lighting subnet directed broadcast address ending in .255' }); return; } artnetUdp.send(buildArtPollPacket(), 6454, broadcast, error => sendJson(socket, { type: 'artnet-discovery', ok: !error, broadcast, message: error?.message || 'ArtPoll sent · waiting up to 2 seconds for node replies' })); return; }
-    if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32768 || !/^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(broadcast) || broadcast === '255.255.255.255' || broadcast.split('.').at(-1) !== '255') { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter a directed IPv4 broadcast address ending in .255 and an Art-Net universe' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
+    if (message.type === 'artnet-discover') { const broadcast = String(message.broadcast || ''); if (!isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'artnet-discovery', ok: false, message: 'Enter the directed broadcast address for one of this computer’s active IPv4 interfaces' }); return; } artnetUdp.send(buildArtPollPacket(), 6454, broadcast, error => sendJson(socket, { type: 'artnet-discovery', ok: !error, broadcast, message: error?.message || 'ArtPoll sent · waiting up to 2 seconds for node replies' })); return; }
+    if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32767 || !isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter an Art-Net universe and a directed broadcast address for an active local IPv4 interface' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
     if (message.type === 'arm') {
       const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
+      const invalidBroadcast = (message.routes || []).find(route => route?.enabled && String(message.protocol).toUpperCase() === 'ART-NET' && route.mode === 'Broadcast' && !isDirectedBroadcast(String(route.destination || '')));
+      if (invalidBroadcast) { sendJson(socket, { type: 'armed', ok: false, errors: ['Universe ' + invalidBroadcast.universe + ': broadcast address is not a directed broadcast for any active local IPv4 interface'] }); return; }
       const anotherController = [...clientStates.entries()].some(([otherSocket, otherState]) => otherSocket !== socket && otherState.armed);
       if (message.confirmed !== true || !check.valid || anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: anotherController ? ['Another LUMEN client already owns physical output; disarm it first'] : message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
       state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.blackout = false; state.sequences = new Map(); state.lastSent = new Map(); state.latestFrames = new Map();
