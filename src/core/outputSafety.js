@@ -9,7 +9,7 @@ export function validateOutputConfig(config = {}) {
   for (const route of config.routes || []) {
     if (!route || typeof route !== 'object') { errors.push('An output route is malformed'); continue; }
     const universe = Number(route.universe);
-    const max = String(config.protocol).toUpperCase() === 'SACN' ? 63999 : 32768;
+    const max = String(config.protocol).toUpperCase() === 'SACN' ? 63999 : 32767;
     if (!Number.isInteger(universe) || universe < 1 || universe > max) errors.push(`Invalid output universe: ${route.universe}`);
     if (seen.has(universe)) errors.push(`Duplicate output universe: ${universe}`);
     seen.add(universe);
