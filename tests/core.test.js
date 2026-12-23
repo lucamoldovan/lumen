@@ -41,6 +41,13 @@ test('DMX encoder supports 16-bit values and rejects overlapping fixtures', () =
   assert.equal(result.universes[0].patched, 1);
   assert.ok(result.warnings.some(warning => warning.includes('conflict')));
 });
+test('Grand Master scales 16-bit dimmers without altering other attributes', () => {
+  const profile = { id: 'custom-dimmer-16', name: '16-bit Dimmer', channels: 3, attributes: { dim: { offset: 0, fineOffset: 1, resolution: 16 }, pan: { offset: 2 } } };
+  const built = buildDmxUniverses([{ id: 1, name: 'Fixture', uni: 1, addr: 1, profileId: profile.id, dim: 50, pan: 77 }], [profile]);
+  const scaled = applyGrandMaster(built.universes, 50)[0].slots;
+  assert.equal((scaled[0] << 8) | scaled[1], 16384);
+  assert.equal(scaled[2], 77);
+});
 test('DMX engine resolves imported custom profiles by fixture profile id', () => {
   const profile = { id: 'custom-red', name: 'Custom Red', channels: 1, attributes: { red: { offset: 0 } } };
   const result = buildDmxUniverses([{ id: 1, name: 'Custom', uni: 1, addr: 10, profileId: 'custom-red', red: 200 }], [profile]);
