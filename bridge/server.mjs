@@ -28,9 +28,13 @@ const refreshTimer = setInterval(() => {
     if (!state.armed || state.blackout) continue;
     for (const [universe, frame] of state.latestFrames || []) {
       if (now - frame.receivedAt > FRAME_WATCHDOG_MS) {
-        state.latestFrames.delete(universe);
-        try { sendDmx(state, universe, new Uint8Array(512), error => sendJson(socket, { type: 'error', message: error.message })); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
-        sendJson(socket, { type: 'watchdog', universe, message: 'No fresh frame received; universe sent to zero' });
+        // Keep transmitting zero at the normal cadence until a fresh frame arrives.
+        // Some nodes expect a continuous stream and should not be left holding the last look.
+        frame.slots = new Uint8Array(512);
+        frame.receivedAt = now;
+        frame.watchdogTripped = true;
+        try { sendDmx(state, universe, frame.slots, error => sendJson(socket, { type: 'error', message: error.message })); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
+        sendJson(socket, { type: 'watchdog', universe, message: 'No fresh frame received; continuous zero output enabled' });
         continue;
       }
       try { sendDmx(state, universe, frame.slots, error => sendJson(socket, { type: 'error', message: error.message })); }
@@ -87,7 +91,10 @@ export function inspectDmxPacket(data) {
 }
 export function resolveDmxDestination(route, protocol, universe) {
   if (route.mode === 'Unicast') return route.destination;
-  if (protocol === 'ART-NET' && route.mode === 'Broadcast') return route.destination && route.destination.endsWith('.255') ? route.destination : '255.255.255.255';
+  if (protocol === 'ART-NET' && route.mode === 'Broadcast') {
+    if (!route.destination || route.destination === '255.255.255.255' || !route.destination.endsWith('.255')) throw new Error('Art-Net broadcast requires a directed subnet broadcast address');
+    return route.destination;
+  }
   return '239.255.' + ((universe >> 8) & 255) + '.' + (universe & 255);
 }
 function sendDmx(state, universe, slots, onError = null) {
@@ -141,7 +148,7 @@ function handle(socket, state, opcode, payload) {
     if (state.blackout) return;
     const slots = Uint8Array.from(payload.subarray(state.protocol === 'ART-NET' ? 18 : 126));
     state.latestFrames ||= new Map();
-    state.latestFrames.set(info.universe, { slots, receivedAt: Date.now() });
+    state.latestFrames.set(info.universe, { slots: Uint8Array.from(slots.length === 512 ? slots : Uint8Array.from([...slots, ...new Uint8Array(512 - slots.length)])), receivedAt: Date.now(), watchdogTripped: false });
   } catch (error) {
     sendJson(socket, { type: 'error', message: error.message });
   }
