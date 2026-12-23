@@ -60,9 +60,11 @@ test('local bridge decodes masked WebSocket client frames and retains partial fr
 });
 
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
-  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0 });
-  let socket, osc, rdmUdp;
-  t.after(async () => { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} await stopBridge(); });
+  dmxReceiver = dgram.createSocket('udp4');
+  await new Promise((resolve, reject) => { dmxReceiver.once('error', reject); dmxReceiver.bind(0, '127.0.0.1', resolve); });
+  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0, artnetDestinationPort: dmxReceiver.address().port });
+  let socket, osc, rdmUdp, dmxReceiver;
+  t.after(async () => { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} try { if (dmxReceiver) dmxReceiver.close(); } catch {} await stopBridge(); });
   const port = server.address().port;
   const health = await fetch('http://127.0.0.1:' + port + '/health');
   assert.equal(health.status, 200);
@@ -77,7 +79,19 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   });
   socket.send(JSON.stringify({ type: 'arm', protocol: 'ART-NET', confirmed: true, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }));
   assert.equal((await waitFor('armed')).ok, true);
+  const waitForDmx = () => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('DMX UDP frame timed out')), 1500);
+    dmxReceiver.once('message', packet => { clearTimeout(timeout); resolve(packet); });
+  });
+  const firstFrame = waitForDmx();
+  socket.send(Buffer.from(buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([42, 77]) })));
+  const receivedFrame = await firstFrame;
+  assert.deepEqual(inspectDmxPacket(receivedFrame), { protocol: 'ART-NET', universe: 1 });
+  assert.deepEqual([...receivedFrame.slice(18)], [42, 77]);
+  const blackoutFrame = waitForDmx();
   socket.send(JSON.stringify({ type: 'blackout' }));
+  const blackoutPacket = await blackoutFrame;
+  assert.ok([...blackoutPacket.slice(18)].every(value => value === 0));
   assert.equal((await waitFor('blackout')).ok, true);
   socket.send(JSON.stringify({ type: 'resume' }));
   assert.equal((await waitFor('resumed')).ok, true);
