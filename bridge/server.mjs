@@ -37,7 +37,7 @@ const refreshTimer = setInterval(() => {
       catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
     }
   }
-n}, OUTPUT_REFRESH_MS);
+}, OUTPUT_REFRESH_MS);
 refreshTimer.unref?.();
 oscSocket.on('message', (packet, remote) => { if (!OSC_ALLOWED_IPS.has(remote.address)) return; try { for (const message of parseOscPacket(packet)) for (const client of clients) sendJson(client, { type: 'osc', ...message, source: remote.address }); } catch (error) { console.warn('[LUMEN OSC]', error.message); } });
 oscSocket.on('error', error => console.error('[LUMEN OSC UDP]', error.message));
