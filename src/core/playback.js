@@ -97,3 +97,14 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
 export function resolvePlayback(baseFixtures, playbackState, now = Date.now()) {
   return resolvePlaybackFrame(baseFixtures, playbackState, now).fixtures;
 }
+
+export function advancePlayback(baseFixtures, playbackState, now = Date.now()) {
+  const frame = resolvePlaybackFrame(baseFixtures, playbackState, now);
+  const completed = new Set(frame.completed);
+  const playbacks = {};
+  for (const [id, item] of Object.entries(playbackState.playbacks || {})) {
+    if (completed.has(id)) continue;
+    playbacks[id] = { ...item, lastResolved: frame.resolvedByCue[item.cue?.id] || item.lastResolved || {} };
+  }
+  return { fixtures: frame.fixtures, playback: { ...playbackState, playbacks } };
+}
