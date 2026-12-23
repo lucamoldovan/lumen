@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply } from '../src/core/protocols.js';
+import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge } from '../src/core/protocols.js';
 import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
 import { buildArtTodRequest } from '../src/core/rdm.js';
@@ -109,6 +109,12 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const health = await fetch('http://127.0.0.1:' + port + '/health');
   assert.equal(health.status, 200);
   assert.equal((await health.json()).service, 'LUMEN local DMX bridge');
+  const bridgeClient = new LocalDmxBridge('ws://127.0.0.1:' + port + '/ws');
+  const connectOne = bridgeClient.connect('test-secret-token-1234567890');
+  const connectTwo = bridgeClient.connect('test-secret-token-1234567890');
+  assert.equal(connectOne, connectTwo);
+  await connectOne;
+  bridgeClient.close();
   socket = new WebSocket('ws://127.0.0.1:' + port + '/ws?token=test-secret-token-1234567890');
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   assert.equal(socket.readyState, WebSocket.OPEN);
