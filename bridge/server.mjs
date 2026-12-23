@@ -3,13 +3,21 @@ import dgram from 'node:dgram';
 import crypto from 'node:crypto';
 import { buildArtDmxPacket, buildSacnDataPacket } from '../src/core/protocols.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
+import { parseOscPacket } from '../src/core/osc.js';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.LUMEN_BRIDGE_PORT || 17890);
 const TOKEN = process.env.LUMEN_BRIDGE_TOKEN || '';
-const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map(x => x.trim()));
+const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173').split(',').map(x => x.trim()));
+const OSC_HOST = process.env.LUMEN_OSC_LISTEN_HOST || '127.0.0.1';
+const OSC_PORT = Number(process.env.LUMEN_OSC_LISTEN_PORT || 8001);
+const OSC_ALLOWED_IPS = new Set((process.env.LUMEN_OSC_ALLOWED_IPS || '127.0.0.1').split(',').map(x => x.trim()));
 const CID = Uint8Array.from(crypto.randomBytes(16));
 const udp = dgram.createSocket('udp4');
+const oscSocket = dgram.createSocket('udp4');
+const clients = new Set();
+oscSocket.on('message', (packet, remote) => { if (!OSC_ALLOWED_IPS.has(remote.address)) return; try { for (const message of parseOscPacket(packet)) for (const client of clients) sendJson(client, { type: 'osc', ...message, source: remote.address }); } catch (error) { console.warn('[LUMEN OSC]', error.message); } });
+oscSocket.on('error', error => console.error('[LUMEN OSC UDP]', error.message));
 udp.on('error', error => console.error('[LUMEN UDP]', error.message));
 
 function frame(opcode, payload = Buffer.alloc(0)) {
@@ -105,12 +113,13 @@ server.on('upgrade', (req, socket) => {
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
   const state = { armed: false, protocol: null, routes: [], sequence: 0 }; let pending = Buffer.alloc(0);
   socket.on('data', chunk => { try { const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
-  socket.on('close', () => { try { blackout(state); } finally { state.armed = false; } });
+  clients.add(socket);
+  socket.on('close', () => { clients.delete(socket); try { blackout(state); } finally { state.armed = false; } });
   sendJson(socket, { type: 'connected', host: HOST, port: PORT });
 });
 
 export function startBridge() {
   if (!TOKEN) throw new Error('Set LUMEN_BRIDGE_TOKEN to a long random secret before starting the bridge');
-  return new Promise((resolve, reject) => { server.once('error', reject); udp.bind(0, () => udp.setBroadcast(true)); server.listen(PORT, HOST, () => { console.log('LUMEN bridge listening on ws://' + HOST + ':' + PORT + '/ws'); resolve(server); }); });
+  return new Promise((resolve, reject) => { server.once('error', reject); udp.bind(0, () => { udp.setBroadcast(true); oscSocket.bind(OSC_PORT, OSC_HOST, () => { server.listen(PORT, HOST, () => { console.log('LUMEN bridge listening on ws://' + HOST + ':' + PORT + '/ws · OSC UDP ' + OSC_HOST + ':' + OSC_PORT); resolve(server); }); }); }); });
 }
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) startBridge().catch(error => { console.error(error.message); process.exitCode = 1; });
