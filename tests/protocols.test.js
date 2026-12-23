@@ -25,7 +25,7 @@ test('ArtPoll packet and ArtPollReply parser discover node ports and Port-Addres
   assert.equal(poll[9], 0x20);
   assert.equal(poll[11], 14);
   const reply = new Uint8Array(207);
-  reply.set(new TextEncoder().encode('Art-Net\\0'), 0);
+  reply.set(buildArtPollPacket().slice(0, 8), 0);
   reply[8] = 0x00; reply[9] = 0x21;
   reply.set([192, 168, 10, 20], 10);
   reply[14] = 0x36; reply[15] = 0x19;
