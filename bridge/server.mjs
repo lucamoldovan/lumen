@@ -150,9 +150,10 @@ function listUsbSerialPorts(socket) {
 }
 function sendUsbFrame(state, slots) {
   const worker = state.usbWorker;
-  if (!worker || worker.killed || !worker.stdin?.writable || worker.busy) return;
+  if (!worker || worker.killed || !worker.stdin?.writable) return;
   const data = Buffer.from(slots);
   if (data.length !== 512) throw new Error('USB DMX requires exactly 512 slots');
+  if (worker.busy) { worker.pendingFrame = data; return; }
   worker.busy = true;
   worker.stdin.write(JSON.stringify({ type: 'frame', data: data.toString('base64') }) + '\n');
 }
@@ -176,7 +177,7 @@ function openUsbOutput(socket, state, message) {
       if (!line.trim()) continue;
       let result; try { result = JSON.parse(line); } catch { continue; }
       if (result.type === 'opened') { state.armed = true; sendJson(socket, { type: 'armed', ok: true, protocol: 'DMX-USB', port: result.port, baud: result.baud, framing: result.framing, routes: 1 }); }
-      else if (result.type === 'frame-sent') worker.busy = false;
+      else if (result.type === 'frame-sent') { worker.busy = false; if (worker.pendingFrame) { const pending = worker.pendingFrame; worker.pendingFrame = null; sendUsbFrame(state, pending); } }
       else if (result.type === 'closed') sendJson(socket, { type: 'usb-closed' });
       else if (result.type === 'error') { worker.busy = false; sendJson(socket, { type: 'error', message: 'Open TX: ' + result.message }); state.armed = false; if (!worker.busy) { try { worker.stdin.end(); } catch {} } }
     }
