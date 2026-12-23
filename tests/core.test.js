@@ -42,6 +42,11 @@ test('DMX encoder supports 16-bit values and rejects overlapping fixtures', () =
   assert.equal(result.universes[0].patched, 1);
   assert.ok(result.warnings.some(warning => warning.includes('conflict')));
 });
+test('DMX encoder refuses multi-break fixtures instead of silently dropping breaks', () => {
+  const profile = { id: 'custom-break-test', name: 'Break Test', channels: 1, attributes: { dim: { offset: 0 } } };
+  const result = encodeFixture({ id: 9, name: 'Multi Break', dim: 100, multiBreak: true }, profile);
+  assert.match(result.warning, /multiple DMX breaks/);
+});
 test('Grand Master scales 16-bit dimmers without altering other attributes', () => {
   const profile = { id: 'custom-dimmer-16', name: '16-bit Dimmer', channels: 3, attributes: { dim: { offset: 0, fineOffset: 1, resolution: 16 }, pan: { offset: 2 } } };
   const built = buildDmxUniverses([{ id: 1, name: 'Fixture', uni: 1, addr: 1, profileId: profile.id, dim: 50, pan: 77 }], [profile]);
