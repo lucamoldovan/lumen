@@ -143,18 +143,18 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.equal((await blackoutAck).ok, true);
   socket.send(JSON.stringify({ type: 'resume' }));
   assert.equal((await waitFor('resumed')).ok, true);
-  // Once a fresh look is streaming, the watchdog must replace it with continuous zero output if updates stop.
-  socket.send(Buffer.from(buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([99, 88]) })));
-  const watchdogEvent = waitFor('watchdog');
-  const watchdogZero = waitForDmx(dmxReceiver, packet => packet.length === 530 && [...packet.slice(18)].every(value => value === 0));
-  assert.match((await watchdogEvent).message, /continuous zero output/);
-  await watchdogZero;
   // Resume must not resurrect the last pre-blackout look; a fresh frame is required.
   await new Promise((resolve, reject) => {
     const onUnexpected = packet => { dmxReceiver.off('message', onUnexpected); reject(new Error('Stale DMX frame was retransmitted after Resume')); };
     dmxReceiver.on('message', onUnexpected);
     setTimeout(() => { dmxReceiver.off('message', onUnexpected); resolve(); }, 100);
   });
+  // Once a fresh look is streaming, the watchdog must replace it with continuous zero output if updates stop.
+  socket.send(Buffer.from(buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([99, 88]) })));
+  const watchdogEvent = waitFor('watchdog');
+  const watchdogZero = waitForDmx(dmxReceiver, packet => packet.length === 530 && [...packet.slice(18)].every(value => value === 0));
+  assert.match((await watchdogEvent).message, /continuous zero output/);
+  await watchdogZero;
   socket.send(JSON.stringify({ type: 'disarm' }));
   assert.equal((await waitFor('armed')).disarmed, true);
   const sacnArm = waitFor('armed');
