@@ -31,6 +31,7 @@ try {
           $port.BreakState = $false
           [System.Threading.Thread]::Sleep(1)
           $port.Write($bytes, 0, $bytes.Length)
+          Send-Result @{ type = 'frame-sent' }
         }
         'close' {
           if ($port -and $port.IsOpen) {
