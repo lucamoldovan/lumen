@@ -89,10 +89,11 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.deepEqual(inspectDmxPacket(receivedFrame), { protocol: 'ART-NET', universe: 1 });
   assert.deepEqual([...receivedFrame.slice(18)], [42, 77]);
   const blackoutFrame = waitForDmx();
+  const blackoutAck = waitFor('blackout');
   socket.send(JSON.stringify({ type: 'blackout' }));
   const blackoutPacket = await blackoutFrame;
   assert.ok([...blackoutPacket.slice(18)].every(value => value === 0));
-  assert.equal((await waitFor('blackout')).ok, true);
+  assert.equal((await blackoutAck).ok, true);
   socket.send(JSON.stringify({ type: 'resume' }));
   assert.equal((await waitFor('resumed')).ok, true);
   socket.send(JSON.stringify({ type: 'disarm' }));
