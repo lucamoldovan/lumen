@@ -95,7 +95,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.equal(event.address, '/lumen/go');
   assert.deepEqual(event.args, [1]);
   const tod = new Uint8Array(34);
-  tod.set(new TextEncoder().encode('Art-Net\\0'), 0);
+  tod.set(new TextEncoder().encode('Art-Net\0'), 0);
   tod[8] = 0; tod[9] = 0x81; tod[11] = 14; tod[12] = 1; tod[13] = 1;
   tod[20] = 1; tod[21] = 0; tod[22] = 0; tod[23] = 0;
   tod[25] = 1; tod[26] = 0; tod[27] = 1;
