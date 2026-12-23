@@ -65,6 +65,9 @@ test('show files reject invalid patch data and validate custom personalities and
   assert.equal(validateShowSnapshot({ ...valid, fixtures: [{ id: 1, uni: 1, addr: 513 }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...valid, cues: [{ name: 'Bad cue', fixtureValues: {}, fadeIn: -1 }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...valid, phasers: { bad: true } }).valid, false);
+  assert.equal(validateShowSnapshot({ ...valid, fixtures: [{ ...valid.fixtures[0], profileId: 'missing-profile' }] }).valid, false);
+  assert.equal(validateShowSnapshot({ ...valid, fixtures: [{ ...valid.fixtures[0], multiBreak: true }] }).valid, false);
+  assert.equal(validateShowSnapshot({ ...valid, fixtures: [{ ...valid.fixtures[0], multiBreak: true, mvrAddresses: [{ break: 0, universe: 1, address: 1 }, { break: 1, universe: 2, address: 1 }] }] }).valid, true);
   assert.equal(validateShowSnapshot({ ...valid, midiBindings: [{ id: 'midi-1', type: 'noteOn', channel: 1, number: 60, command: 'Go' }] }).valid, true);
   assert.equal(validateShowSnapshot({ ...valid, midiBindings: [{ id: 'midi-2', type: 'unsupported', channel: 17, number: 200, command: '' }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...valid, oscBindings: [{ id: 'osc-1', address: '/lumen/go', command: 'Go' }] }).valid, true);
