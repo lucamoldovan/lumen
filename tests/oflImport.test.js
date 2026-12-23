@@ -85,9 +85,10 @@ test('OFL MAC Aura-style multi-mode fixture data produces bounded standard and e
   assert.ok(profiles.every(profile => profile.verified === false && profile.id.length <= 64));
   assert.deepEqual(validateProfile(profiles[0]), []);
   const encoded = encodeFixture({ dim: 100, pan: 255, tilt: 0, red: 255, green: 0, blue: 0, shutter: 'Open' }, profiles[0]);
-  assert.equal(encoded.bytes[0], 20);
+  assert.equal(encoded.bytes[0], 138);
   assert.equal(encoded.bytes[1], 255);
-  assert.equal(encoded.bytes[2], 255);
+  assert.equal(encoded.bytes[2], 0);
   assert.equal(encoded.bytes[3], 255);
+  assert.equal(encoded.bytes[4], 255);
   assert.equal(encoded.warning, null);
 });
