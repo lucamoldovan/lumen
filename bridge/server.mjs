@@ -20,7 +20,7 @@ function frame(opcode, payload = Buffer.alloc(0)) {
   return Buffer.concat([head, data]);
 }
 function sendJson(socket, value) { if (!socket.destroyed) socket.write(frame(1, JSON.stringify(value))); }
-function parseFrames(buffer) {
+export function parseClientFrames(buffer) {
   const frames = []; let offset = 0;
   while (buffer.length - offset >= 2) {
     const a = buffer[offset], b = buffer[offset + 1];
@@ -37,7 +37,7 @@ function parseFrames(buffer) {
   }
   return { frames, rest: buffer.subarray(offset) };
 }
-function packetInfo(data) {
+export function inspectDmxPacket(data) {
   const p = Buffer.from(data);
   if (p.length >= 18 && p.subarray(0, 8).toString('ascii') === 'Art-Net\\0' && p.readUInt16LE(8) === 0x5000) {
     const length = p.readUInt16BE(16);
@@ -88,7 +88,7 @@ function handle(socket, state, opcode, payload) {
   }
   if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
   if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; }
-  try { const info = packetInfo(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); sendDmx(state, info.universe, payload); }
+  try { const info = inspectDmxPacket(payload); if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol'); const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe); if (!route) throw new Error('Universe ' + info.universe + ' is not enabled'); const port = state.protocol === 'ART-NET' ? 6454 : 5568; udp.send(payload, port, destination(route, state.protocol, info.universe), error => { if (error) sendJson(socket, { type: 'error', message: error.message }); }); }
   catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
 }
 const server = http.createServer((req, res) => {
@@ -104,7 +104,7 @@ server.on('upgrade', (req, socket) => {
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Accept: ' + accept + '\\r\\n\\r\\n');
   const state = { armed: false, protocol: null, routes: [], sequence: 0 }; let pending = Buffer.alloc(0);
-  socket.on('data', chunk => { try { const parsed = parseFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
+  socket.on('data', chunk => { try { const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
   socket.on('close', () => { try { blackout(state); } finally { state.armed = false; } });
   sendJson(socket, { type: 'connected', host: HOST, port: PORT });
 });
