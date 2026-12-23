@@ -1,69 +1,52 @@
+import { validateProfile } from './fixtureProfiles.js';
+
 const STORAGE_KEY = 'lumen.show.v1';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 export function createShowSnapshot(data = {}) {
-  return {
-    schemaVersion: SCHEMA_VERSION,
-    app: 'LUMEN',
-    savedAt: new Date().toISOString(),
-    fixtures: data.fixtures || [],
-    scenes: data.scenes || [],
-    cues: data.cues || [],
-    buskPresets: data.buskPresets || [],
-    buskManualColumns: data.buskManualColumns || [],
-    output: data.output || {},
-    layouts: data.layouts || {},
-  };
+  return { schemaVersion: SCHEMA_VERSION, app: 'LUMEN', savedAt: new Date().toISOString(), fixtures: data.fixtures || [], scenes: data.scenes || [], cues: data.cues || [], buskPresets: data.buskPresets || [], buskManualColumns: data.buskManualColumns || [], customProfiles: data.customProfiles || [], phasers: data.phasers || [], output: data.output || {}, layouts: data.layouts || {} };
 }
 
 export function validateShowSnapshot(snapshot) {
-  if (!snapshot || typeof snapshot !== 'object') return { valid: false, errors: ['Show file is not an object'] };
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return { valid: false, errors: ['Show file is not an object'] };
   if (snapshot.app !== 'LUMEN') return { valid: false, errors: ['This is not a LUMEN show file'] };
-  if (snapshot.schemaVersion !== SCHEMA_VERSION) return { valid: false, errors: ['Unsupported LUMEN show-file version'] };
+  if (![1, SCHEMA_VERSION].includes(snapshot.schemaVersion)) return { valid: false, errors: ['Unsupported LUMEN show-file version'] };
   if (!Array.isArray(snapshot.fixtures) || !Array.isArray(snapshot.scenes)) return { valid: false, errors: ['Show file is missing fixtures or scenes'] };
-  const errors = [];
-  const ids = new Set();
+  const errors = [], ids = new Set(), profileIds = new Set();
   for (const fixture of snapshot.fixtures) {
-    if (!fixture || typeof fixture !== 'object') { errors.push('A fixture record is malformed'); continue; }
-    if (!Number.isInteger(Number(fixture.id)) || !Number.isInteger(Number(fixture.uni)) || !Number.isInteger(Number(fixture.addr))) errors.push('A fixture has invalid ID or patch data');
+    if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) { errors.push('A fixture record is malformed'); continue; }
+    const id = Number(fixture.id), universe = Number(fixture.uni), address = Number(fixture.addr);
+    if (!Number.isInteger(id) || id < 1 || !Number.isInteger(universe) || universe < 1 || universe > 63999 || !Number.isInteger(address)) errors.push('A fixture has invalid ID or patch data');
     if (ids.has(String(fixture.id))) errors.push(`Duplicate fixture ID: ${fixture.id}`);
     ids.add(String(fixture.id));
-    if (fixture.addr < 1 || fixture.addr > 512) errors.push(`${fixture.name || fixture.id}: address outside DMX universe`);
+    if (address < 1 || address > 512) errors.push(`${fixture.name || fixture.id}: address outside DMX universe`);
+  }
+  for (const profile of snapshot.customProfiles || []) {
+    if (profileIds.has(profile?.id)) errors.push(`Duplicate custom profile ID: ${profile?.id}`);
+    profileIds.add(profile?.id);
+    errors.push(...validateProfile(profile).map(message => `Profile ${profile?.name || profile?.id}: ${message}`));
+  }
+  for (const cue of snapshot.cues || []) {
+    if (!cue || typeof cue !== 'object' || typeof cue.fixtureValues !== 'object' || Array.isArray(cue.fixtureValues)) errors.push('A cue record is malformed');
+    else if (['fadeIn', 'fadeOut', 'delay'].some(key => cue[key] !== undefined && (!Number.isFinite(Number(cue[key])) || Number(cue[key]) < 0))) errors.push(`Cue ${cue.name || cue.n || ''} has invalid timing`);
   }
   return { valid: errors.length === 0, errors };
 }
 
 export function saveShowToBrowser(snapshot) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-    return { ok: true, savedAt: snapshot.savedAt };
-  } catch (error) {
-    return { ok: false, error: error?.message || 'Browser storage unavailable' };
-  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)); return { ok: true, savedAt: snapshot.savedAt }; }
+  catch (error) { return { ok: false, error: error?.message || 'Browser storage unavailable' }; }
 }
-
 export function loadShowFromBrowser() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const validation = validateShowSnapshot(parsed);
-    return validation.valid ? parsed : null;
-  } catch {
-    return null;
-  }
+  try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return null; const parsed = JSON.parse(raw); return validateShowSnapshot(parsed).valid ? parsed : null; }
+  catch { return null; }
 }
-
 export function exportShowFile(snapshot) {
   const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `lumen-show-${new Date().toISOString().replace(/[:.]/g, '-')}.lumen.json`;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  const url = URL.createObjectURL(blob), anchor = document.createElement('a');
+  anchor.href = url; anchor.download = `lumen-show-${new Date().toISOString().replace(/[:.]/g, '-')}.lumen.json`; anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
 export async function importShowFile(file) {
   const text = await file.text();
   let snapshot;
