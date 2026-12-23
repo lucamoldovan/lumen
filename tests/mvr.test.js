@@ -38,6 +38,7 @@ test('MVR scene parser extracts addressed fixtures without inventing personaliti
   assert.equal(fixtures[0].mvrGdtfSpec, 'Robe@MegaPointe.gdtf');
   assert.equal(fixtures[0].mvrMode, 'Standard');
   assert.equal(fixtures[0].mvrFixtureId, '101');
+  assert.equal(parseMvrScene(xml.replace('name="Spot 1"', "name='Spot 1'"))[0].name, 'Spot 1');
   assert.equal(fixtures[1].uni, 1);
   assert.equal(fixtures[1].addr, 25);
   assert.equal(fixtures[1].mvrMode, 'Extended');
