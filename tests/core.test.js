@@ -102,6 +102,9 @@ test('output safety requires valid routing, operator confirmation and connected 
   assert.equal(armOutput(initial, config).ok, false);
   assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 1, enabled: false, mode: 'Unicast', destination: '192.168.1.50' }] }).valid, false);
   assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Auto', destination: '192.168.1.50' }] }).valid, false);
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Multicast' }] }).valid, false);
+  assert.equal(validateOutputConfig({ protocol: 'sACN', routes: [{ universe: 1, enabled: true, mode: 'Broadcast' }] }).valid, false);
+  assert.equal(validateOutputConfig({ protocol: 'sACN', routes: [{ universe: 1, enabled: true, mode: 'Multicast' }] }).valid, true);
   assert.equal(armOutput(initial, config, { operatorConfirmed: true, transportConnected: false }).ok, false);
   const armed = armOutput(initial, config, { operatorConfirmed: true, transportConnected: true });
   assert.equal(armed.ok, true);
