@@ -142,7 +142,12 @@ export function startBridge(options = {}) {
 }
 export async function stopBridge() {
   const closing = [];
-  if (server.listening) closing.push(new Promise(resolve => server.close(resolve)));
+  for (const client of clients) { try { client.destroy(); } catch {} }
+  clients.clear();
+  if (server.listening) {
+    server.closeAllConnections?.();
+    closing.push(new Promise(resolve => server.close(resolve)));
+  }
   try { if (udp.address()) closing.push(new Promise(resolve => udp.close(resolve))); } catch {}
   try { if (oscSocket.address()) closing.push(new Promise(resolve => oscSocket.close(resolve))); } catch {}
   await Promise.all(closing);
