@@ -132,7 +132,8 @@ export function startBridge(options = {}) {
       udp.setBroadcast(true);
       oscSocket.bind(oscPort, OSC_HOST, () => {
         server.listen(port, HOST, () => {
-          console.log('LUMEN bridge listening on ws://' + HOST + ':' + server.address().port + '/ws · OSC UDP ' + OSC_HOST + ':' + oscSocket.address().port);
+          server.oscPort = oscSocket.address().port;
+          console.log('LUMEN bridge listening on ws://' + HOST + ':' + server.address().port + '/ws · OSC UDP ' + OSC_HOST + ':' + server.oscPort);
           resolve(server);
         });
       });
