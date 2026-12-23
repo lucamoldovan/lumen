@@ -96,6 +96,9 @@ test('phaser generates repeatable waveform values and fixture phase spread', () 
   assert.equal(evaluatePhaser(phaser, 0.7), 0);
   assert.deepEqual(validatePhaser(phaser), []);
   assert.ok(validatePhaser({ ...phaser, attribute: 'unsupported' }).length);
+  const sharedPhase = createPhaser({ attribute: 'dim', low: 0, high: 100, rate: 1, waveform: 'ramp', steps: 1, phase: 0.25, spread: 0 });
+  assert.equal(evaluatePhaser(sharedPhase, 0, 0, 4), evaluatePhaser(sharedPhase, 0, 3, 4));
+  assert.ok(validatePhaser({ ...phaser, spread: 2 }).length);
   assert.notEqual(evaluatePhaser(phaser, 0.1, 0, 4), evaluatePhaser(phaser, 0.1, 2, 4));
 });
 
