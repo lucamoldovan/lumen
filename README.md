@@ -4,7 +4,7 @@ LUMEN is a browser-based lighting-control workspace built with React and Vite. T
 
 ## Development
 
-LUMEN is one application with one name. The local launcher starts the React console and the authenticated DMX bridge together; there is no separate user-facing bridge application. Keep the terminal open while LUMEN is running. The local service prints a per-session bridge token that is entered in the Output workspace. Closing LUMEN shuts down the bridge, which sends blackout to armed routes.
+LUMEN is one application with one name. The local launcher starts the React console and the authenticated DMX bridge together; there is no separate user-facing bridge application. Keep the terminal open while LUMEN is running. The local launcher injects a per-session secret into the locally served console, so the console connects to its output agent automatically. Closing LUMEN shuts down the bridge, which sends blackout to armed routes.
 
 - Node.js 22+
 - `npm install`
@@ -43,26 +43,13 @@ Custom LUMEN JSON personalities and Open Fixture Library JSON personalities can 
 
 ## Local DMX service
 
-Start the complete local application with `npm run lumen`. This launches the LUMEN console at `http://127.0.0.1:5173` and the internal DMX network service in the same process. The service is an implementation detail of LUMEN, not a second application.
+Start the complete local application with `npm run lumen`. This launches the LUMEN console at `http://127.0.0.1:5173` and the internal DMX network service in the same process. The service is an implementation detail of LUMEN, not a second application. The local console authenticates to it automatically; no token needs to be copied.
 
 ## Local DMX output agent
 
-The output agent is an internal service started and stopped by the single LUMEN launcher. Its authenticated WebSocket control endpoint binds to loopback (`127.0.0.1`); its Art-Net and sACN UDP sockets bind to the machine's network interfaces on the protocol-standard ports so lighting nodes can receive DMX and return Art-Net RDM discovery data. The browser produces universe frames; the agent owns the 40 Hz network output clock. It primes enabled universes with zero on arm, clears cached looks on blackout, and requires fresh frames after resume. It requires a secret token for browser control. In PowerShell, start it with:
+The output agent is an internal service started and stopped by the single LUMEN launcher. Its authenticated WebSocket control endpoint binds to loopback (`127.0.0.1`); its Art-Net and sACN UDP sockets bind to the machine's network interfaces on the protocol-standard ports so lighting nodes can receive DMX and return Art-Net RDM discovery data. The browser produces universe frames; the agent owns the 40 Hz network output clock. It primes enabled universes with zero on arm, clears cached looks on blackout, and requires fresh frames after resume. The launcher creates a cryptographically random per-session token and injects it into the local console. Start LUMEN with `npm run lumen`; the Output workspace connects automatically. The standalone `npm run bridge` command is intended for development and requires `LUMEN_BRIDGE_TOKEN` to be set manually. Keep the token private. The default browser origins are local Vite (`localhost:5173` and `127.0.0.1:5173`). A hosted HTTPS page may be restricted by browser loopback/WebSocket security policy; use the local LUMEN launcher for real DMX output. The bridge itself is loopback-only and does not provide a remote WSS endpoint.
 
-```powershell
-$env:LUMEN_BRIDGE_TOKEN = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
-npm run bridge
-```
-
-Paste that token into the Output workspace, connect the bridge, verify the patch and routing, then explicitly arm output. The bridge validates Art-Net/sACN packets and forwards them over UDP; disconnect or disarm sends blackout packets to enabled routes. Keep the token private. The default browser origins are local Vite (`localhost:5173` and `127.0.0.1:5173`). To allow the Vercel page to attempt a local loopback connection, include its exact origin in `LUMEN_ALLOWED_ORIGINS` before starting the bridge, for example:
-
-```powershell
-$env:LUMEN_ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https://lumen-plum.vercel.app"
-```
-
-A hosted HTTPS page may still be restricted by browser loopback/WebSocket security policy; if it cannot connect, run the Vite app locally on `http://localhost:5173`. The bridge itself is loopback-only and does not provide a remote WSS endpoint.
-
-The bridge binds the protocol-standard Art-Net UDP 6454 and sACN UDP 5568 ports, sends DMX frames, receives ArtTodData and sends ArtTodRequest from the computer running the service. The automated bridge integration test exercises authenticated WebSocket control, Art-Net and sACN UDP frame forwarding, blackout and resume. It does not discover network interfaces, USB-DMX hardware, RDM devices or fixture personalities. The web app's network-interface selector is informational; OS routing determines the outgoing interface. Real hardware commissioning has not been performed by CI.
+The bridge binds the protocol-standard Art-Net UDP 6454 and sACN UDP 5568 ports, sends DMX frames, receives ArtTodData and sends ArtTodRequest from the computer running the service. The automated bridge integration test exercises authenticated WebSocket control, Art-Net and sACN UDP frame forwarding, blackout, watchdog zeroing, resume and Art-Net node discovery. It does not discover network interfaces, USB-DMX hardware or fixture personalities. The web app's network-interface selector is informational; OS routing determines the outgoing interface. Real hardware commissioning has not been performed by CI.
 
 OSC input defaults to `127.0.0.1:8001` and accepts loopback traffic only. To receive OSC from a dedicated controller, set `LUMEN_OSC_LISTEN_HOST=0.0.0.0` and set `LUMEN_OSC_ALLOWED_IPS` to the controller's exact IP address (comma-separated for multiple trusted senders). Configure the same port on the controller. Do not expose the listener to an untrusted network.
 
@@ -72,7 +59,7 @@ Test first on an isolated network with a DMX monitor or a single non-critical fi
 
 ## DMX output engineering notes
 
-See [docs/DMX_OUTPUT_ARCHITECTURE.md](docs/DMX_OUTPUT_ARCHITECTURE.md) for the architecture, protocol decisions, safety model, commissioning checklist, current limitations, and research references. Art-Net broadcast requires a directed subnet broadcast address; the limited broadcast address `255.255.255.255` is rejected.
+See [docs/DMX_OUTPUT_ARCHITECTURE.md](docs/DMX_OUTPUT_ARCHITECTURE.md) for the architecture, protocol decisions, safety model, commissioning checklist, current limitations, and research references. Art-Net output maps LUMEN universe numbers directly to nonzero Art-Net Port-Addresses (1–32767) in accordance with the current Art-Net 4 specification. Art-Net discovery uses directed subnet broadcast; the limited broadcast address `255.255.255.255` is rejected.
 
 ## MIDI, OSC and MVR
 
@@ -81,7 +68,7 @@ MIDI input uses the browser Web MIDI API. OSC input is received by the local bri
 ## Important limitations
 
 - Seed fixtures are visual-only until an exact LUMEN or imported OFL personality is assigned in the Patch table. Unknown channel footprints are not guessed. Selecting a profile for an existing fixture requires an explicit operator confirmation; newly patched fixtures record the profile selected in the patch operation. Physical output refuses unassigned or unconfirmed fixture personalities, address conflicts, unsupported multi-break fixtures and missing universe routes.
-- The local bridge and UDP packet path are implemented and covered by automated packet/frame tests, but a real lighting network and physical fixtures have not been tested. Start on an isolated network with a DMX monitor or one non-critical fixture.
+- The local bridge and UDP packet path are implemented and covered by automated packet/frame tests, including Art-Net node polling, but a real lighting network and physical fixtures have not been tested. Start on an isolated network with a DMX monitor or one non-critical fixture.
 - Web MIDI input mapping and OSC-over-UDP command mapping are implemented. MIDI requires a browser with Web MIDI support. OSC remote input requires an explicit listener host and source-IP allowlist.
 - MVR import/export handles the scene-description patch, fixture identities, groups and matrix-based 2D placement. Imported fixtures remain unassigned until a personality is mapped. Export does not embed GDTF personality files, geometry or textures, so it is a patch/layout interchange rather than a complete GDTF/MVR round-trip.
 - RDM parameter GET/SET, RDMnet, USB-DMX interfaces, advanced cue parts/priority and full manufacturer-specific capability mapping remain future work.
