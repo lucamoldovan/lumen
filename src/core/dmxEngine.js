@@ -40,7 +40,7 @@ export function encodeFixture(fixture, profile) {
   return { bytes: Array.from(bytes), warning: warnings.join('; ') || null };
 }
 
-export function buildDmxUniverses(fixtures, profiles = []) {
+export function buildDmxUniverses(fixtures, profiles = [], { requireOperatorConfirmation = false } = {}) {
   const universes = new Map();
   const warnings = [];
   const occupied = new Map();
@@ -54,6 +54,7 @@ export function buildDmxUniverses(fixtures, profiles = []) {
     const profileId = fixture.profileId || null;
     const profile = getProfile(profileId, profiles);
     if (!profile) { warnings.push(`${fixture.name}: no DMX profile mapped (visual-only fixture)`); continue; }
+    if (requireOperatorConfirmation && fixture.personalityConfirmed !== true) { warnings.push(`${fixture.name}: personality mapping has not been operator-confirmed`); continue; }
     const validation = validateProfile(profile);
     if (validation.length) { warnings.push(`${fixture.name}: invalid profile · ${validation.join('; ')}`); continue; }
     if (address + profile.channels - 1 > DMX_SLOTS) { warnings.push(`${fixture.name}: footprint crosses universe boundary`); continue; }
