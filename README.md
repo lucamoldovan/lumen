@@ -25,7 +25,12 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 | `src/core/showStorage.js` | Versioned show snapshots, validation, browser save/load and JSON import/export |
 | `src/core/protocols.js` | ArtDmx and sACN packet encoders plus authenticated WebSocket client |
 | `src/core/outputSafety.js` | Route validation, explicit operator arming, blackout and fail-safe frame gating |
-| `src/core/phaser.js` | Configurable waveform, steps, rate and phase-spread engine |\n| `src/core/oflImport.js` | Open Fixture Library mode conversion to LUMEN personalities |\n| `src/core/midi.js` | Web MIDI input parsing and learnable console-command mappings |\n| `src/core/osc.js` | OSC message/bundle parser and address-to-command mappings |\n| `src/core/mvr.js` | MVR ZIP scene-description and patch-data importer |\n| `bridge/server.mjs` | Authenticated loopback WebSocket-to-UDP Art-Net/sACN bridge and allowlisted OSC listener |
+| `src/core/phaser.js` | Configurable waveform, steps, rate and phase-spread engine |
+| `src/core/oflImport.js` | Open Fixture Library mode conversion to LUMEN personalities |
+| `src/core/midi.js` | Web MIDI input parsing and learnable console-command mappings |
+| `src/core/osc.js` | OSC message/bundle parser and address-to-command mappings |
+| `src/core/mvr.js` | MVR ZIP scene-description and patch-data importer |
+| `bridge/server.mjs` | Authenticated loopback WebSocket-to-UDP Art-Net/sACN bridge and allowlisted OSC listener |
 
 ## Fixture profiles
 
@@ -46,7 +51,9 @@ The bridge sends Art-Net and sACN UDP frames from the computer running the servi
 
 OSC input defaults to `127.0.0.1:8001` and accepts loopback traffic only. To receive OSC from a dedicated controller, set `LUMEN_OSC_LISTEN_HOST=0.0.0.0` and set `LUMEN_OSC_ALLOWED_IPS` to the controller's exact IP address (comma-separated for multiple trusted senders). Configure the same port on the controller. Do not expose the listener to an untrusted network.
 
-MVR import reads the scene-description XML and imports fixture names, start addresses and basic positions. Imported fixtures are deliberately left without a DMX personality until you assign an exact profile in the Patch table. Embedded GDTF personality conversion and MVR export are not yet implemented.\n\nTest first on an isolated network with a DMX monitor or a single non-critical fixture.
+MVR import reads the scene-description XML and imports fixture names, start addresses and basic positions. Imported fixtures are deliberately left without a DMX personality until you assign an exact profile in the Patch table. Embedded GDTF personality conversion and MVR export are not yet implemented.
+
+Test first on an isolated network with a DMX monitor or a single non-critical fixture.
 
 ## Important limitations
 
