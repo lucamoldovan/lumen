@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildArtDmxPacket, buildSacnDataPacket } from '../src/core/protocols.js';
+import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply } from '../src/core/protocols.js';
 import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
 import { buildArtTodRequest } from '../src/core/rdm.js';
@@ -16,6 +16,34 @@ test('ArtDmx packet has protocol header, zero-based universe and even slot lengt
   assert.equal(packet[15], 0);
   assert.equal(packet[17], 4);
   assert.deepEqual([...packet.slice(18)], [1, 2, 3, 0]);
+});
+
+test('ArtPoll packet and ArtPollReply parser discover node ports and Port-Addresses', () => {
+  const poll = buildArtPollPacket();
+  assert.equal(poll.length, 14);
+  assert.equal(poll[8], 0x00);
+  assert.equal(poll[9], 0x20);
+  assert.equal(poll[11], 14);
+  const reply = new Uint8Array(207);
+  reply.set(new TextEncoder().encode('Art-Net\\0'), 0);
+  reply[8] = 0x00; reply[9] = 0x21;
+  reply.set([192, 168, 10, 20], 10);
+  reply[14] = 0x36; reply[15] = 0x19;
+  reply[16] = 1; reply[17] = 2; reply[18] = 1; reply[19] = 2;
+  reply.set(new TextEncoder().encode('LUMEN NODE'), 26);
+  reply.set(new TextEncoder().encode('LUMEN ART-NET DMX NODE'), 44);
+  reply[172] = 0; reply[173] = 2;
+  reply.set([0xc0, 0xc0], 174);
+  reply.set([0x80, 0x80], 182);
+  reply.set([3, 4], 190);
+  const node = parseArtPollReply(reply, '192.168.10.20');
+  assert.equal(node.ip, '192.168.10.20');
+  assert.equal(node.port, 6454);
+  assert.equal(node.shortName, 'LUMEN NODE');
+  assert.equal(node.numPorts, 2);
+  assert.deepEqual(node.portAddresses, [0x0123, 0x0124, 0x0120, 0x0120]);
+  assert.equal(node.goodOutput[0], 0x80);
+  assert.equal(parseArtPollReply(new Uint8Array(20)), null);
 });
 
 test('sACN data packet has expected ACN identifier and DMP data section', () => {
