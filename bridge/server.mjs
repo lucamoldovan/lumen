@@ -136,7 +136,7 @@ export function startBridge(options = {}) {
   const oscPort = Number.isInteger(options.oscPort) ? options.oscPort : OSC_PORT;
   return new Promise((resolve, reject) => {
     if (server.listening) { reject(new Error('LUMEN bridge is already running')); return; }
-    server.once('error', reject);
+    server.once('error', reject); artnetUdp.once('error', reject); sacnUdp.once('error', reject); oscSocket.once('error', reject);
     artnetUdp.bind(artnetPort, '0.0.0.0', () => {
       artnetUdp.setBroadcast(true);
       sacnUdp.bind(sacnPort, '0.0.0.0', () => {
