@@ -25,11 +25,11 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 | `src/core/showStorage.js` | Versioned show snapshots, validation, browser save/load and JSON import/export |
 | `src/core/protocols.js` | ArtDmx and sACN packet encoders plus authenticated WebSocket client |
 | `src/core/outputSafety.js` | Route validation, explicit operator arming, blackout and fail-safe frame gating |
-| `src/core/phaser.js` | Reusable waveform and phase-spread engine for fixture effects |
+| `src/core/phaser.js` | Configurable waveform, steps, rate and phase-spread engine |\n| `src/core/oflImport.js` | Open Fixture Library mode conversion to LUMEN personalities |\n| `src/core/midi.js` | Web MIDI input parsing and learnable console-command mappings |\n| `src/core/osc.js` | OSC message/bundle parser and address-to-command mappings |\n| `src/core/mvr.js` | MVR ZIP scene-description and patch-data importer |\n| `bridge/server.mjs` | Authenticated loopback WebSocket-to-UDP Art-Net/sACN bridge and allowlisted OSC listener |
 
 ## Fixture profiles
 
-Custom fixture personalities can be imported from JSON in the Patch fixture library. See `docs/FIXTURE_PROFILES.md` for the format. Profiles remain unverified until their channel maps are checked against the manufacturer's exact mode documentation.
+Custom LUMEN JSON personalities and Open Fixture Library JSON personalities can be imported in the Patch fixture library. OFL import creates a separate LUMEN profile for each mode and preserves coarse/fine pan/tilt mapping plus default channel values. OFL data is community-maintained, not a manufacturer certification; imported profiles remain unverified until checked against the exact fixture manual and mode.
 
 ## Local DMX bridge
 
@@ -42,19 +42,19 @@ npm run bridge
 
 Paste that token into the Output workspace, connect the bridge, verify the patch and routing, then explicitly arm output. The bridge validates Art-Net/sACN packets and forwards them over UDP; disconnect or disarm sends blackout packets to enabled routes. Keep the token private. The default browser origins are local Vite (`localhost:5173` and `127.0.0.1:5173`); hosted HTTPS deployments need a trusted local WSS endpoint and are not assumed to be able to connect to this plain local WebSocket service.
 
-The bridge does not discover network interfaces, USB-DMX hardware or fixture personalities.
+The bridge sends Art-Net and sACN UDP frames from the computer running the service. It does not discover network interfaces, USB-DMX hardware, RDM devices or fixture personalities. The web app's network-interface selector is informational; OS routing determines the outgoing interface. Real hardware commissioning has not been performed by CI.
 
 OSC input defaults to `127.0.0.1:8001` and accepts loopback traffic only. To receive OSC from a dedicated controller, set `LUMEN_OSC_LISTEN_HOST=0.0.0.0` and set `LUMEN_OSC_ALLOWED_IPS` to the controller's exact IP address (comma-separated for multiple trusted senders). Configure the same port on the controller. Do not expose the listener to an untrusted network.
 
-MVR import reads the scene-description XML and imports fixture names, start addresses and basic positions. Imported fixtures are deliberately left without a DMX personality until you assign an exact profile in the Patch table. Embedded GDTF personality conversion and MVR export are not yet implemented.
- Test first on an isolated network with a DMX monitor or a single non-critical fixture.
+MVR import reads the scene-description XML and imports fixture names, start addresses and basic positions. Imported fixtures are deliberately left without a DMX personality until you assign an exact profile in the Patch table. Embedded GDTF personality conversion and MVR export are not yet implemented.\n\nTest first on an isolated network with a DMX monitor or a single non-critical fixture.
 
 ## Important limitations
 
-- The existing named Robe, Martin and Chauvet demo profiles are not certified fixture personalities. Do not send them to real fixtures until their manufacturer channel maps and modes have been verified.
-- Only the generic Dimmer and RGBW patch entries are currently mapped to the generic DMX encoder. Unmapped fixtures are reported as visual-only in the DMX preview.
-- Art-Net and sACN packet construction is implemented and tested as byte encoders, but the web app does not open UDP sockets. The local WebSocket bridge is an interface contract only; no bridge service is included yet.
-- The Output workspace is explicitly a simulation. It must not be represented as transmitting until a local transport is connected and verified.
+- Seed fixtures are visual-only until an exact LUMEN or imported OFL personality is assigned in the Patch table. Unknown channel footprints are not guessed.
+- The local bridge and UDP packet path are implemented and covered by automated packet/frame tests, but a real lighting network and physical fixtures have not been tested. Start on an isolated network with a DMX monitor or one non-critical fixture.
+- Web MIDI input mapping and OSC-over-UDP command mapping are implemented. MIDI requires a browser with Web MIDI support. OSC remote input requires an explicit listener host and source-IP allowlist.
+- MVR import brings in scene-description fixture addresses and basic coordinates. Embedded GDTF personality conversion and MVR export are not implemented.
+- RDM discovery/configuration, USB-DMX interfaces, advanced cue parts/priority and full manufacturer-specific capability mapping remain future work.
 - Browser show autosave is origin-specific. Use Export to make a portable `.lumen.json` backup.
 
 ## Engineering principles
