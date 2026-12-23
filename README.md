@@ -42,7 +42,12 @@ npm run bridge
 
 Paste that token into the Output workspace, connect the bridge, verify the patch and routing, then explicitly arm output. The bridge validates Art-Net/sACN packets and forwards them over UDP; disconnect or disarm sends blackout packets to enabled routes. Keep the token private. The default browser origins are local Vite (`localhost:5173` and `127.0.0.1:5173`); hosted HTTPS deployments need a trusted local WSS endpoint and are not assumed to be able to connect to this plain local WebSocket service.
 
-The bridge does not discover network interfaces, USB-DMX hardware or fixture personalities. Test first on an isolated network with a DMX monitor or a single non-critical fixture.
+The bridge does not discover network interfaces, USB-DMX hardware or fixture personalities.
+
+OSC input defaults to `127.0.0.1:8001` and accepts loopback traffic only. To receive OSC from a dedicated controller, set `LUMEN_OSC_LISTEN_HOST=0.0.0.0` and set `LUMEN_OSC_ALLOWED_IPS` to the controller's exact IP address (comma-separated for multiple trusted senders). Configure the same port on the controller. Do not expose the listener to an untrusted network.
+
+MVR import reads the scene-description XML and imports fixture names, start addresses and basic positions. Imported fixtures are deliberately left without a DMX personality until you assign an exact profile in the Patch table. Embedded GDTF personality conversion and MVR export are not yet implemented.
+ Test first on an isolated network with a DMX monitor or a single non-critical fixture.
 
 ## Important limitations
 
