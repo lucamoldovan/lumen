@@ -32,6 +32,8 @@ test('local bridge accepts only structurally valid Art-Net and sACN data packets
   const sacn = buildSacnDataPacket({ universe: 23, slots: new Uint8Array(512), cid: new Uint8Array(16) });
   assert.deepEqual(inspectDmxPacket(sacn), { protocol: 'SACN', universe: 23 });
   assert.throws(() => inspectDmxPacket(art.slice(0, 20)), /length/);
+  const badArt = Buffer.from(art); badArt.writeUInt16BE(12, 10); assert.throws(() => inspectDmxPacket(badArt), /header/);
+  const badSacn = Buffer.from(sacn); badSacn.writeUInt32BE(9, 18); assert.throws(() => inspectDmxPacket(badSacn), /structure/);
   assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
 });
 
