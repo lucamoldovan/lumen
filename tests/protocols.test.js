@@ -54,20 +54,21 @@ test('local bridge decodes masked WebSocket client frames and retains partial fr
 
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
   const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, oscPort: 0 });
-  t.after(async () => stopBridge());
+  let socket, osc;
+  t.after(async () => { socket?.close(); osc?.close(); await stopBridge(); });
   const port = server.address().port;
   const health = await fetch('http://127.0.0.1:' + port + '/health');
   assert.equal(health.status, 200);
   assert.equal((await health.json()).service, 'LUMEN local DMX bridge');
-  const socket = new WebSocket('ws://127.0.0.1:' + port + '/ws?token=test-secret-token-1234567890');
+  socket = new WebSocket('ws://127.0.0.1:' + port + '/ws?token=test-secret-token-1234567890');
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   assert.equal(socket.readyState, WebSocket.OPEN);
   const packet = Buffer.concat([
-    Buffer.from('/lumen/go\\0\\0\\0'),
-    Buffer.from(',i\\0\\0'),
+    Buffer.from('/lumen/go\0\0\0'),
+    Buffer.from(',i\0\0'),
     Buffer.from([0, 0, 0, 1]),
   ]);
-  const osc = dgram.createSocket('udp4');
+  osc = dgram.createSocket('udp4');
   const received = new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('OSC bridge event timed out')), 1500);
     socket.addEventListener('message', event => {
