@@ -972,7 +972,7 @@ export default function App(){
     <div className="panel patchSetup"><div className="ph"><strong>PATCH FIXTURES</strong><span className="meta">{selectedPatchProfile.name} · {selectedPatchProfile.channels} CHANNELS</span></div><div className="patchForm">
      <label>FIXTURE PROFILE<button className="btn patchProfileButton" onClick={()=>setPatchDrawer(true)}>{selectedPatchProfile.name} <span>⌄</span></button></label>
      <label>MODE<select value={patchMode} onChange={e=>setPatchMode(e.target.value)}><option>{selectedPatchProfile.mode}</option></select></label>
-     <label>UNIVERSE<select value={patchUniverse} onChange={e=>setPatchUniverse(Number(e.target.value))}>{[1,2,3,4,5,6,7,8].map(n=><option key={n}>{n}</option>)}</select></label>
+     <label>UNIVERSE<select value={patchUniverse} onChange={e=>setPatchUniverse(Number(e.target.value))}>{Array.from({length:64},(_,i)=>i+1).map(n=><option key={n}>{n}</option>)}</select></label>
      <label>START ADDRESS<input type="number" min="1" max="512" value={patchAddress} onChange={e=>setPatchAddress(e.target.value)}/></label>
      <label>QUANTITY<input type="number" min="1" max="24" value={patchQuantity} onChange={e=>setPatchQuantity(e.target.value)}/></label>
      <label>FIXTURE GROUP<select value={patchGroup} onChange={e=>setPatchGroup(e.target.value)}>{groups.slice(1).map(g=><option key={g}>{g}</option>)}</select></label><button className="btn primary patchAddButton" onClick={patchAdd}>＋ PATCH FIXTURE{Number(patchQuantity)>1?'S':''}</button>
