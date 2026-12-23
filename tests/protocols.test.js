@@ -60,11 +60,11 @@ test('local bridge decodes masked WebSocket client frames and retains partial fr
 });
 
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
+  let socket, osc, rdmUdp, dmxReceiver, sacnReceiver;
   dmxReceiver = dgram.createSocket('udp4');
   sacnReceiver = dgram.createSocket('udp4');
   await Promise.all([new Promise((resolve, reject) => { dmxReceiver.once('error', reject); dmxReceiver.bind(0, '127.0.0.1', resolve); }), new Promise((resolve, reject) => { sacnReceiver.once('error', reject); sacnReceiver.bind(0, '127.0.0.1', resolve); })]);
   const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0, artnetDestinationPort: dmxReceiver.address().port, sacnDestinationPort: sacnReceiver.address().port });
-  let socket, osc, rdmUdp, dmxReceiver, sacnReceiver;
   t.after(async () => { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} try { if (dmxReceiver) dmxReceiver.close(); } catch {} try { if (sacnReceiver) sacnReceiver.close(); } catch {} await stopBridge(); });
   const port = server.address().port;
   const health = await fetch('http://127.0.0.1:' + port + '/health');
