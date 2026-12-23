@@ -10,7 +10,15 @@ import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames } from '../src/core/outputSafety.js';
 
-test('show snapshots preserve cue track count and derive tracks from cue assignments', () => {\n  const explicit = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 3 }], cueTracks: 5 });\n  assert.equal(explicit.cueTracks, 5);\n  const derived = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 2 }] });\n  assert.equal(derived.cueTracks, 3);\n  assert.equal(validateShowSnapshot(explicit).valid, true);\n  assert.equal(validateShowSnapshot({ ...explicit, cueTracks: 0 }).valid, false);\n});\ntest('command parser supports fixture ranges, patching and movement', () => {
+test('show snapshots preserve cue track count and derive tracks from cue assignments', () => {
+  const explicit = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 3 }], cueTracks: 5 });
+  assert.equal(explicit.cueTracks, 5);
+  const derived = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 2 }] });
+  assert.equal(derived.cueTracks, 3);
+  assert.equal(validateShowSnapshot(explicit).valid, true);
+  assert.equal(validateShowSnapshot({ ...explicit, cueTracks: 0 }).valid, false);
+});
+test('command parser supports fixture ranges, patching and movement', () => {
   assert.equal(parseCommand('Fixture 1 Thru 4').from, 1);
   assert.equal(parseCommand('Fixture 1 Thru 4').to, 4);
   assert.equal(parseCommand('Patch 2 Generic Dimmer At 20 U2').type, 'patch');
