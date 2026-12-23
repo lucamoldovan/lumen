@@ -51,11 +51,15 @@ The bridge sends Art-Net and sACN UDP frames from the computer running the servi
 
 OSC input defaults to `127.0.0.1:8001` and accepts loopback traffic only. To receive OSC from a dedicated controller, set `LUMEN_OSC_LISTEN_HOST=0.0.0.0` and set `LUMEN_OSC_ALLOWED_IPS` to the controller's exact IP address (comma-separated for multiple trusted senders). Configure the same port on the controller. Do not expose the listener to an untrusted network.
 
-MVR import reads the scene-description XML and imports fixture names, start addresses and basic positions. Imported fixtures are deliberately left without a DMX personality until you assign an exact profile in the Patch table. Embedded GDTF personality conversion and MVR export are not yet implemented.
+MVR import reads scene-description fixture names, start addresses, groups and matrix-based placement. Patch export writes a valid MVR scene archive with fixture identities, groups, DMX addresses and placement. Imported fixtures remain unassigned until a personality is mapped; embedded GDTF personality files, geometry and textures are not preserved.
 
 Test first on an isolated network with a DMX monitor or a single non-critical fixture.
 
-## MIDI, OSC and MVR\n\nMIDI input uses the browser Web MIDI API. OSC input is received by the local bridge on UDP port 8001 and forwarded to the browser over the authenticated WebSocket. The listener is loopback-only by default; remote controller IPs must be explicitly allowlisted. MVR patch export includes fixture identities, groups, DMX addresses and matrix-based placement, but does not embed GDTF personality files or geometry assets.\n\n## Important limitations
+## MIDI, OSC and MVR
+
+MIDI input uses the browser Web MIDI API. OSC input is received by the local bridge on UDP port 8001 and forwarded to the browser over the authenticated WebSocket. The listener is loopback-only by default; remote controller IPs must be explicitly allowlisted. MVR patch export includes fixture identities, groups, DMX addresses and matrix-based placement, but does not embed GDTF personality files or geometry assets.
+
+## Important limitations
 
 - Seed fixtures are visual-only until an exact LUMEN or imported OFL personality is assigned in the Patch table. Unknown channel footprints are not guessed.
 - The local bridge and UDP packet path are implemented and covered by automated packet/frame tests, but a real lighting network and physical fixtures have not been tested. Start on an isolated network with a DMX monitor or one non-critical fixture.
