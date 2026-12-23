@@ -70,7 +70,7 @@ export function buildDmxUniverses(fixtures, profiles = []) {
     }
     universe.patched += 1;
     const dimmer = profile.attributes?.dim;
-    if (dimmer) universe.dimmerSlots.push(address - 1 + dimmer.offset);
+    if (dimmer) { universe.dimmerSlots.push(address - 1 + dimmer.offset); if (dimmer.resolution === 16 && Number.isInteger(dimmer.fineOffset)) universe.dimmerSlots.push(address - 1 + dimmer.fineOffset); }
     if (encoded.warning) warnings.push(`${fixture.name}: ${encoded.warning}`);
   }
   return { universes: [...universes.values()], warnings };
