@@ -22,7 +22,7 @@ export function encodeFixture(fixture, profile) {
   for (const [attribute, mapping] of Object.entries(profile.attributes || {})) {
     let value = fixture[attribute];
     if (attribute === 'dim') value = clamp(value, 0, 100) * 255 / 100;
-    else if (attribute === 'pan' || attribute === 'tilt') value = mapping.resolution === 16 ? clamp(value, 0, 255) * 257 : clamp(value, 0, 255);
+    else if (attribute === 'pan' || attribute === 'tilt') value = mapping.resolution === 16 ? (Number(value) <= 255 ? clamp(value, 0, 255) * 257 : clamp(value, 0, 65535)) : clamp(value, 0, 255);
     else if (['red', 'green', 'blue', 'white'].includes(attribute) && typeof value === 'undefined') {
       const rgb = hexToRgb(fixture.color);
       value = attribute === 'white' ? 0 : rgb[attribute];
