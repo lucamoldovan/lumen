@@ -127,4 +127,6 @@ test('playback masters scale intensity while tracking carries prior cue attribut
   ]);
   assert.deepEqual(tracked[1].trackedValues['1'], { dim: 100, color: '#ff0000' });
   assert.deepEqual(tracked[2].trackedValues['2'], { color: '#0000ff' });
+  const untracked = trackCueSnapshots([{ fixtureValues: { '1': { color: '#ff0000' } } }, { track: false, fixtureValues: { '1': { dim: 50 } } }]);
+  assert.deepEqual(untracked[1].trackedValues['1'], { dim: 50 });
 });
