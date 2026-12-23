@@ -58,50 +58,102 @@ function attributesFromTag(tag) {
   return attributes;
 }
 
+function decodeXml(value) {
+  return String(value || '').replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&apos;', "'");
+}
+function childText(body, tag) {
+  const match = body.match(new RegExp('<' + tag + '\\b[^>]*>([\\s\\S]*?)</' + tag + '>', 'i'));
+  return match ? decodeXml(match[1].trim()) : '';
+}
+function parseAddress(text, breakId) {
+  const value = String(text || '').trim();
+  const universeAddress = /^(\\d+)\\.(\\d+)$/.exec(value);
+  const absolute = /^(\\d+)$/.exec(value);
+  const universe = universeAddress ? Number(universeAddress[1]) : 1;
+  const address = universeAddress ? Number(universeAddress[2]) : absolute ? Number(absolute[1]) : NaN;
+  if (!Number.isInteger(universe) || universe < 1 || universe > 63999 || !Number.isInteger(address) || address < 1 || address > 512) return null;
+  return { universe, address, break: Number(breakId) || 0 };
+}
+function parseMatrix(body) {
+  const match = body.match(/<Matrix\\b[^>]*>([\\s\\S]*?)<\\/Matrix>/i);
+  if (!match) return null;
+  const rows = [...match[1].matchAll(/\\{([^}]+)\\}/g)].map(row => row[1].split(',').map(Number));
+  const translation = rows[3] || rows[rows.length - 1];
+  if (!translation || translation.length < 2 || !Number.isFinite(translation[0]) || !Number.isFinite(translation[1])) return null;
+  return { x: translation[0], y: translation[1] };
+}
 export function parseMvrScene(xml) {
-  if (typeof xml !== 'string' || !xml.includes('GeneralSceneDescription')) throw new TypeError('Invalid MVR scene description XML');
-  const fixtures = [];
-  const seenAddresses = new Set();
-  const pattern = /<Fixture\b([^>]*?)(?:\/>|>([\s\S]*?)<\/Fixture>)/g;
-  for (const match of xml.matchAll(pattern)) {
-    const attrs = attributesFromTag(match[1]);
-    const body = match[2] || '';
-    const addressMatch = body.match(/<Address\b[^>]*>([^<]+)<\/Address>/i);
-    const addressText = addressMatch?.[1]?.trim() || attrs.address || '';
-    const parsedAddress = /^(\d+)\.(\d+)$/.exec(addressText);
-    if (!parsedAddress) continue;
-    const universe = Number(parsedAddress[1]), address = Number(parsedAddress[2]);
-    if (!Number.isInteger(universe) || universe < 1 || universe > 63999 || !Number.isInteger(address) || address < 1 || address > 512) continue;
-    const key = universe + ':' + address;
-    if (seenAddresses.has(key)) throw new Error('MVR contains duplicate fixture start address U' + universe + ' / ' + address);
-    seenAddresses.add(key);
-    const positionTag = body.match(/<Position\b([^>]*)\/?\s*>/i);
-    const position = positionTag ? attributesFromTag(positionTag[1]) : {};
-    fixtures.push({
-      id: fixtures.length + 1,
-      name: attrs.name || attrs.uuid || 'MVR Fixture ' + (fixtures.length + 1),
-      type: attrs.fixtureTypeId || attrs.fixtureType || 'MVR Fixture',
-      manufacturer: attrs.manufacturer || '',
-      group: attrs.group || 'MVR Import',
-      uni: universe,
-      addr: address,
-      profileId: undefined,
-      dim: 0,
-      pan: 128,
-      tilt: 128,
-      color: '#ffffff',
-      gobo: 'Open',
-      beam: 'Unknown',
-      ...(Number.isFinite(Number(position.x)) ? { x: Number(position.x) } : {}),
-      ...(Number.isFinite(Number(position.y)) ? { y: Number(position.y) } : {}),
-      mvrUuid: attrs.uuid || '',
-      needsPersonality: true,
-    });
+  if (typeof xml !== 'string' || !/<GeneralSceneDescription\\b/i.test(xml)) throw new TypeError('Invalid MVR scene description XML');
+  const fixtures = [], seenAddresses = new Set(), stack = [];
+  const tagPattern = /<\\/?([A-Za-z0-9_.:-]+)\\b([^>]*)>/g;
+  for (const match of xml.matchAll(tagPattern)) {
+    const full = match[0], name = match[1].split(':').pop(), closing = full.startsWith('</'), selfClosing = /\\/\\s*>$/.test(full);
+    if (closing) {
+      for (let index = stack.length - 1; index >= 0; index--) if (stack[index].name === name) { stack.length = index; break; }
+      continue;
+    }
+    const attrs = attributesFromTag(match[2]);
+    if (name === 'Fixture') {
+      const bodyStart = match.index + full.length;
+      const closeAt = xml.indexOf('</Fixture>', bodyStart);
+      const body = closeAt < 0 ? '' : xml.slice(bodyStart, closeAt);
+      const addressMatches = [...body.matchAll(/<Address\\b([^>]*)>([^<]*)<\\/Address>/gi)];
+      const addresses = addressMatches.map(item => { const addressAttrs = attributesFromTag(item[1]); return parseAddress(item[2], addressAttrs.break); }).filter(Boolean);
+      if (!addresses.length) { if (!selfClosing && closeAt >= 0) tagPattern.lastIndex = closeAt + 10; continue; }
+      const first = addresses[0], key = first.universe + ':' + first.address;
+      if (seenAddresses.has(key)) throw new Error('MVR contains duplicate fixture start address U' + first.universe + ' / ' + first.address);
+      seenAddresses.add(key);
+      const group = [...stack].reverse().find(item => item.name === 'GroupObject')?.attrs.name || [...stack].reverse().find(item => item.name === 'Layer')?.attrs.name || 'MVR Import';
+      const gdtfSpec = childText(body, 'GDTFSpec') || attrs.fixtureTypeId || attrs.fixtureType || 'MVR Fixture';
+      const gdtfMode = childText(body, 'GDTFMode');
+      const matrix = parseMatrix(body);
+      const directPosition = body.match(/<Position\\b([^>]*)\\/?>/i);
+      const direct = directPosition ? attributesFromTag(directPosition[1]) : {};
+      const manufacturer = gdtfSpec.includes('@') ? gdtfSpec.split('@')[0] : '';
+      fixtures.push({
+        id: fixtures.length + 1,
+        name: decodeXml(attrs.name || attrs.uuid || 'MVR Fixture ' + (fixtures.length + 1)),
+        type: gdtfSpec.replace(/\\.gdtf$/i, ''),
+        manufacturer,
+        group,
+        uni: first.universe,
+        addr: first.address,
+        profileId: undefined,
+        dim: 0,
+        pan: 128,
+        tilt: 128,
+        color: '#ffffff',
+        gobo: 'Open',
+        beam: 'Unknown',
+        ...(matrix ? { mvrX: matrix.x, mvrY: matrix.y } : {}),
+        ...(Number.isFinite(Number(direct.x)) ? { x: Number(direct.x) } : {}),
+        ...(Number.isFinite(Number(direct.y)) ? { y: Number(direct.y) } : {}),
+        mvrUuid: attrs.uuid || '',
+        mvrFixtureId: childText(body, 'FixtureID'),
+        mvrGdtfSpec: gdtfSpec,
+        mvrMode: gdtfMode,
+        mvrAddresses: addresses,
+        multiBreak: addresses.length > 1,
+        needsPersonality: true,
+      });
+      if (closeAt >= 0) tagPattern.lastIndex = closeAt + 10;
+      continue;
+    }
+    if (!selfClosing) stack.push({ name, attrs });
+  }
+  const positioned = fixtures.filter(fixture => Number.isFinite(fixture.mvrX) && Number.isFinite(fixture.mvrY));
+  if (positioned.length) {
+    const xs = positioned.map(fixture => fixture.mvrX), ys = positioned.map(fixture => fixture.mvrY);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    for (const fixture of positioned) {
+      fixture.x = maxX === minX ? 50 : 5 + (fixture.mvrX - minX) / (maxX - minX) * 90;
+      fixture.y = maxY === minY ? 50 : 5 + (fixture.mvrY - minY) / (maxY - minY) * 90;
+      delete fixture.mvrX; delete fixture.mvrY;
+    }
   }
   if (!fixtures.length) throw new Error('No addressed fixtures were found in the MVR scene');
   return fixtures;
 }
-
 export async function importMvrFile(file) {
   const archive = await readMvrArchive(file);
   const fixtures = parseMvrScene(archive.xml);
