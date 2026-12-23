@@ -46,7 +46,13 @@ $env:LUMEN_BRIDGE_TOKEN = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().To
 npm run bridge
 ```
 
-Paste that token into the Output workspace, connect the bridge, verify the patch and routing, then explicitly arm output. The bridge validates Art-Net/sACN packets and forwards them over UDP; disconnect or disarm sends blackout packets to enabled routes. Keep the token private. The default browser origins are local Vite (`localhost:5173` and `127.0.0.1:5173`); hosted HTTPS deployments need a trusted local WSS endpoint and are not assumed to be able to connect to this plain local WebSocket service.
+Paste that token into the Output workspace, connect the bridge, verify the patch and routing, then explicitly arm output. The bridge validates Art-Net/sACN packets and forwards them over UDP; disconnect or disarm sends blackout packets to enabled routes. Keep the token private. The default browser origins are local Vite (`localhost:5173` and `127.0.0.1:5173`). To allow the Vercel page to attempt a local loopback connection, include its exact origin in `LUMEN_ALLOWED_ORIGINS` before starting the bridge, for example:
+
+```powershell
+$env:LUMEN_ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https://lumen-plum.vercel.app"
+```
+
+A hosted HTTPS page may still be restricted by browser loopback/WebSocket security policy; if it cannot connect, run the Vite app locally on `http://localhost:5173`. The bridge itself is loopback-only and does not provide a remote WSS endpoint.
 
 The bridge binds the protocol-standard Art-Net UDP 6454 and sACN UDP 5568 ports, sends DMX frames, receives ArtTodData and sends ArtTodRequest from the computer running the service. It does not discover network interfaces, USB-DMX hardware, RDM devices or fixture personalities. The web app's network-interface selector is informational; OS routing determines the outgoing interface. Real hardware commissioning has not been performed by CI.
 
@@ -62,7 +68,7 @@ MIDI input uses the browser Web MIDI API. OSC input is received by the local bri
 
 ## Important limitations
 
-- Seed fixtures are visual-only until an exact LUMEN or imported OFL personality is assigned in the Patch table. Unknown channel footprints are not guessed.
+- Seed fixtures are visual-only until an exact LUMEN or imported OFL personality is assigned in the Patch table. Unknown channel footprints are not guessed. Selecting a profile for an existing fixture requires an explicit operator confirmation; newly patched fixtures record the profile selected in the patch operation. Physical output refuses unassigned or unconfirmed fixture personalities, address conflicts, unsupported multi-break fixtures and missing universe routes.
 - The local bridge and UDP packet path are implemented and covered by automated packet/frame tests, but a real lighting network and physical fixtures have not been tested. Start on an isolated network with a DMX monitor or one non-critical fixture.
 - Web MIDI input mapping and OSC-over-UDP command mapping are implemented. MIDI requires a browser with Web MIDI support. OSC remote input requires an explicit listener host and source-IP allowlist.
 - MVR import/export handles the scene-description patch, fixture identities, groups and matrix-based 2D placement. Imported fixtures remain unassigned until a personality is mapped. Export does not embed GDTF personality files, geometry or textures, so it is a patch/layout interchange rather than a complete GDTF/MVR round-trip.
