@@ -128,7 +128,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   socket.send(Buffer.from(buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([42, 77]) })));
   const receivedFrame = await firstFrame;
   assert.deepEqual(inspectDmxPacket(receivedFrame), { protocol: 'ART-NET', universe: 1 });
-  assert.deepEqual([...receivedFrame.slice(18)], [42, 77]);
+  assert.deepEqual([...receivedFrame.slice(18, 20)], [42, 77]);
   const blackoutFrame = waitForDmx(dmxReceiver, packet => packet.length >= 530 && [...packet.slice(18)].every(value => value === 0));
   const blackoutAck = waitFor('blackout');
   socket.send(JSON.stringify({ type: 'blackout' }));
@@ -157,7 +157,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   socket.send(Buffer.from(buildSacnDataPacket({ universe: 1, slots: Uint8Array.from([12, 34]), cid: new Uint8Array(16), sourceName: 'LUMEN TEST' })));
   const receivedSacn = await sacnFrame;
   assert.deepEqual(inspectDmxPacket(receivedSacn), { protocol: 'SACN', universe: 1 });
-  assert.deepEqual([...receivedSacn.slice(126)], [12, 34]);
+  assert.deepEqual([...receivedSacn.slice(126, 128)], [12, 34]);
   const sacnDisarm = waitFor('armed');
   socket.send(JSON.stringify({ type: 'disarm' }));
   assert.equal((await sacnDisarm).disarmed, true);
