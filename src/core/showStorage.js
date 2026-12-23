@@ -7,7 +7,7 @@ const STORAGE_KEY = 'lumen.show.v1';
 const SCHEMA_VERSION = 2;
 
 export function createShowSnapshot(data = {}) {
-  return { schemaVersion: SCHEMA_VERSION, app: 'LUMEN', savedAt: new Date().toISOString(), fixtures: data.fixtures || [], scenes: data.scenes || [], cues: data.cues || [], attributePresets: data.attributePresets || [], midiBindings: data.midiBindings || [], oscBindings: data.oscBindings || [], buskPresets: data.buskPresets || [], buskManualColumns: data.buskManualColumns || [], customProfiles: data.customProfiles || [], phasers: data.phasers || [], output: data.output || {}, layouts: data.layouts || {} };
+  return { schemaVersion: SCHEMA_VERSION, app: 'LUMEN', savedAt: new Date().toISOString(), fixtures: data.fixtures || [], scenes: data.scenes || [], cues: data.cues || [], cueTracks: Math.max(1, Number(data.cueTracks) || 1, Math.max(0, ...(data.cues || []).map(cue => Number(cue.track || 0) + 1))), attributePresets: data.attributePresets || [], midiBindings: data.midiBindings || [], oscBindings: data.oscBindings || [], buskPresets: data.buskPresets || [], buskManualColumns: data.buskManualColumns || [], customProfiles: data.customProfiles || [], phasers: data.phasers || [], output: data.output || {}, layouts: data.layouts || {} };
 }
 
 export function validateShowSnapshot(snapshot) {
@@ -15,6 +15,7 @@ export function validateShowSnapshot(snapshot) {
   if (snapshot.app !== 'LUMEN') return { valid: false, errors: ['This is not a LUMEN show file'] };
   if (![1, SCHEMA_VERSION].includes(snapshot.schemaVersion)) return { valid: false, errors: ['Unsupported LUMEN show-file version'] };
   if (!Array.isArray(snapshot.fixtures) || !Array.isArray(snapshot.scenes)) return { valid: false, errors: ['Show file is missing fixtures or scenes'] };
+  if (snapshot.cueTracks !== undefined && (!Number.isInteger(snapshot.cueTracks) || snapshot.cueTracks < 1 || snapshot.cueTracks > 128)) return { valid: false, errors: ['Cue track count must be an integer from 1 to 128'] };
   const errors = [], ids = new Set(), profileIds = new Set(GENERIC_PROFILES.map(profile => profile.id)), occupied = new Map();
   for (const key of ['cues', 'attributePresets', 'midiBindings', 'oscBindings', 'buskPresets', 'buskManualColumns', 'customProfiles', 'phasers']) if (snapshot[key] !== undefined && !Array.isArray(snapshot[key])) errors.push(`${key} must be an array`);
   for (const fixture of snapshot.fixtures) {
