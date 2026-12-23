@@ -159,3 +159,52 @@ export async function importMvrFile(file) {
   const fixtures = parseMvrScene(archive.xml);
   return { fixtures, fileCount: archive.fileCount, xml: archive.xml };
 }
+
+const xmlEscape = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
+function fixtureUuid(fixture) {
+  const value = String(fixture.mvrUuid || '');
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) return value;
+  return globalThis.crypto?.randomUUID?.() || '00000000-0000-4000-8000-' + String(fixture.id || 1).padStart(12, '0');
+}
+export function buildMvrSceneXml(fixtures) {
+  const valid = (fixtures || []).filter(fixture => Number.isInteger(Number(fixture.uni)) && Number(fixture.uni) > 0 && Number.isInteger(Number(fixture.addr)) && Number(fixture.addr) >= 1 && Number(fixture.addr) <= 512);
+  if (!valid.length) throw new Error('There are no addressed fixtures to export');
+  const groups = new Map();
+  for (const fixture of valid) { const key = fixture.group || 'Unassigned'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(fixture); }
+  let fixtureId = 1;
+  const groupXml = [...groups.entries()].map(([groupName, members]) => {
+    const children = members.map(fixture => {
+      const addresses = Array.isArray(fixture.mvrAddresses) && fixture.mvrAddresses.length ? fixture.mvrAddresses : [{ break: 0, universe: Number(fixture.uni), address: Number(fixture.addr) }];
+      const addressXml = addresses.map(address => '<Address break="' + Number(address.break || 0) + '">' + Number(address.universe) + '.' + Number(address.address) + '</Address>').join('');
+      const x = Math.round(Number(fixture.x ?? 50) * 100), y = Math.round(Number(fixture.y ?? 50) * 100);
+      const currentId = fixtureId++;
+      return '<Fixture name="' + xmlEscape(fixture.name || ('Fixture ' + currentId)) + '" uuid="' + fixtureUuid(fixture) + '"><Matrix>{1,0,0}{0,1,0}{0,0,1}{' + x + ',' + y + ',0}</Matrix><Addresses>' + addressXml + '</Addresses><FixtureID>' + xmlEscape(fixture.id ?? currentId) + '</FixtureID><FixtureIDNumeric>' + currentId + '</FixtureIDNumeric><UnitNumber>0</UnitNumber><CustomId>0</CustomId></Fixture>';
+    }).join('');
+    return '<GroupObject name="' + xmlEscape(groupName) + '" uuid="' + fixtureUuid({ id: fixtureId + 100000 }) + '"><ChildList>' + children + '</ChildList></GroupObject>';
+  }).join('');
+  return '<?xml version="1.0" encoding="UTF-8"?><GeneralSceneDescription verMajor="1" verMinor="6" provider="LUMEN" providerVersion="0.1.0"><Scene><Layers><Layer name="LUMEN" uuid="' + fixtureUuid({ id: 900000 }) + '"><ChildList>' + groupXml + '</ChildList></Layer></Layers></Scene></GeneralSceneDescription>';
+}
+export function buildMvrArchive(fixtures) {
+  const name = new TextEncoder().encode('GeneralSceneDescription.xml');
+  const data = new TextEncoder().encode(buildMvrSceneXml(fixtures));
+  const crc = crc32(data);
+  const local = new Uint8Array(30 + name.length + data.length), lv = new DataView(local.buffer);
+  lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true);
+  lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true);
+  local.set(name, 30); local.set(data, 30 + name.length);
+  const central = new Uint8Array(46 + name.length), cv = new DataView(central.buffer);
+  cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+  cv.setUint16(10, 0, true); cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true);
+  central.set(name, 46);
+  const end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, 1, true); ev.setUint16(10, 1, true); ev.setUint32(12, central.length, true); ev.setUint32(16, local.length, true);
+  return new Blob([local, central, end], { type: 'application/vnd.gdtf.mvr' });
+}
+export function exportMvrFile(fixtures, filename = 'LUMEN-show.mvr') {
+  const blob = buildMvrArchive(fixtures);
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url; anchor.download = filename; anchor.click();
+  URL.revokeObjectURL(url);
+  return true;
+}
