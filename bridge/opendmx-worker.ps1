@@ -4,6 +4,12 @@ function Send-Result($value) {
   [Console]::Out.WriteLine(($value | ConvertTo-Json -Compress -Depth 4))
   [Console]::Out.Flush()
 }
+function Write-DmxFrame($slots) {
+  $frame = [byte[]]::new(513)
+  $frame[0] = 0
+  [Array]::Copy($slots, 0, $frame, 1, 512)
+  $port.Write($frame, 0, $frame.Length)
+}
 try {
   while (($line = [Console]::In.ReadLine()) -ne $null) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
@@ -30,7 +36,7 @@ try {
           [System.Threading.Thread]::Sleep(1)
           $port.BreakState = $false
           [System.Threading.Thread]::Sleep(1)
-          $port.Write($bytes, 0, $bytes.Length)
+          Write-DmxFrame $bytes
           Send-Result @{ type = 'frame-sent' }
         }
         'close' {
@@ -38,7 +44,7 @@ try {
             $port.BreakState = $true
             [System.Threading.Thread]::Sleep(1)
             $port.BreakState = $false
-            $port.Write([byte[]]::new(512), 0, 512)
+            Write-DmxFrame ([byte[]]::new(512))
             $port.Close()
             $port.Dispose()
             $port = $null
