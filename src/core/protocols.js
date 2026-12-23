@@ -40,10 +40,10 @@ export function buildArtPollPacket({ protocolVersion = 14, talkToMe = 0, priorit
 
 export function parseArtPollReply(input, sourceAddress = '') {
   const packet = asBytes(input);
-  if (packet.length < 207 || new TextDecoder().decode(packet.slice(0, 8)) !== 'Art-Net\\0') return null;
+  if (packet.length < 207 || !packet.slice(0, 8).every((value, index) => value === ARTNET_ID[index])) return null;
   const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
   if (view.getUint16(8, true) !== 0x2100) return null;
-  const readText = (start, end) => new TextDecoder().decode(packet.slice(start, end)).replace(/\\0.*$/s, '').trim();
+  const readText = (start, end) => new TextDecoder().decode(packet.slice(start, end)).split(String.fromCharCode(0), 1)[0].trim();
   const ip = [...packet.slice(10, 14)].join('.');
   const net = packet[18] & 0x7f;
   const subNet = packet[19] & 0x0f;
