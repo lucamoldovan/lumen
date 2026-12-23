@@ -140,6 +140,7 @@ export class LocalDmxBridge {
   resume() { this.sendControl('resume'); }
   disarm() { this.sendControl('disarm'); }
   discoverRdm({ universe, broadcast }) { this.sendControl('rdm-discover', { universe, broadcast }); }
+  discoverArtNetNodes({ broadcast }) { this.sendControl('artnet-discover', { broadcast }); }
   send(packet) {
     if (!this.connected) throw new Error('Local DMX bridge is not connected');
     this.socket.send(asBytes(packet));
