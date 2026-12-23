@@ -49,6 +49,8 @@ test('show files reject invalid patch data and validate custom personalities and
   assert.equal(validateShowSnapshot(valid).valid, true);
   assert.equal(validateShowSnapshot({ ...valid, fixtures: [{ id: 1, uni: 1, addr: 513 }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...valid, cues: [{ name: 'Bad cue', fixtureValues: {}, fadeIn: -1 }] }).valid, false);
+  const overlapping = createShowSnapshot({ fixtures: [{ id: 1, uni: 1, addr: 1, profileId: 'generic-rgb-3ch' }, { id: 2, uni: 1, addr: 3, profileId: 'generic-dimmer-1ch' }], scenes: [] });
+  assert.equal(validateShowSnapshot(overlapping).valid, false);
 });
 test('playback applies fade-in interpolation and a timed release', () => {
   const cue = createCue('Blue', { '1': { color: '#0000ff', dim: 80 } }, { id: 'blue', fadeIn: 2, fadeOut: 2 });
