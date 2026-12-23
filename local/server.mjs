@@ -15,6 +15,7 @@ async function start() {
   vite = await createViteServer({
     configFile: 'vite.config.js',
     server: { host, port, strictPort: true, open: false },
+    define: { 'import.meta.env.VITE_LUMEN_BRIDGE_TOKEN': JSON.stringify(token) },
     appType: 'spa'
   });
   await vite.listen();
@@ -24,9 +25,7 @@ async function start() {
   console.log('  Engine:   ws://127.0.0.1:17890/ws');
   console.log('  Health:   http://127.0.0.1:17890/health');
   console.log('');
-  console.log('  Local bridge token (paste into LUMEN Output settings):');
-  console.log('  ' + token);
-  console.log('');
+  console.log('  Local output agent: authenticated automatically by this LUMEN session');
   console.log('  Keep this terminal open while using LUMEN. Press Ctrl+C to stop.');
 }
 
