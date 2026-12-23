@@ -78,10 +78,6 @@ export function validateShowSnapshot(snapshot) {
     if (presetIds.has(preset?.id)) errors.push(`Duplicate attribute preset ID: ${preset?.id}`);
     presetIds.add(preset?.id);
   }
-  for (const cue of Array.isArray(snapshot.cues) ? snapshot.cues : []) {
-    if (!cue || typeof cue !== 'object' || typeof cue.fixtureValues !== 'object' || Array.isArray(cue.fixtureValues)) errors.push('A cue record is malformed');
-    else if (['fadeIn', 'fadeOut', 'delay'].some(key => cue[key] !== undefined && (!Number.isFinite(Number(cue[key])) || Number(cue[key]) < 0))) errors.push(`Cue ${cue.name || cue.n || ''} has invalid timing`);
-  }
   return { valid: errors.length === 0, errors };
 }
 
