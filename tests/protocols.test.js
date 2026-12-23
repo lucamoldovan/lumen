@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArtDmxPacket, buildSacnDataPacket } from '../src/core/protocols.js';
-import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge } from '../bridge/server.mjs';
+import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
 import { buildArtTodRequest } from '../src/core/rdm.js';
 
@@ -39,9 +39,11 @@ test('local bridge accepts only structurally valid Art-Net and sACN data packets
   assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
 });
 
-test('Art-Net broadcast routes use a broadcast address rather than a stale unicast target', () => {
-  const source = require('node:fs').readFileSync(new URL('../bridge/server.mjs', import.meta.url), 'utf8');
-  assert.match(source, /route\.mode === 'Broadcast'\) return route\.destination && route\.destination\.endsWith\('\.255'\) \? route\.destination : '255\.255\.255\.255'/);
+test('Art-Net broadcast and sACN multicast routes resolve to protocol destinations', () => {
+  assert.equal(resolveDmxDestination({ mode: 'Broadcast', destination: '10.0.0.20' }, 'ART-NET', 1), '255.255.255.255');
+  assert.equal(resolveDmxDestination({ mode: 'Broadcast', destination: '10.0.0.255' }, 'ART-NET', 1), '10.0.0.255');
+  assert.equal(resolveDmxDestination({ mode: 'Multicast' }, 'SACN', 513), '239.255.2.1');
+  assert.equal(resolveDmxDestination({ mode: 'Unicast', destination: '192.168.1.20' }, 'ART-NET', 1), '192.168.1.20');
 });
 test('local bridge decodes masked WebSocket client frames and retains partial frames', () => {
   const payload = Buffer.from('{"type":"status"}');
