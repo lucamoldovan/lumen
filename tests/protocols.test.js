@@ -72,7 +72,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
       'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
       '',
       '',
-    ].join('\\r\\n')));
+    ].join('\r\n')));
     socket.once('data', data => { const text = data.toString('latin1'); socket.end(); resolve(text); });
   });
   assert.match(result, /101 Switching Protocols/);
