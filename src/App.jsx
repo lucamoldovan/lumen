@@ -817,8 +817,9 @@ export default function App(){
  const patchProfiles=[...GENERIC_PROFILES.map(p=>({...p,category:p.id.includes('dimmer')?'Dimmer':p.id.includes('moving')?'Moving Head':'LED'})),...customProfiles.map(p=>({...p,category:'Custom'}))];
  const [patchDrawer,setPatchDrawer]=useState(false),[patchView,setPatchView]=useState('TABLE'),[patchSearch,setPatchSearch]=useState(''),[profileEditorOpen,setProfileEditorOpen]=useState(false),[profileJsonDraft,setProfileJsonDraft]=useState(''),[patchProfile,setPatchProfile]=useState('generic-moving-head-6ch'),[patchMode,setPatchMode]=useState('Standard'),[patchUniverse,setPatchUniverse]=useState(1),[patchAddress,setPatchAddress]=useState(225),[patchQuantity,setPatchQuantity]=useState(1),[patchGroup,setPatchGroup]=useState('Stage Left'),[patchSelected,setPatchSelected]=useState([]);
  const selectedPatchProfile=patchProfiles.find(p=>p.id===patchProfile)||patchProfiles[0],patchRows=fixtures.filter(f=>f.uni===patchUniverse),filteredPatchProfiles=patchProfiles.filter(p=>(p.name+' '+p.manufacturer+' '+p.category).toLowerCase().includes(patchSearch.toLowerCase()));
- const dmxPreview=useMemo(()=>applyGrandMaster(buildDmxUniverses(fixtures,customProfiles,{requireOperatorConfirmation:true}).universes,master),[fixtures,customProfiles,master]);
- const dmxWarnings=useMemo(()=>buildDmxUniverses(fixtures,customProfiles,{requireOperatorConfirmation:true}).warnings,[fixtures,customProfiles]);
+ const dmxBuild=useMemo(()=>buildDmxUniverses(fixtures,customProfiles,{requireOperatorConfirmation:true}),[fixtures,customProfiles]);
+ const dmxPreview=useMemo(()=>applyGrandMaster(dmxBuild.universes,master),[dmxBuild,master]);
+ const dmxWarnings=dmxBuild.warnings;
  useEffect(()=>{dmxPreviewRef.current=dmxPreview},[dmxPreview]);
  const showSnapshot=()=>createShowSnapshot({fixtures,scenes,cues,cueTracks,attributePresets,midiBindings,oscBindings,buskPresets,buskManualColumns,customProfiles,phasers,output:{protocol:outputProtocol,enabled:false,interface:outputInterface,ip:outputIp,mode:outputMode,delay:outputDelay,rows:outputRows}});
  const saveShowNow=()=>{const result=saveShowToBrowser(showSnapshot());setCmdHistory(result.ok?'Show saved locally · '+new Date(result.savedAt).toLocaleTimeString():`Save failed · ${result.error}`)};
