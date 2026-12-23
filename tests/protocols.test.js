@@ -94,7 +94,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
     const handler = packet => { if (!predicate(packet)) return; clearTimeout(timeout); receiver.off('message', handler); resolve(packet); };
     receiver.on('message', handler);
   });
-  const firstFrame = waitForDmx();
+  const firstFrame = waitForDmx(dmxReceiver, packet => packet.length >= 20 && packet[18] === 42 && packet[19] === 77);
   socket.send(Buffer.from(buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([42, 77]) })));
   const receivedFrame = await firstFrame;
   assert.deepEqual(inspectDmxPacket(receivedFrame), { protocol: 'ART-NET', universe: 1 });
