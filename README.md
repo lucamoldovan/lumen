@@ -31,7 +31,7 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 | `src/core/osc.js` | OSC message/bundle parser and address-to-command mappings |
 | `src/core/mvr.js` | MVR ZIP scene-description patch/layout import and export |
 | `src/core/rdm.js` | Art-Net RDM Table-of-Devices request and response codecs |
-| `bridge/server.mjs` | Authenticated loopback WebSocket-to-UDP Art-Net/sACN bridge and allowlisted OSC listener |
+| `bridge/server.mjs` | Authenticated loopback WebSocket-to-UDP Art-Net/sACN bridge, allowlisted OSC listener and Art-Net RDM discovery |
 
 ## Fixture profiles
 
