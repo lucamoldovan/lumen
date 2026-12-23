@@ -29,7 +29,7 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 | `src/core/oflImport.js` | Open Fixture Library mode conversion to LUMEN personalities |
 | `src/core/midi.js` | Web MIDI input parsing and learnable console-command mappings |
 | `src/core/osc.js` | OSC message/bundle parser and address-to-command mappings |
-| `src/core/mvr.js` | MVR ZIP scene-description and patch-data importer |
+| `src/core/mvr.js` | MVR ZIP scene-description patch/layout import and export |
 | `bridge/server.mjs` | Authenticated loopback WebSocket-to-UDP Art-Net/sACN bridge and allowlisted OSC listener |
 
 ## Fixture profiles
@@ -55,7 +55,7 @@ MVR import reads the scene-description XML and imports fixture names, start addr
 
 Test first on an isolated network with a DMX monitor or a single non-critical fixture.
 
-## Important limitations
+## MIDI, OSC and MVR\n\nMIDI input uses the browser Web MIDI API. OSC input is received by the local bridge on UDP port 8001 and forwarded to the browser over the authenticated WebSocket. The listener is loopback-only by default; remote controller IPs must be explicitly allowlisted. MVR patch export includes fixture identities, groups, DMX addresses and matrix-based placement, but does not embed GDTF personality files or geometry assets.\n\n## Important limitations
 
 - Seed fixtures are visual-only until an exact LUMEN or imported OFL personality is assigned in the Patch table. Unknown channel footprints are not guessed.
 - The local bridge and UDP packet path are implemented and covered by automated packet/frame tests, but a real lighting network and physical fixtures have not been tested. Start on an isolated network with a DMX monitor or one non-critical fixture.
