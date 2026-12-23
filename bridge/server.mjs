@@ -205,6 +205,7 @@ function handle(socket, state, opcode, payload) {
   if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
   if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; }
   try {
+    if (state.protocol === 'DMX-USB') { if (payload.length !== 512) throw new Error('Open TX expects a raw 512-slot DMX frame'); if (!state.blackout) state.latestFrames.set(Number(state.routes[0]?.universe || 1), { slots: Uint8Array.from(payload), receivedAt: Date.now(), watchdogTripped: false }); return; }
     const info = inspectDmxPacket(payload);
     if (info.protocol !== state.protocol) throw new Error('Packet protocol differs from armed protocol');
     const route = state.routes.find(item => item.enabled && Number(item.universe) === info.universe);
