@@ -204,7 +204,7 @@ export function exportMvrFile(fixtures, filename = 'LUMEN-show.mvr') {
   const blob = buildMvrArchive(fixtures);
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
-  anchor.href = url; anchor.download = filename; anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.href = url; anchor.download = filename; anchor.style.display = 'none'; document.body.appendChild(anchor); anchor.click(); anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   return true;
 }
