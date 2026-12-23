@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readMvrArchive, parseMvrScene, importMvrFile } from '../src/core/mvr.js';
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function makeStoredZip(path, text) {
+  const name = new TextEncoder().encode(path), data = new TextEncoder().encode(text), crc = crc32(data);
+  const local = new Uint8Array(30 + name.length + data.length), lv = new DataView(local.buffer);
+  lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint32(14, crc, true);
+  lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true);
+  local.set(name, 30); local.set(data, 30 + name.length);
+  const central = new Uint8Array(46 + name.length), cv = new DataView(central.buffer);
+  cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+  cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+  cv.setUint16(28, name.length, true); central.set(name, 46);
+  const end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, 1, true); ev.setUint16(10, 1, true);
+  ev.setUint32(12, central.length, true); ev.setUint32(16, local.length, true);
+  return new Blob([local, central, end]);
+}
+const xml = '<GeneralSceneDescription><Scene><Fixtures><Fixture uuid="abc" name="Spot 1" fixtureTypeId="robe-megapointe"><Addresses><Address break="0">1.2</Address></Addresses><Position x="1.5" y="2.5"/></Fixture><Fixture uuid="def" name="Wash 1" fixtureTypeId="mac-aura"><Addresses><Address break="0">2.25</Address></Addresses></Fixture></Fixtures></Scene></GeneralSceneDescription>';
+
+test('MVR scene parser extracts addressed fixtures without inventing personalities', () => {
+  const fixtures = parseMvrScene(xml);
+  assert.equal(fixtures.length, 2);
+  assert.equal(fixtures[0].uni, 1);
+  assert.equal(fixtures[0].addr, 2);
+  assert.equal(fixtures[0].x, 1.5);
+  assert.equal(fixtures[1].uni, 2);
+  assert.equal(fixtures[1].addr, 25);
+  assert.equal(fixtures[1].profileId, undefined);
+  assert.equal(fixtures[1].needsPersonality, true);
+});
+test('MVR archive reader finds and reads GeneralSceneDescription.xml', async () => {
+  const file = makeStoredZip('GeneralSceneDescription.xml', xml);
+  const archive = await readMvrArchive(file);
+  assert.equal(archive.files.size, 1);
+  assert.equal(parseMvrScene(archive.xml).length, 2);
+  assert.equal((await importMvrFile(file)).fixtures.length, 2);
+});
+test('MVR parser rejects duplicate fixture start addresses and malformed scenes', () => {
+  const duplicate = xml.replace('2.25','1.2');
+  assert.throws(() => parseMvrScene(duplicate), /duplicate fixture start address/i);
+  assert.throws(() => parseMvrScene('<root/>'), /Invalid MVR/i);
+});
