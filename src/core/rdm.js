@@ -1,8 +1,8 @@
 const ARTNET_ID = new TextEncoder().encode('Art-Net\0');
 export function buildArtTodRequest(universe) {
   const value = Number(universe);
-  if (!Number.isInteger(value) || value < 1 || value > 32768) throw new RangeError('Art-Net universe must be 1–32768');
-  const portAddress = value - 1;
+  if (!Number.isInteger(value) || value < 1 || value > 32767) throw new RangeError('Art-Net universe must be 1–32767');
+  const portAddress = value;
   const packet = new Uint8Array(56);
   packet.set(ARTNET_ID, 0);
   packet[8] = 0x00; packet[9] = 0x80;
@@ -28,5 +28,5 @@ export function parseArtTodData(input, source = '') {
     uids.push(uid);
   }
   const portAddress = (net << 8) | address;
-  return { source, universe: portAddress + 1, port, bindIndex, response, complete: response === 0, total, block, count, uids, rdmVersion };
+  return { source, universe: portAddress, port, bindIndex, response, complete: response === 0, total, block, count, uids, rdmVersion };
 }
