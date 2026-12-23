@@ -68,9 +68,11 @@ function destination(route, protocol, universe) {
 function sendDmx(state, universe, slots) {
   const route = state.routes.find(item => item.enabled && Number(item.universe) === universe);
   if (!route) throw new Error('Universe ' + universe + ' is not enabled');
+  const sequence = ((state.sequences.get(universe) || 0) + 1) & 255;
+  state.sequences.set(universe, sequence);
   const packet = state.protocol === 'ART-NET'
-    ? buildArtDmxPacket({ universe, slots, sequence: ((state.sequences.set(universe, ((state.sequences.get(universe) || 0) + 1) & 255), state.sequences.get(universe))) })
-    : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence: (state.sequence = (state.sequence + 1) & 255) });
+    ? buildArtDmxPacket({ universe, slots, sequence })
+    : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
   const port = state.protocol === 'ART-NET' ? 6454 : 5568;
   udp.send(packet, port, destination(route, state.protocol, universe));
 }
