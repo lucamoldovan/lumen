@@ -122,7 +122,7 @@ export function trackCueSnapshots(cues) {
   let previous = {};
   for (const cue of cues || []) {
     const snapshot = {};
-    for (const [fixtureId, values] of Object.entries(previous)) snapshot[fixtureId] = { ...values };
+    if (cue.track !== false) for (const [fixtureId, values] of Object.entries(previous)) snapshot[fixtureId] = { ...values };
     for (const [fixtureId, values] of Object.entries(cue.fixtureValues || {})) {
       snapshot[fixtureId] ||= {};
       Object.assign(snapshot[fixtureId], values);
