@@ -39,7 +39,7 @@ The browser must never assume a visual fixture has a valid physical channel map.
 ### Local output agent
 
 - Bind its control WebSocket to loopback only (`127.0.0.1`).
-- Require a random per-run token.
+- Require a cryptographically random per-run token, injected only into the local Vite-served console so the operator does not copy credentials manually.
 - Accept only validated protocol frames for universes that were explicitly armed.
 - Cache the most recent frame for each armed universe.
 - Own the network output clock and transmit one current frame per universe per scheduler tick.
@@ -58,7 +58,7 @@ The agent is not a second console and does not store show state. It is the trust
 - UDP destination port: **6454**.
 - LUMEN's displayed Art-Net universe maps directly to the Art-Net Port-Address (universe 1 → Port-Address 1). The current Art-Net 4 specification marks Port-Address 0 as deprecated, so LUMEN rejects zero and limits Art-Net to 1–32767.
 - Support unicast and directed subnet broadcast routing initially. Art-Net's limited broadcast address `255.255.255.255` is rejected; configure the node subnet's directed broadcast address when broadcast is required.
-- ArtPoll node discovery is implemented using directed broadcast; ArtPollReply responses are parsed and shown in the Output workspace.
+- ArtPoll node discovery is implemented using directed broadcast; ArtPollReply responses are parsed and shown in the Output workspace. The Art-Net 4 spec requires ArtPollReply responses to be unicast.
 - Art-Net RDM Table-of-Devices discovery is implemented as a separate read-only operation; receiving ArtTodData does not mean full RDM GET/SET support exists.
 
 Art-Net is the first commissioning target because it is widely implemented by Ethernet DMX nodes and straightforward to verify with a network monitor.
@@ -84,7 +84,7 @@ Open Lighting Architecture (OLA) is a possible adapter layer for supported syste
 
 The browser currently offers the agent a fresh frame every 25 ms (nominally 40 Hz). The local agent now owns the actual UDP cadence and retransmits the newest cached frame at 25 ms intervals. This is intentional: a receiver should continue to see a stable stream when the look has not changed, while the browser is not allowed to create a second competing UDP clock.
 
-A per-universe watchdog currently expires a cached frame after 1000 ms without a fresh browser frame. On expiry, the agent sends a zero frame and drops that cached look. This is a conservative initial fail-safe, not a claim that one second is an ideal value for every venue. The timeout should become a documented setting only after testing on real fixtures and nodes.
+A per-universe watchdog currently trips after 1000 ms without a fresh browser frame. On expiry, the agent replaces the cached look with a 512-slot zero frame and keeps transmitting zero at the normal 40 Hz cadence until fresh frames arrive. This keeps nodes receiving a continuous stream rather than leaving them holding an old look. This is a conservative initial fail-safe, not a claim that one second is an ideal value for every venue. The timeout should become a documented setting only after testing on real fixtures and nodes.
 
 **Important timing invariant:** there must be exactly one owner of network packet scheduling. The browser produces frames; the local agent schedules and transmits them. Do not reintroduce immediate UDP forwarding alongside the periodic agent scheduler, or the output rate will become duplicated and unpredictable.
 
