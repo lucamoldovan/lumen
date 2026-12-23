@@ -253,7 +253,7 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 @media(max-width:1250px){.sceneSheetGrid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr))}}
 
 
-.fixtureEmptyState{grid-column:1/-1;grid-row:1/-1;align-self:center;justify-self:center;min-width:min(280px,80%);min-height:110px;padding:20px 24px;border:1px dashed #303741;border-radius:9px;background:#080a0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;color:#e0e5eb}.fixtureEmptyIcon{width:27px;height:27px;border:1px solid #46515e;border-radius:7px;display:grid;place-items:center;color:#9da8b6;font-size:18px;line-height:1}.fixtureEmptyState b{font-size:10px;letter-spacing:1px}.fixtureEmptyState small{font-size:9px;color:#7f8995}\n\n/* Matched upper/lower workspace columns and unified fixture/scene pool cells. */
+.fixtureEmptyState{grid-column:1/-1;grid-row:1/-1;align-self:center;justify-self:center;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;color:#e0e5eb}.fixtureEmptyIcon{width:27px;height:27px;border:1px solid #46515e;border-radius:7px;display:grid;place-items:center;color:#9da8b6;font-size:18px;line-height:1}.fixtureEmptyState b{font-size:10px;letter-spacing:1px}.fixtureEmptyState small{font-size:9px;color:#7f8995}\n\n/* Matched upper/lower workspace columns and unified fixture/scene pool cells. */
 .liveSplit{
   grid-template-columns:minmax(0,1.05fr) minmax(210px,.95fr);
   gap:6px;
