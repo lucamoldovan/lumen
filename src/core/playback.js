@@ -18,7 +18,7 @@ export function createCue(name, fixtureValues, options = {}) {
 }
 
 export function recallCue(playback, cue, now = Date.now()) {
-  return { ...playback, playbacks: { ...playback.playbacks, [cue.id]: { cue, startedAt: now, releasedAt: null, status: 'PLAYING' } } };
+  return { ...playback, playbacks: { ...playback.playbacks, [cue.id]: { cue, startedAt: now, releasedAt: null, master: 100, status: 'PLAYING' } } };
 }
 
 export function beginReleaseCue(playback, cueId, now = Date.now()) {
@@ -80,7 +80,8 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
           : (base[attribute] ?? target);
         const destination = item.status === 'RELEASING' ? (base[attribute] ?? 0) : target;
         const progress = item.status === 'RELEASING' ? releaseProgress : fadeProgress;
-        const value = interpolateValue(from, destination, progress);
+        let value = interpolateValue(from, destination, progress);
+        if (attribute === 'dim' && item.status !== 'RELEASING') value = Number(value) * Math.max(0, Math.min(100, Number(item.master ?? 100))) / 100;
         cueValues[fixtureId] ||= {};
         cueValues[fixtureId][attribute] = value;
         if (attribute === 'dim') fixture.dim = Math.max(Number(fixture.dim) || 0, Number(value) || 0);
@@ -107,4 +108,27 @@ export function advancePlayback(baseFixtures, playbackState, now = Date.now()) {
     playbacks[id] = { ...item, lastResolved: frame.resolvedByCue[item.cue?.id] || item.lastResolved || {} };
   }
   return { fixtures: frame.fixtures, playback: { ...playbackState, playbacks } };
+}
+
+export function setPlaybackMaster(playback, cueId, value) {
+  const current = playback.playbacks?.[cueId];
+  if (!current) return playback;
+  const master = Math.max(0, Math.min(100, Number(value) || 0));
+  return { ...playback, playbacks: { ...playback.playbacks, [cueId]: { ...current, master } } };
+}
+
+export function trackCueSnapshots(cues) {
+  const tracked = [];
+  let previous = {};
+  for (const cue of cues || []) {
+    const snapshot = {};
+    for (const [fixtureId, values] of Object.entries(previous)) snapshot[fixtureId] = { ...values };
+    for (const [fixtureId, values] of Object.entries(cue.fixtureValues || {})) {
+      snapshot[fixtureId] ||= {};
+      Object.assign(snapshot[fixtureId], values);
+    }
+    tracked.push({ ...cue, trackedValues: clone(snapshot) });
+    previous = snapshot;
+  }
+  return tracked;
 }
