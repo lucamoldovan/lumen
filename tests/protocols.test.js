@@ -62,7 +62,7 @@ test('local bridge decodes masked WebSocket client frames and retains partial fr
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
   dmxReceiver = dgram.createSocket('udp4');
   await new Promise((resolve, reject) => { dmxReceiver.once('error', reject); dmxReceiver.bind(0, '127.0.0.1', resolve); });
-  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0, artnetDestinationPort: dmxReceiver.address().port });
+  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0, artnetDestinationPort: dmxReceiver.address().port, sacnDestinationPort: dmxReceiver.address().port });
   let socket, osc, rdmUdp, dmxReceiver;
   t.after(async () => { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} try { if (dmxReceiver) dmxReceiver.close(); } catch {} await stopBridge(); });
   const port = server.address().port;
@@ -98,6 +98,17 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.equal((await waitFor('resumed')).ok, true);
   socket.send(JSON.stringify({ type: 'disarm' }));
   assert.equal((await waitFor('armed')).disarmed, true);
+  const sacnArm = waitFor('armed');
+  socket.send(JSON.stringify({ type: 'arm', protocol: 'sACN', confirmed: true, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }));
+  assert.equal((await sacnArm).ok, true);
+  const sacnFrame = waitForDmx();
+  socket.send(Buffer.from(buildSacnDataPacket({ universe: 1, slots: Uint8Array.from([12, 34]), cid: new Uint8Array(16), sourceName: 'LUMEN TEST' })));
+  const receivedSacn = await sacnFrame;
+  assert.deepEqual(inspectDmxPacket(receivedSacn), { protocol: 'SACN', universe: 1 });
+  assert.deepEqual([...receivedSacn.slice(126)], [12, 34]);
+  const sacnDisarm = waitFor('armed');
+  socket.send(JSON.stringify({ type: 'disarm' }));
+  assert.equal((await sacnDisarm).disarmed, true);
   const packet = Buffer.concat([
     Buffer.from('/lumen/go\0\0\0'),
     Buffer.from(',i\0\0'),
