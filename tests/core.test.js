@@ -4,7 +4,7 @@ import { parseCommand } from '../src/core/commands.js';
 import { createProgrammer, setProgrammerValue, clearProgrammer, programmerFixtureValues } from '../src/core/programmer.js';
 import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
-import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback, setPlaybackMaster, trackCueSnapshots } from '../src/core/playback.js';
+import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback, setPlaybackMaster, trackCueSnapshots, mergeCueValues } from '../src/core/playback.js';
 import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
 import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
@@ -96,6 +96,15 @@ test('show files reject invalid patch data and validate custom personalities and
   assert.equal(validateShowSnapshot({ ...valid, oscBindings: [{ id: 'osc-2', address: 'lumen/go', command: '' }] }).valid, false);
   const overlapping = createShowSnapshot({ fixtures: [{ id: 1, uni: 1, addr: 1, profileId: 'generic-rgb-3ch' }, { id: 2, uni: 1, addr: 3, profileId: 'generic-dimmer-1ch' }], scenes: [] });
   assert.equal(validateShowSnapshot(overlapping).valid, false);
+});
+test('cue merge honours HTP, LTP and momentary flash modes with playback master', () => {
+  const base = [{ id: 1, dim: 65 }, { id: 2, dim: 10 }];
+  const values = { '1': { dim: 40, color: '#ff0000' }, '2': { dim: 80 } };
+  assert.equal(mergeCueValues(base, values, { priority: 'HTP' })['1'].dim, 65);
+  assert.equal(mergeCueValues(base, values, { priority: 'LTP' })['1'].dim, 40);
+  assert.equal(mergeCueValues(base, values, { momentary: true, flashMode: 'FLASH', master: 50 })['1'].dim, 50);
+  assert.equal(mergeCueValues(base, values, { momentary: true, flashMode: 'HTP', master: 50 })['2'].dim, 40);
+  assert.equal(mergeCueValues(base, values, { priority: 'LTP' })['1'].color, '#ff0000');
 });
 test('playback applies fade-in interpolation and a timed release', () => {
   const cue = createCue('Blue', { '1': { color: '#0000ff', dim: 80 } }, { id: 'blue', fadeIn: 2, fadeOut: 2 });
