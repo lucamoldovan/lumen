@@ -5,12 +5,15 @@ export function validateOutputConfig(config = {}) {
   if (!['ART-NET', 'SACN'].includes(String(config.protocol || '').toUpperCase())) errors.push('Select Art-Net or sACN');
   if (!Array.isArray(config.routes) || !config.routes.length) errors.push('At least one output route is required');
   const seen = new Set();
+  if (Array.isArray(config.routes) && !config.routes.some(route => route?.enabled)) errors.push('Enable at least one output route');
   for (const route of config.routes || []) {
+    if (!route || typeof route !== 'object') { errors.push('An output route is malformed'); continue; }
     const universe = Number(route.universe);
     const max = String(config.protocol).toUpperCase() === 'SACN' ? 63999 : 32768;
     if (!Number.isInteger(universe) || universe < 1 || universe > max) errors.push(`Invalid output universe: ${route.universe}`);
     if (seen.has(universe)) errors.push(`Duplicate output universe: ${universe}`);
     seen.add(universe);
+    if (route.enabled && !['Unicast', 'Broadcast', 'Multicast'].includes(route.mode)) errors.push(`Universe ${universe}: unsupported routing mode`);
     if (route.enabled && route.mode === 'Unicast' && !IPV4.test(String(route.destination || ''))) errors.push(`Universe ${universe}: unicast destination must be a valid IPv4 address`);
     if (route.enabled && route.port !== undefined && (!Number.isInteger(Number(route.port)) || Number(route.port) < 1 || Number(route.port) > 65535)) errors.push(`Universe ${universe}: invalid UDP port`);
   }
