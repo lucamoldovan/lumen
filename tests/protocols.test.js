@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { buildArtDmxPacket, buildSacnDataPacket } from '../src/core/protocols.js';
 import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
+import { buildArtTodRequest } from '../src/core/rdm.js';
 
 test('ArtDmx packet has protocol header, zero-based universe and even slot length', () => {
   const packet = buildArtDmxPacket({ universe: 2, slots: Uint8Array.from([1, 2, 3]) });
@@ -54,8 +55,8 @@ test('local bridge decodes masked WebSocket client frames and retains partial fr
 
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
   const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0 });
-  let socket, osc;
-  t.after(async () => { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} await stopBridge(); });
+  let socket, osc, rdmUdp;
+  t.after(async () => { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} await stopBridge(); });
   const port = server.address().port;
   const health = await fetch('http://127.0.0.1:' + port + '/health');
   assert.equal(health.status, 200);
@@ -93,4 +94,18 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const event = await received;
   assert.equal(event.address, '/lumen/go');
   assert.deepEqual(event.args, [1]);
+  const tod = new Uint8Array(34);
+  tod.set(new TextEncoder().encode('Art-Net\\0'), 0);
+  tod[8] = 0; tod[9] = 0x81; tod[11] = 14; tod[12] = 1; tod[13] = 1;
+  tod[20] = 1; tod[21] = 0; tod[22] = 0; tod[23] = 0;
+  tod[25] = 1; tod[26] = 0; tod[27] = 1;
+  tod.set([0x12, 0x34, 0, 0, 0, 1], 28);
+  rdmUdp = dgram.createSocket('udp4');
+  const rdmEvent = waitFor('rdm-tod');
+  await new Promise((resolve, reject) => rdmUdp.send(tod, server.artnetPort, '127.0.0.1', error => error ? reject(error) : resolve()));
+  const rdm = await rdmEvent;
+  assert.equal(rdm.uids[0], '123400000001');
+  assert.equal(rdm.source, '127.0.0.1');
+  assert.equal(rdm.universe, 1);
+  assert.equal(buildArtTodRequest(1).length, 56);
 });
