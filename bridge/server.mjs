@@ -7,7 +7,7 @@ import { parseOscPacket } from '../src/core/osc.js';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.LUMEN_BRIDGE_PORT || 17890);
-const TOKEN = process.env.LUMEN_BRIDGE_TOKEN || '';
+let activeToken = process.env.LUMEN_BRIDGE_TOKEN || '';
 const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173').split(',').map(x => x.trim()));
 const OSC_HOST = process.env.LUMEN_OSC_LISTEN_HOST || '127.0.0.1';
 const OSC_PORT = Number(process.env.LUMEN_OSC_LISTEN_PORT || 8001);
@@ -108,8 +108,8 @@ const server = http.createServer((req, res) => {
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url || '/', 'http://' + HOST + ':' + PORT);
   const key = req.headers['sec-websocket-key'], origin = req.headers.origin, token = url.searchParams.get('token');
-  const supplied = Buffer.from(token || ''), expected = Buffer.from(TOKEN);
-  const tokenOk = TOKEN.length > 0 && supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+  const supplied = Buffer.from(token || ''), expected = Buffer.from(activeToken);
+  const tokenOk = activeToken.length > 0 && supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
   if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
@@ -120,8 +120,31 @@ server.on('upgrade', (req, socket) => {
   sendJson(socket, { type: 'connected', host: HOST, port: PORT });
 });
 
-export function startBridge() {
-  if (!TOKEN) throw new Error('Set LUMEN_BRIDGE_TOKEN to a long random secret before starting the bridge');
-  return new Promise((resolve, reject) => { server.once('error', reject); udp.bind(0, () => { udp.setBroadcast(true); oscSocket.bind(OSC_PORT, OSC_HOST, () => { server.listen(PORT, HOST, () => { console.log('LUMEN bridge listening on ws://' + HOST + ':' + PORT + '/ws · OSC UDP ' + OSC_HOST + ':' + OSC_PORT); resolve(server); }); }); }); });
+export function startBridge(options = {}) {
+  activeToken = String(options.token || process.env.LUMEN_BRIDGE_TOKEN || activeToken || '');
+  if (!activeToken) throw new Error('Set LUMEN_BRIDGE_TOKEN to a long random secret before starting the bridge');
+  const port = Number.isInteger(options.port) ? options.port : PORT;
+  const oscPort = Number.isInteger(options.oscPort) ? options.oscPort : OSC_PORT;
+  return new Promise((resolve, reject) => {
+    if (server.listening) { reject(new Error('LUMEN bridge is already running')); return; }
+    server.once('error', reject);
+    udp.bind(0, () => {
+      udp.setBroadcast(true);
+      oscSocket.bind(oscPort, OSC_HOST, () => {
+        server.listen(port, HOST, () => {
+          console.log('LUMEN bridge listening on ws://' + HOST + ':' + server.address().port + '/ws · OSC UDP ' + OSC_HOST + ':' + oscSocket.address().port);
+          resolve(server);
+        });
+      });
+    });
+  });
+}
+export async function stopBridge() {
+  const closing = [];
+  if (server.listening) closing.push(new Promise(resolve => server.close(resolve)));
+  try { if (udp.address()) closing.push(new Promise(resolve => udp.close(resolve))); } catch {}
+  try { if (oscSocket.address()) closing.push(new Promise(resolve => oscSocket.close(resolve))); } catch {}
+  await Promise.all(closing);
+  activeToken = '';
 }
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) startBridge().catch(error => { console.error(error.message); process.exitCode = 1; });
