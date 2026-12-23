@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readMvrArchive, parseMvrScene, importMvrFile } from '../src/core/mvr.js';
+import { readMvrArchive, parseMvrScene, importMvrFile, buildMvrArchive, buildMvrSceneXml } from '../src/core/mvr.js';
 
 function crc32(bytes) {
   let crc = 0xffffffff;
@@ -63,4 +63,21 @@ test('MVR parser rejects duplicate fixture start addresses and malformed scenes'
   const duplicate = xml.replace('>25</Address>','>1.2</Address>');
   assert.throws(() => parseMvrScene(duplicate), /duplicate fixture start address/i);
   assert.throws(() => parseMvrScene('<root/>'), /Invalid MVR/i);
+});
+
+test('MVR exporter writes a valid ZIP scene that round-trips fixture patch and groups', async () => {
+  const blob = buildMvrArchive([
+    { id: 11, name: 'Spot & Wash', group: 'FOH', uni: 3, addr: 101, x: 25, y: 75 },
+    { id: 12, name: 'Multi Break', group: 'FOH', uni: 1, addr: 1, x: 80, y: 20, multiBreak: true, mvrAddresses: [{ break: 0, universe: 1, address: 1 }, { break: 1, universe: 2, address: 10 }] },
+  ]);
+  const archive = await readMvrArchive(blob);
+  const fixtures = parseMvrScene(archive.xml);
+  assert.equal(fixtures.length, 2);
+  assert.equal(fixtures[0].name, 'Spot & Wash');
+  assert.equal(fixtures[0].group, 'FOH');
+  assert.equal(fixtures[0].uni, 3);
+  assert.equal(fixtures[0].addr, 101);
+  assert.equal(fixtures[1].multiBreak, true);
+  assert.equal(fixtures[1].mvrAddresses.length, 2);
+  assert.match(buildMvrSceneXml([{ id: 1, uni: 1, addr: 1 }]), /GeneralSceneDescription/);
 });
