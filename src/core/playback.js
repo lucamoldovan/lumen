@@ -52,33 +52,48 @@ function interpolateValue(from, to, progress) {
   return progress >= 1 ? to : from;
 }
 
-export function resolvePlayback(baseFixtures, playbackState, now = Date.now()) {
-  const active = Object.values(playbackState.playbacks || {}).filter(item => item.status === 'PLAYING' || item.status === 'RELEASING').sort((a, b) => a.startedAt - b.startedAt);
+export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now()) {
+  const active = Object.values(playbackState.playbacks || {})
+    .filter(item => item.status === 'PLAYING' || item.status === 'RELEASING')
+    .sort((a, b) => a.startedAt - b.startedAt);
   const byId = new Map(baseFixtures.map(fixture => [String(fixture.id), { ...fixture }]));
+  const resolvedByCue = {};
+  const completed = [];
   for (const item of active) {
     const cue = item.cue || {};
-    const fadeIn = Math.max(0, Number(cue.fadeIn) || 0) * 1000;
-    const delay = Math.max(0, Number(cue.delay) || 0) * 1000;
-    const fadeProgress = fadeIn === 0 ? 1 : clamp01((now - item.startedAt - delay) / fadeIn);
-    const releaseProgress = item.status === 'RELEASING' ? clamp01((now - item.releasedAt) / (Math.max(0, Number(cue.fadeOut) || 0) * 1000 || 1)) : 0;
-    const resolved = {};
+    const fadeInMs = Math.max(0, Number(cue.fadeIn) || 0) * 1000;
+    const delayMs = Math.max(0, Number(cue.delay) || 0) * 1000;
+    const fadeProgress = fadeInMs === 0 ? 1 : clamp01((now - item.startedAt - delayMs) / fadeInMs);
+    const releaseDuration = Math.max(0, Number(cue.fadeOut) || 0) * 1000;
+    const releaseProgress = item.status === 'RELEASING'
+      ? (releaseDuration === 0 ? 1 : clamp01((now - item.releasedAt) / releaseDuration))
+      : 0;
+    const cueValues = {};
     for (const [fixtureId, values] of Object.entries(cue.fixtureValues || {})) {
       const fixture = byId.get(String(fixtureId));
       if (!fixture) continue;
       const base = baseFixtures.find(candidate => String(candidate.id) === String(fixtureId)) || fixture;
-      for (const [attribute, target] of Object.entries(values)) {
-        const from = item.status === 'RELEASING' ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? target) : (fixture[attribute] ?? target);
+      for (const [attribute, target] of Object.entries(values || {})) {
+        const previous = item.lastResolved?.[fixtureId]?.[attribute];
+        const from = item.status === 'RELEASING'
+          ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? previous ?? target)
+          : (base[attribute] ?? target);
         const destination = item.status === 'RELEASING' ? (base[attribute] ?? 0) : target;
         const progress = item.status === 'RELEASING' ? releaseProgress : fadeProgress;
-        const faded = interpolateValue(from, destination, progress);
-        if (attribute === 'dim') fixture.dim = Math.max(Number(fixture.dim) || 0, Number(faded) || 0);
-        else fixture[attribute] = fadeProgress >= 1 || item.status === 'RELEASING' ? faded : interpolateValue(base[attribute] ?? target, target, fadeProgress);
-        resolved[fixtureId] ||= {};
-        resolved[fixtureId][attribute] = faded;
+        const value = interpolateValue(from, destination, progress);
+        cueValues[fixtureId] ||= {};
+        cueValues[fixtureId][attribute] = value;
+        if (attribute === 'dim') fixture.dim = Math.max(Number(fixture.dim) || 0, Number(value) || 0);
+        else if (item.status === 'RELEASING' || fadeProgress >= 1) fixture[attribute] = value;
+        else fixture[attribute] = interpolateValue(base[attribute] ?? target, target, fadeProgress);
       }
     }
-    if (item.status === 'RELEASING' && releaseProgress >= 1) continue;
-    item.lastResolved = resolved;
+    resolvedByCue[item.cue.id] = cueValues;
+    if (item.status === 'RELEASING' && releaseProgress >= 1) completed.push(item.cue.id);
   }
-  return [...byId.values()];
+  return { fixtures: [...byId.values()], resolvedByCue, completed };
+}
+
+export function resolvePlayback(baseFixtures, playbackState, now = Date.now()) {
+  return resolvePlaybackFrame(baseFixtures, playbackState, now).fixtures;
 }
