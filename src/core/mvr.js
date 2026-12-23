@@ -100,9 +100,8 @@ export function parseMvrScene(xml) {
       const addressMatches = [...body.matchAll(/<Address\b([^>]*)>([^<]*)<\/Address>/gi)];
       const addresses = addressMatches.map(item => { const addressAttrs = attributesFromTag(item[1]); return parseAddress(item[2], addressAttrs.break); }).filter(Boolean);
       if (!addresses.length) { if (!selfClosing && closeAt >= 0) tagPattern.lastIndex = closeAt + 10; continue; }
-      const first = addresses[0], key = first.universe + ':' + first.address;
-      if (seenAddresses.has(key)) throw new Error('MVR contains duplicate fixture start address U' + first.universe + ' / ' + first.address);
-      seenAddresses.add(key);
+      const first = addresses[0];
+      for (const address of addresses) { const key = address.break + ':' + address.universe + ':' + address.address; if (seenAddresses.has(key)) throw new Error('MVR contains duplicate fixture start address on break ' + address.break + ' · U' + address.universe + ' / ' + address.address); seenAddresses.add(key); }
       const group = [...stack].reverse().find(item => item.name === 'GroupObject')?.attrs.name || [...stack].reverse().find(item => item.name === 'Layer')?.attrs.name || 'MVR Import';
       const gdtfSpec = childText(body, 'GDTFSpec') || attrs.fixtureTypeId || attrs.fixtureType || 'MVR Fixture';
       const gdtfMode = childText(body, 'GDTFMode');
@@ -167,16 +166,18 @@ function fixtureUuid(fixture) {
   return globalThis.crypto?.randomUUID?.() || '00000000-0000-4000-8000-' + String(fixture.id || 1).padStart(12, '0');
 }
 export function buildMvrSceneXml(fixtures) {
-  const valid = (fixtures || []).filter(fixture => Number.isInteger(Number(fixture.uni)) && Number(fixture.uni) > 0 && Number.isInteger(Number(fixture.addr)) && Number(fixture.addr) >= 1 && Number(fixture.addr) <= 512);
+  const valid = (fixtures || []).filter(fixture => Number.isInteger(Number(fixture.uni)) && Number(fixture.uni) > 0 && Number(fixture.uni) <= 63999 && Number.isInteger(Number(fixture.addr)) && Number(fixture.addr) >= 1 && Number(fixture.addr) <= 512);
   if (!valid.length) throw new Error('There are no addressed fixtures to export');
   const groups = new Map();
   for (const fixture of valid) { const key = fixture.group || 'Unassigned'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(fixture); }
   let fixtureId = 1;
   const groupXml = [...groups.entries()].map(([groupName, members]) => {
     const children = members.map(fixture => {
-      const addresses = Array.isArray(fixture.mvrAddresses) && fixture.mvrAddresses.length ? fixture.mvrAddresses : [{ break: 0, universe: Number(fixture.uni), address: Number(fixture.addr) }];
-      const addressXml = addresses.map(address => '<Address break="' + Number(address.break || 0) + '">' + Number(address.universe) + '.' + Number(address.address) + '</Address>').join('');
-      const x = Math.round(Number(fixture.x ?? 50) * 100), y = Math.round(Number(fixture.y ?? 50) * 100);
+      const addresses = fixture.multiBreak && Array.isArray(fixture.mvrAddresses) && fixture.mvrAddresses.length ? fixture.mvrAddresses : [{ break: 0, universe: Number(fixture.uni), address: Number(fixture.addr) }];
+      const addressKeys = new Set();
+      const addressXml = addresses.map(address => { const universe = Number(address.universe), dmxAddress = Number(address.address), breakId = Number(address.break || 0); if (!Number.isInteger(universe) || universe < 1 || universe > 63999 || !Number.isInteger(dmxAddress) || dmxAddress < 1 || dmxAddress > 512 || !Number.isInteger(breakId) || breakId < 0) throw new Error('Fixture ' + fixture.name + ' has an invalid MVR DMX address'); const key = breakId + ':' + universe + ':' + dmxAddress; if (addressKeys.has(key)) throw new Error('Fixture ' + fixture.name + ' repeats an MVR break address'); addressKeys.add(key); return '<Address break="' + breakId + '">' + universe + '.' + dmxAddress + '</Address>'; }).join('');
+      const px = Number.isFinite(Number(fixture.x)) ? Math.max(0, Math.min(100, Number(fixture.x))) : 50, py = Number.isFinite(Number(fixture.y)) ? Math.max(0, Math.min(100, Number(fixture.y))) : 50;
+      const x = Math.round(px * 100), y = Math.round(py * 100);
       const currentId = fixtureId++;
       return '<Fixture name="' + xmlEscape(fixture.name || ('Fixture ' + currentId)) + '" uuid="' + fixtureUuid(fixture) + '"><Matrix>{1,0,0}{0,1,0}{0,0,1}{' + x + ',' + y + ',0}</Matrix><Addresses>' + addressXml + '</Addresses><FixtureID>' + xmlEscape(fixture.id ?? currentId) + '</FixtureID><FixtureIDNumeric>' + currentId + '</FixtureIDNumeric><UnitNumber>0</UnitNumber><CustomId>0</CustomId></Fixture>';
     }).join('');
