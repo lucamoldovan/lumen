@@ -29,7 +29,8 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 | `src/core/oflImport.js` | Open Fixture Library mode conversion to LUMEN personalities |
 | `src/core/midi.js` | Web MIDI input parsing and learnable console-command mappings |
 | `src/core/osc.js` | OSC message/bundle parser and address-to-command mappings |
-| `src/core/mvr.js` | MVR ZIP scene-description patch/layout import and export |\n| `src/core/rdm.js` | Art-Net RDM Table-of-Devices request and response codecs |
+| `src/core/mvr.js` | MVR ZIP scene-description patch/layout import and export |
+| `src/core/rdm.js` | Art-Net RDM Table-of-Devices request and response codecs |
 | `bridge/server.mjs` | Authenticated loopback WebSocket-to-UDP Art-Net/sACN bridge and allowlisted OSC listener |
 
 ## Fixture profiles
