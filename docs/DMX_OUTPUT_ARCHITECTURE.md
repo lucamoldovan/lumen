@@ -56,9 +56,10 @@ The agent is not a second console and does not store show state. It is the trust
 
 - Use Art-Net 4 ArtDmx for DMX data.
 - UDP destination port: **6454**.
-- LUMEN's displayed universe 1 maps to Art-Net Port-Address 0; displayed universe 2 maps to Port-Address 1, and so on.
+- LUMEN's displayed Art-Net universe maps directly to the Art-Net Port-Address (universe 1 → Port-Address 1). The current Art-Net 4 specification marks Port-Address 0 as deprecated, so LUMEN rejects zero and limits Art-Net to 1–32767.
 - Support unicast and directed subnet broadcast routing initially. Art-Net's limited broadcast address `255.255.255.255` is rejected; configure the node subnet's directed broadcast address when broadcast is required.
-- Art-Net RDM discovery is a separate follow-on path; receiving ArtTodData does not mean full RDM GET/SET support exists.
+- ArtPoll node discovery is implemented using directed broadcast; ArtPollReply responses are parsed and shown in the Output workspace.
+- Art-Net RDM Table-of-Devices discovery is implemented as a separate read-only operation; receiving ArtTodData does not mean full RDM GET/SET support exists.
 
 Art-Net is the first commissioning target because it is widely implemented by Ethernet DMX nodes and straightforward to verify with a network monitor.
 
@@ -126,14 +127,16 @@ The current network-interface selector in the UI is informational. The operating
 - The local agent is `bridge/server.mjs`; the one-process LUMEN launcher is `local/server.mjs`.
 - The browser connects to the local agent using `LocalDmxBridge`.
 - Automated tests exercise packet structure, authenticated WebSocket control, UDP forwarding, blackout, resume, sACN, OSC, and Art-Net RDM table parsing.
-- The latest agent change makes the agent the only UDP scheduler, clears cached frames on blackout/disarm, and prevents a second controller from arming concurrently.
+- The agent owns the only UDP scheduler, keeps zero frames streaming after a watchdog trip, clears cached looks on blackout/disarm, and prevents a second controller from arming concurrently.
+- Art-Net ArtPoll node discovery and ArtPollReply parsing are available in the Output workspace.
+- Art-Net universe numbers map directly to nonzero Port-Addresses per the current Art-Net 4 specification.
 
 ## Known gaps before calling this production-ready
 
 - No physical DMX hardware has been commissioned from this repository's automated tests.
 - No USB-DMX interface driver is implemented.
 - Explicit network-interface binding is not implemented; OS routing is used.
-- Art-Net node discovery/polling and a full output-node inventory are not yet implemented.
+- Art-Net node discovery is read-only and currently shows basic node names, IPs, port counts and Port-Addresses; node configuration and a full persistent output-node inventory are not implemented.
 - sACN per-universe priority, synchronization, source termination, and source-loss behavior need a dedicated review.
 - Art-Net and sACN packet parsing should be hardened against malformed or hostile local network traffic.
 - WebSocket transport needs a formal heartbeat/connection-loss test and a bounded queue/backpressure strategy.
