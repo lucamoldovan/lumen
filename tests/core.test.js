@@ -4,7 +4,7 @@ import { parseCommand } from '../src/core/commands.js';
 import { createProgrammer, setProgrammerValue, clearProgrammer, programmerFixtureValues } from '../src/core/programmer.js';
 import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
-import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback } from '../src/core/playback.js';
+import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback, setPlaybackMaster, trackCueSnapshots } from '../src/core/playback.js';
 import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
 import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser.js';
 import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames } from '../src/core/outputSafety.js';
@@ -89,4 +89,20 @@ test('output safety requires valid routing, operator confirmation and connected 
   assert.equal(gateOutputFrames([{ universe: 1, slots: Uint8Array.from([1, 2]), dimmerSlots: [0] }], armed.state).length, 1);
   assert.equal(gateOutputFrames([{ universe: 1, slots: Uint8Array.from([1, 2]), dimmerSlots: [0] }], disarmOutput(armed.state)).length, 0);
   assert.equal(armOutput(initial, { ...config, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '999.1.1.1' }] }, { operatorConfirmed: true, transportConnected: true }).ok, false);
+});
+
+test('playback masters scale intensity while tracking carries prior cue attributes', () => {
+  const cue = createCue('Full', { '1': { dim: 100, color: '#ff0000' } }, { id: 'master-cue' });
+  let state = recallCue(createPlaybackState(), cue, 0);
+  state = setPlaybackMaster(state, 'master-cue', 25);
+  const frame = advancePlayback([{ id: 1, dim: 0, color: '#000000' }], state, 0);
+  assert.equal(frame.fixtures[0].dim, 25);
+  assert.equal(frame.fixtures[0].color, '#ff0000');
+  const tracked = trackCueSnapshots([
+    { n: '1', fixtureValues: { '1': { dim: 50, color: '#ff0000' } } },
+    { n: '2', fixtureValues: { '1': { dim: 100 } } },
+    { n: '3', fixtureValues: { '2': { color: '#0000ff' } } },
+  ]);
+  assert.deepEqual(tracked[1].trackedValues['1'], { dim: 100, color: '#ff0000' });
+  assert.deepEqual(tracked[2].trackedValues['2'], { color: '#0000ff' });
 });
