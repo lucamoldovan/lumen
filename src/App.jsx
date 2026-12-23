@@ -675,6 +675,49 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 .execRow{display:flex;align-items:stretch;gap:4px;min-width:0}.execRow .exec{flex:1;min-width:0}.execTrack{width:58px;flex:none;border:1px solid #252b33;background:#050505;color:#77818d;font-size:8px;letter-spacing:.06em}.execTrack.off{color:#d19a58;border-color:#5b4327;background:#120d08}
 .outputRdmPanel{flex:1;min-height:240px}.outputRdmBody{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}.outputRdmTable{display:flex;flex-direction:column;gap:4px}.outputRdmHead,.outputRdmRow{display:grid;grid-template-columns:1.2fr 1.3fr .7fr .5fr .7fr;gap:8px;align-items:center;padding:9px;border-bottom:1px solid #20252c;font-size:9px}.outputRdmHead{color:#7d8794;letter-spacing:.08em}.outputRdmRow{background:#050505;color:#c5ccd5}.outputRdmRow b{font-variant-numeric:tabular-nums;letter-spacing:.06em}
 .patchProfileEditor{display:flex;flex-direction:column;gap:7px;padding:8px;border:1px solid #252b33;border-radius:8px;background:#030303}.patchProfileEditor textarea{width:100%;min-height:180px;resize:vertical;background:#050505;color:#cbd2db;border:1px solid #242a32;border-radius:6px;padding:8px;font:10px/1.45 ui-monospace,monospace}.patchProfileEditor>div{display:flex;gap:6px;flex-wrap:wrap}.patchProfileEditor small{color:#7d8794;font-size:9px;line-height:1.5}
+
+/* Cue page: timeline-led console layout */
+.cueConsole{background:#080a0d}
+.cueConsole .cueTop{min-height:58px;padding:8px 14px;background:#0d1116;border-color:#262d36}
+.cueConsole .cueTop b{font-size:13px;letter-spacing:1.2px}
+.cueConsoleBody{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:7px;padding:7px;flex:1;min-height:0;overflow:hidden}
+.cueTimelineMain{width:100%;max-width:none;min-height:0;max-height:none;flex:1;margin:0;border-radius:8px;background:#0b0e12;border-color:#303844}
+.cueTimelineMain .cueTimelineHead{height:44px;min-height:44px;padding:0 12px}
+.cueTimelineMain .cueTimelineHead b{font-size:10px}
+.cueTimelineMain .cueTimelineHead small{font-size:9px}
+.cueTimelineMain .cueRuler,.cueTimelineMain .cueTrackLane{grid-template-columns:90px minmax(0,1fr)}
+.cueTimelineMain .cueRuler{height:30px}
+.cueTimelineMain .cueTrackName{padding:0 10px;font-size:9px}
+.cueTimelineMain .cueTrackName small{font-size:8px}
+.cueTimelineMain .cueTrackLane{height:76px}
+.cueTimelineMain .cueClip{top:12px;height:50px;border-radius:8px;padding:0 10px;gap:7px}
+.cueTimelineMain .cueClipLabel{font-size:10px}
+.cueTimelineMain .cueClip>small{font-size:9px}
+.cueTimelineMain .cueTimelineScrub{height:34px}
+.cueSide{display:grid;grid-template-rows:minmax(150px,1.05fr) minmax(190px,1.2fr) minmax(85px,.55fr);gap:7px;min-height:0;overflow:hidden}
+.cueSidePanel{min-height:0;border-radius:7px;border:1px solid #2a313b;background:#101419}
+.cueSideCues .cueRows{min-height:0}
+.cueSideCues .cueRow{grid-template-columns:minmax(0,1fr) auto auto;padding:4px 6px;gap:4px}
+.cueSideCues .cueSelect{grid-template-columns:25px minmax(0,1fr);gap:6px;padding:5px 3px}
+.cueSideCues .cueSelect small{display:none}
+.cueSideCues .cueListFoot{padding:5px 8px;display:flex;flex-direction:column;align-items:stretch;gap:3px}
+.cueSideAttributes .cueEditorBody{padding:8px;gap:7px}
+.cueSideAttributes .cueEditorBody label{gap:3px;font-size:8px}
+.cueSideAttributes .cueEditorBody input,.cueSideAttributes .cueEditorBody select{height:27px;padding:4px 6px;font-size:10px}
+.cueSideAttributes .cueTimingGrid{gap:6px}
+.cueSideAttributes .cueEditorActions{padding-top:0}
+.cueSideSequences .ph{height:28px}
+.sequenceItem{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;text-align:left;background:#1a2028;border:1px solid #424c59;border-radius:6px;color:#e3e7ec}
+.sequenceIcon{width:25px;height:25px;display:grid;place-items:center;background:#303a47;border-radius:5px;font-size:14px}
+.sequenceItem>span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0}
+.sequenceItem b{font-size:9px;letter-spacing:.5px}
+.sequenceItem small,.sequenceCount,.sequenceFoot{font-size:8px;color:#8994a1}
+.sequenceCount{margin-left:auto;font-variant-numeric:tabular-nums}
+.sequenceFoot{padding:6px 10px;line-height:1.4}
+.cueConsole .cueBottom{background:#0d1116;border-color:#262d36;flex-shrink:0}
+@media(max-width:980px){.cueConsoleBody{grid-template-columns:minmax(0,1fr) 285px}.cueSide{grid-template-rows:minmax(130px,1fr) minmax(175px,1.2fr) minmax(75px,.5fr)}}
+@media(max-width:720px){.cueConsole{overflow:auto}.cueConsoleBody{display:flex;flex-direction:column;overflow:visible}.cueTimelineMain{min-height:330px;flex:none}.cueSide{display:flex;flex-direction:column;overflow:visible}.cueSideCues{min-height:240px}.cueSideAttributes{min-height:310px}.cueSideSequences{min-height:90px}.cueConsole .cueTop{flex-wrap:wrap}.cueConsole .cueTransport{flex-wrap:wrap}}
+
 `;
 
 export default function App(){
