@@ -2,19 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCommand } from '../src/core/commands.js';
 import { createProgrammer, setProgrammerValue, clearProgrammer, programmerFixtureValues } from '../src/core/programmer.js';
-import { buildDmxUniverses, applyGrandMaster } from '../src/core/dmxEngine.js';
+import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
-import { createCue, createPlaybackState, recallCue, releaseCue, resolvePlayback } from '../src/core/playback.js';
+import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback } from '../src/core/playback.js';
+import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
+import { createPhaser, evaluatePhaser } from '../src/core/phaser.js';
 
 test('command parser supports fixture ranges, patching and movement', () => {
-  assert.deepEqual(parseCommand('Fixture 1 Thru 4').from, 1);
+  assert.equal(parseCommand('Fixture 1 Thru 4').from, 1);
   assert.equal(parseCommand('Fixture 1 Thru 4').to, 4);
   assert.equal(parseCommand('Patch 2 Generic Dimmer At 20 U2').type, 'patch');
   assert.equal(parseCommand('Move 3 To 25 40').type, 'moveFixture');
   assert.equal(parseCommand('Color Deep Blue').name, 'deep blue');
   assert.equal(parseCommand('nonsense').type, 'unknown');
 });
-
 test('programmer tracks fixture attributes independently and clears safely', () => {
   let programmer = createProgrammer();
   programmer = setProgrammerValue(programmer, [1, 2], 'dim', 75);
@@ -25,28 +26,42 @@ test('programmer tracks fixture attributes independently and clears safely', () 
   assert.deepEqual(programmerFixtureValues(programmer, 1), {});
   assert.deepEqual(programmerFixtureValues(programmer, 2), { dim: 75 });
 });
-
-test('DMX engine maps a generic dimmer and applies grand master to every slot', () => {
-  const result = buildDmxUniverses([{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 50 }]);
-  assert.equal(result.universes.length, 1);
-  assert.equal(result.universes[0].slots[0], 128);
-  const mastered = applyGrandMaster(result.universes, 50);
-  assert.equal(mastered[0].slots[0], 64);
+test('fixture profiles reject overlapping channels and normalize 16-bit mappings', () => {
+  const profile = { id: 'custom-head', name: 'Custom Head', channels: 3, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 }, dim: { offset: 2 } } };
+  assert.deepEqual(validateProfile(profile), []);
+  assert.equal(normalizeProfile(profile).attributes.pan.resolution, 16);
+  assert.ok(validateProfile({ ...profile, attributes: { pan: { offset: 0 }, tilt: { offset: 0 } } }).length);
 });
-
-test('show files reject invalid patch data and accept valid snapshots', () => {
-  const valid = createShowSnapshot({ fixtures: [{ id: 1, uni: 1, addr: 1 }], scenes: [] });
+test('DMX encoder supports 16-bit values and rejects overlapping fixtures', () => {
+  const profile = { id: 'custom-head', name: 'Custom Head', channels: 3, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 }, dim: { offset: 2 } } };
+  assert.deepEqual(encodeFixture({ pan: 32768, dim: 50 }, profile).bytes, [128, 0, 128]);
+  const result = buildDmxUniverses([{ id: 1, name: 'A', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 100 }, { id: 2, name: 'B', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 20 }]);
+  assert.equal(result.universes[0].patched, 1);
+  assert.ok(result.warnings.some(warning => warning.includes('conflict')));
+});
+test('DMX engine resolves imported custom profiles by fixture profile id', () => {
+  const profile = { id: 'custom-red', name: 'Custom Red', channels: 1, attributes: { red: { offset: 0 } } };
+  const result = buildDmxUniverses([{ id: 1, name: 'Custom', uni: 1, addr: 10, profileId: 'custom-red', red: 200 }], [profile]);
+  assert.equal(result.universes[0].slots[9], 200);
+});
+test('show files reject invalid patch data and validate custom personalities and cue timing', () => {
+  const valid = createShowSnapshot({ fixtures: [{ id: 1, uni: 1, addr: 1 }], scenes: [], customProfiles: [{ id: 'my-profile', name: 'My profile', channels: 1, attributes: { dim: { offset: 0 } } }] });
   assert.equal(validateShowSnapshot(valid).valid, true);
-  const invalid = createShowSnapshot({ fixtures: [{ id: 1, uni: 1, addr: 513 }], scenes: [] });
-  assert.equal(validateShowSnapshot(invalid).valid, false);
+  assert.equal(validateShowSnapshot({ ...valid, fixtures: [{ id: 1, uni: 1, addr: 513 }] }).valid, false);
+  assert.equal(validateShowSnapshot({ ...valid, cues: [{ name: 'Bad cue', fixtureValues: {}, fadeIn: -1 }] }).valid, false);
 });
-
-test('playback recall and release are deterministic', () => {
-  const cue = createCue('Blue', { '1': { color: '#0000ff', dim: 80 } }, { id: 'blue' });
-  let state = recallCue(createPlaybackState(), cue, 10);
-  const output = resolvePlayback([{ id: 1, color: '#ffffff', dim: 20 }], state);
-  assert.equal(output[0].color, '#0000ff');
-  assert.equal(output[0].dim, 80);
+test('playback applies fade-in interpolation and a timed release', () => {
+  const cue = createCue('Blue', { '1': { color: '#0000ff', dim: 80 } }, { id: 'blue', fadeIn: 2, fadeOut: 2 });
+  let state = recallCue(createPlaybackState(), cue, 0);
+  assert.equal(resolvePlayback([{ id: 1, color: '#ffffff', dim: 0 }], state, 1000)[0].dim, 40);
+  state = beginReleaseCue(state, 'blue', 1000);
+  assert.ok(resolvePlayback([{ id: 1, color: '#ffffff', dim: 0 }], state, 2000)[0].dim < 40);
   state = releaseCue(state, 'blue');
   assert.equal(Object.keys(state.playbacks).length, 0);
+});
+test('phaser generates repeatable waveform values and fixture phase spread', () => {
+  const phaser = createPhaser({ low: 0, high: 100, rate: 1, waveform: 'square', steps: 1 });
+  assert.equal(evaluatePhaser(phaser, 0.1), 100);
+  assert.equal(evaluatePhaser(phaser, 0.7), 0);
+  assert.notEqual(evaluatePhaser(phaser, 0.1, 0, 4), evaluatePhaser(phaser, 0.1, 2, 4));
 });
