@@ -57,6 +57,7 @@ function frame(opcode, payload = Buffer.alloc(0)) {
   return Buffer.concat([head, data]);
 }
 function sendJson(socket, value) { if (!socket.destroyed) socket.write(frame(1, JSON.stringify(value))); }
+function isDirectedBroadcast(address) { const parts = String(address).split('.'); const octets = parts.map(Number); return parts.length === 4 && octets.every((value, index) => Number.isInteger(value) && value >= 0 && value <= 255 && String(value) === parts[index]) && octets[3] === 255 && address !== '255.255.255.255'; }
 export function parseClientFrames(buffer) {
   const frames = []; let offset = 0;
   while (buffer.length - offset >= 2) {
@@ -121,7 +122,7 @@ function handle(socket, state, opcode, payload) {
   if (opcode === 1) {
     let message; try { message = JSON.parse(payload.toString('utf8')); } catch { sendJson(socket, { type: 'error', message: 'Invalid JSON control message' }); return; }
     if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null }); return; }
-    if (message.type === 'artnet-discover') { const broadcast = String(message.broadcast || ''); if (!/^(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)$/.test(broadcast) || broadcast === '255.255.255.255' || broadcast.split('.').at(-1) !== '255') { sendJson(socket, { type: 'artnet-discovery', ok: false, message: 'Enter the lighting subnet directed broadcast address ending in .255' }); return; } artnetUdp.send(buildArtPollPacket(), 6454, broadcast, error => sendJson(socket, { type: 'artnet-discovery', ok: !error, broadcast, message: error?.message || 'ArtPoll sent · waiting up to 2 seconds for node replies' })); return; }
+    if (message.type === 'artnet-discover') { const broadcast = String(message.broadcast || ''); if (!isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'artnet-discovery', ok: false, message: 'Enter the lighting subnet directed broadcast address ending in .255' }); return; } artnetUdp.send(buildArtPollPacket(), 6454, broadcast, error => sendJson(socket, { type: 'artnet-discovery', ok: !error, broadcast, message: error?.message || 'ArtPoll sent · waiting up to 2 seconds for node replies' })); return; }
     if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32768 || !/^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(broadcast) || broadcast === '255.255.255.255' || broadcast.split('.').at(-1) !== '255') { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter a directed IPv4 broadcast address ending in .255 and an Art-Net universe' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
     if (message.type === 'arm') {
       const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
