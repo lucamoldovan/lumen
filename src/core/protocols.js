@@ -106,6 +106,7 @@ export class LocalDmxBridge {
     this.socket = null;
     this.listeners = new Set();
     this.token = '';
+    this.connectPromise = null;
   }
   get connected() { return typeof WebSocket !== 'undefined' && this.socket?.readyState === WebSocket.OPEN; }
   subscribe(listener) { this.listeners.add(listener); return () => this.listeners.delete(listener); }
@@ -114,22 +115,46 @@ export class LocalDmxBridge {
     if (typeof WebSocket === 'undefined') throw new Error('WebSocket is not available in this browser');
     if (!String(token || '').trim()) throw new Error('Enter the local bridge authentication token');
     if (this.connected) return Promise.resolve(true);
+    if (this.socket?.readyState === WebSocket.CONNECTING && this.connectPromise) return this.connectPromise;
     this.token = String(token);
     const separator = this.url.includes('?') ? '&' : '?';
     const socketUrl = this.url + separator + 'token=' + encodeURIComponent(this.token);
-    return new Promise((resolve, reject) => {
-      const socket = new WebSocket(socketUrl);
-      socket.binaryType = 'arraybuffer';
-      const timeout = setTimeout(() => { socket.close(); reject(new Error('Local DMX bridge connection timed out')); }, 3000);
-      socket.onopen = () => { clearTimeout(timeout); this.socket = socket; this.emit({ connected: true }); resolve(true); };
-      socket.onerror = () => { clearTimeout(timeout); this.emit({ connected: false }); reject(new Error('Local DMX bridge is unavailable or authentication failed')); };
-      socket.onclose = () => { clearTimeout(timeout); this.socket = null; this.emit({ connected: false }); };
+    const socket = new WebSocket(socketUrl);
+    socket.binaryType = 'arraybuffer';
+    this.socket = socket;
+    this.connectPromise = new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = (error = null) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        this.connectPromise = null;
+        if (error) reject(error);
+        else resolve(true);
+      };
+      const timeout = setTimeout(() => {
+        socket.close();
+        if (this.socket === socket) this.socket = null;
+        finish(new Error('Local DMX bridge connection timed out'));
+      }, 3000);
+      socket.onopen = () => { finish(); this.emit({ connected: true }); };
+      socket.onerror = () => {
+        if (this.socket === socket) this.socket = null;
+        this.emit({ connected: false });
+        finish(new Error('Local DMX bridge is unavailable or authentication failed'));
+      };
+      socket.onclose = () => {
+        if (this.socket === socket) this.socket = null;
+        this.emit({ connected: false });
+        if (!settled) finish(new Error('Local DMX bridge closed before connecting'));
+      };
       socket.onmessage = event => {
         let message = event.data;
         if (typeof message === 'string') { try { message = JSON.parse(message); } catch { /* retain raw diagnostic */ } }
         this.emit({ connected: true, message });
       };
     });
+    return this.connectPromise;
   }
   sendControl(type, values = {}) {
     if (!this.connected) throw new Error('Local DMX bridge is not connected');
@@ -145,5 +170,5 @@ export class LocalDmxBridge {
     if (!this.connected) throw new Error('Local DMX bridge is not connected');
     this.socket.send(asBytes(packet));
   }
-  close() { this.socket?.close(); this.socket = null; }
+  close() { const socket = this.socket; this.socket = null; this.connectPromise = null; socket?.close(); }
 }
