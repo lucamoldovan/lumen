@@ -57,7 +57,7 @@ The agent is not a second console and does not store show state. It is the trust
 - Use Art-Net 4 ArtDmx for DMX data.
 - UDP destination port: **6454**.
 - LUMEN's displayed universe 1 maps to Art-Net Port-Address 0; displayed universe 2 maps to Port-Address 1, and so on.
-- Support unicast and broadcast routing initially.
+- Support unicast and directed subnet broadcast routing initially. Art-Net's limited broadcast address `255.255.255.255` is rejected; configure the node subnet's directed broadcast address when broadcast is required.
 - Art-Net RDM discovery is a separate follow-on path; receiving ArtTodData does not mean full RDM GET/SET support exists.
 
 Art-Net is the first commissioning target because it is widely implemented by Ethernet DMX nodes and straightforward to verify with a network monitor.
@@ -92,13 +92,14 @@ A per-universe watchdog currently expires a cached frame after 1000 ms without a
 1. Output starts disarmed.
 2. The operator must explicitly confirm arming.
 3. The agent validates the protocol and all enabled routes again; browser-side validation is not trusted as the only gate.
-4. Only one connected LUMEN controller may own physical output at a time.
-5. Blackout sends zeroed frames and clears the agent's cached look.
-6. Resume does not restore the pre-blackout look. It waits for fresh frames from the console.
-7. Disarm sends zeroed frames and stops normal output.
-8. WebSocket disconnect and LUMEN shutdown send zeroed frames to enabled routes.
-9. If a universe stops receiving fresh frames for the watchdog interval, the agent sends zero and drops the stale frame.
-10. If the UDP transport reports an error, the UI must show a transport fault and stop normal output rather than claim that the fixtures are receiving data.
+4. On arm, the agent transmits a zero frame to each enabled universe before accepting the first live look.
+5. Only one connected LUMEN controller may own physical output at a time.
+6. Blackout sends zeroed frames and clears the agent's cached look.
+7. Resume does not restore the pre-blackout look. It waits for fresh frames from the console.
+8. Disarm sends zeroed frames and stops normal output.
+9. WebSocket disconnect and LUMEN shutdown send zeroed frames to enabled routes.
+10. If a universe stops receiving fresh frames for the watchdog interval, the agent sends zero and drops the stale frame.
+11. If the UDP transport reports an error, the UI must show a transport fault and stop normal output rather than claim that the fixtures are receiving data.
 
 A software blackout is not a replacement for venue emergency procedures, fixture local controls, a physical DMX splitter/node fail-safe, or a hardware power cut where required.
 
