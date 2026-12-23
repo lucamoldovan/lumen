@@ -22,9 +22,9 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 | `src/core/playback.js` | Cue snapshots, playback recall/release and HTP dimmer resolution |
 | `src/core/commands.js` | Console command parsing |
 | `src/core/showStorage.js` | Versioned show snapshots, validation, browser save/load and JSON import/export |
-| `src/core/protocols.js` | ArtDmx and sACN packet encoders plus a WebSocket interface for a future local bridge |
+| `src/core/protocols.js` | ArtDmx and sACN packet encoders plus a WebSocket interface for a future local bridge |\n| `src/core/outputSafety.js` | Route validation, explicit operator arming, blackout and fail-safe frame gating |\n| `src/core/phaser.js` | Reusable waveform and phase-spread engine for fixture effects |
 
-## Important limitations
+## Fixture profiles\n\nCustom fixture personalities can be imported from JSON in the Patch fixture library. See `docs/FIXTURE_PROFILES.md` for the format. Profiles remain unverified until their channel maps are checked against the manufacturer's exact mode documentation.\n\n## Important limitations
 
 - The existing named Robe, Martin and Chauvet demo profiles are not certified fixture personalities. Do not send them to real fixtures until their manufacturer channel maps and modes have been verified.
 - Only the generic Dimmer and RGBW patch entries are currently mapped to the generic DMX encoder. Unmapped fixtures are reported as visual-only in the DMX preview.
