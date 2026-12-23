@@ -4,9 +4,13 @@ LUMEN is a browser-based lighting-control workspace built with React and Vite. T
 
 ## Development
 
+LUMEN is one application with one name. The local launcher starts the React console and the authenticated DMX bridge together; there is no separate user-facing bridge application. Keep the terminal open while LUMEN is running. The local service prints a per-session bridge token that is entered in the Output workspace. Closing LUMEN shuts down the bridge, which sends blackout to armed routes.
+
 - Node.js 22+
 - `npm install`
-- `npm run dev`
+- `npm run lumen` (start the complete local LUMEN application: console + DMX bridge in one process)
+- `npm run dev:ui` (UI-only development; does not start DMX output)
+- `npm run dev` (same as `npm run lumen`)
 - `npm run bridge` (start the local Art-Net/sACN bridge)
 - `npm test`
 - `npm run build`
@@ -36,6 +40,10 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 ## Fixture profiles
 
 Custom LUMEN JSON personalities and Open Fixture Library JSON personalities can be imported in the Patch fixture library. OFL import creates a separate LUMEN profile for each mode and preserves coarse/fine pan/tilt mapping plus default channel values. OFL data is community-maintained, not a manufacturer certification; imported profiles remain unverified until checked against the exact fixture manual and mode.
+
+## Local DMX service
+
+Start the complete local application with `npm run lumen`. This launches the LUMEN console at `http://127.0.0.1:5173` and the internal DMX network service in the same process. The service is an implementation detail of LUMEN, not a second application.
 
 ## Local DMX bridge
 
