@@ -65,7 +65,7 @@ export function inspectDmxPacket(data) {
   }
   throw new Error('Unsupported DMX packet');
 }
-function destination(route, protocol, universe) {
+export function resolveDmxDestination(route, protocol, universe) {
   if (route.mode === 'Unicast') return route.destination;
   if (protocol === 'ART-NET' && route.mode === 'Broadcast') return route.destination && route.destination.endsWith('.255') ? route.destination : '255.255.255.255';
   return '239.255.' + ((universe >> 8) & 255) + '.' + (universe & 255);
@@ -79,7 +79,7 @@ function sendDmx(state, universe, slots) {
     ? buildArtDmxPacket({ universe, slots, sequence })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
   const port = state.protocol === 'ART-NET' ? 6454 : 5568;
-  (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, destination(route, state.protocol, universe));
+  (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe));
 }
 function blackout(state) {
   if (!state.armed) return;
