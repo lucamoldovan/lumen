@@ -29,7 +29,7 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 | `src/core/oflImport.js` | Open Fixture Library mode conversion to LUMEN personalities |
 | `src/core/midi.js` | Web MIDI input parsing and learnable console-command mappings |
 | `src/core/osc.js` | OSC message/bundle parser and address-to-command mappings |
-| `src/core/mvr.js` | MVR ZIP scene-description patch/layout import and export |
+| `src/core/mvr.js` | MVR ZIP scene-description patch/layout import and export |\n| `src/core/rdm.js` | Art-Net RDM Table-of-Devices request and response codecs |
 | `bridge/server.mjs` | Authenticated loopback WebSocket-to-UDP Art-Net/sACN bridge and allowlisted OSC listener |
 
 ## Fixture profiles
@@ -47,7 +47,7 @@ npm run bridge
 
 Paste that token into the Output workspace, connect the bridge, verify the patch and routing, then explicitly arm output. The bridge validates Art-Net/sACN packets and forwards them over UDP; disconnect or disarm sends blackout packets to enabled routes. Keep the token private. The default browser origins are local Vite (`localhost:5173` and `127.0.0.1:5173`); hosted HTTPS deployments need a trusted local WSS endpoint and are not assumed to be able to connect to this plain local WebSocket service.
 
-The bridge sends Art-Net and sACN UDP frames from the computer running the service. It does not discover network interfaces, USB-DMX hardware, RDM devices or fixture personalities. The web app's network-interface selector is informational; OS routing determines the outgoing interface. Real hardware commissioning has not been performed by CI.
+The bridge binds the protocol-standard Art-Net UDP 6454 and sACN UDP 5568 ports, sends DMX frames, receives ArtTodData and sends ArtTodRequest from the computer running the service. It does not discover network interfaces, USB-DMX hardware, RDM devices or fixture personalities. The web app's network-interface selector is informational; OS routing determines the outgoing interface. Real hardware commissioning has not been performed by CI.
 
 OSC input defaults to `127.0.0.1:8001` and accepts loopback traffic only. To receive OSC from a dedicated controller, set `LUMEN_OSC_LISTEN_HOST=0.0.0.0` and set `LUMEN_OSC_ALLOWED_IPS` to the controller's exact IP address (comma-separated for multiple trusted senders). Configure the same port on the controller. Do not expose the listener to an untrusted network.
 
@@ -65,7 +65,7 @@ MIDI input uses the browser Web MIDI API. OSC input is received by the local bri
 - The local bridge and UDP packet path are implemented and covered by automated packet/frame tests, but a real lighting network and physical fixtures have not been tested. Start on an isolated network with a DMX monitor or one non-critical fixture.
 - Web MIDI input mapping and OSC-over-UDP command mapping are implemented. MIDI requires a browser with Web MIDI support. OSC remote input requires an explicit listener host and source-IP allowlist.
 - MVR import/export handles the scene-description patch, fixture identities, groups and matrix-based 2D placement. Imported fixtures remain unassigned until a personality is mapped. Export does not embed GDTF personality files, geometry or textures, so it is a patch/layout interchange rather than a complete GDTF/MVR round-trip.
-- RDM discovery/configuration, USB-DMX interfaces, advanced cue parts/priority and full manufacturer-specific capability mapping remain future work.
+- RDM parameter GET/SET, RDMnet, USB-DMX interfaces, advanced cue parts/priority and full manufacturer-specific capability mapping remain future work.
 - Browser show autosave is origin-specific. Use Export to make a portable `.lumen.json` backup.
 
 ## Engineering principles
