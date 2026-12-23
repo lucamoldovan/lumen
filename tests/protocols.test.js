@@ -137,7 +137,8 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.equal((await blackoutAck).ok, true);
   socket.send(JSON.stringify({ type: 'resume' }));
   assert.equal((await waitFor('resumed')).ok, true);
-  // The watchdog must continue sending zeros until the console supplies a fresh frame.
+  // Once a fresh look is streaming, the watchdog must replace it with continuous zero output if updates stop.
+  socket.send(Buffer.from(buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([99, 88]) })));
   const watchdogEvent = waitFor('watchdog');
   const watchdogZero = waitForDmx(dmxReceiver, packet => packet.length === 530 && [...packet.slice(18)].every(value => value === 0));
   assert.match((await watchdogEvent).message, /continuous zero output/);
