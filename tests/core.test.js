@@ -18,6 +18,12 @@ test('show snapshots preserve cue track count and derive tracks from cue assignm
   assert.equal(validateShowSnapshot(explicit).valid, true);
   assert.equal(validateShowSnapshot({ ...explicit, cueTracks: 0 }).valid, false);
 });
+test('show validation rejects unsupported cue flash and priority modes', () => {
+  const base = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ fixtureValues: {}, flashMode: 'HTP', priority: 'LTP' }] });
+  assert.equal(validateShowSnapshot(base).valid, true);
+  assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], flashMode: 'AUTO' }] }).valid, false);
+  assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], priority: 'LOW' }] }).valid, false);
+});
 test('show validation rejects cues with invalid track and timing data', () => {
   const base = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ n: '01', track: 0, timelineStart: 0, duration: 2, fadeIn: 1, fadeOut: 1, delay: 0, fixtureValues: {} }], cueTracks: 1 });
   assert.equal(validateShowSnapshot(base).valid, true);
