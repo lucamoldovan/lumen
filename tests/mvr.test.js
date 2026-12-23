@@ -44,6 +44,14 @@ test('MVR scene parser extracts addressed fixtures without inventing personaliti
   assert.equal(fixtures[1].profileId, undefined);
   assert.equal(fixtures[1].needsPersonality, true);
 });
+test('MVR multi-break fixtures preserve all break addresses and are flagged for safe handling', () => {
+  const multi = xml.replace('<Address break="0">1.2</Address>', '<Address break="0">1.2</Address><Address break="1">2.3</Address>');
+  const fixture = parseMvrScene(multi)[0];
+  assert.equal(fixture.multiBreak, true);
+  assert.equal(fixture.mvrAddresses.length, 2);
+  assert.equal(fixture.mvrAddresses[1].break, 1);
+  assert.equal(fixture.mvrAddresses[1].universe, 2);
+});
 test('MVR archive reader finds and reads GeneralSceneDescription.xml', async () => {
   const file = makeStoredZip('GeneralSceneDescription.xml', xml);
   const archive = await readMvrArchive(file);
