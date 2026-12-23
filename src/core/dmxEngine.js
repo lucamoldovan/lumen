@@ -17,6 +17,7 @@ export function createUniverse(universe = 1) {
 export function encodeFixture(fixture, profile) {
   const validation = validateProfile(profile);
   if (validation.length) return { bytes: [], warning: `Invalid profile: ${validation.join('; ')}` };
+  if (fixture.multiBreak) return { bytes: [], warning: `Fixture ${fixture.name || fixture.id} uses multiple DMX breaks; multi-break output is not supported yet` };
   const bytes = new Uint8Array(profile.channels);
   for (const item of profile.defaults || []) bytes[item.offset] = toByte(item.value);
   const warnings = [];
