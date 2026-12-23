@@ -14,6 +14,7 @@ export function validateProfile(profile) {
   if (typeof profile.name !== 'string' || !profile.name.trim()) errors.push('Profile name is required');
   if (!Number.isInteger(profile.channels) || profile.channels < 1 || profile.channels > 512) errors.push('Channel footprint must be 1–512');
   if (!profile.attributes || typeof profile.attributes !== 'object' || Array.isArray(profile.attributes) || !Object.keys(profile.attributes).length) errors.push('At least one channel attribute is required');
+  if (profile.defaults !== undefined && !Array.isArray(profile.defaults)) errors.push('Profile defaults must be an array');
   const occupied = new Set();
   for (const [name, mapping] of Object.entries(profile.attributes || {})) {
     if (!PROFILE_ATTRIBUTES.has(name)) errors.push(`Unsupported attribute: ${name}`);
@@ -25,11 +26,15 @@ export function validateProfile(profile) {
       else occupied.add(mapping[key]);
     }
     if (mapping.resolution !== undefined && ![8, 16].includes(mapping.resolution)) errors.push(`${name}: resolution must be 8 or 16 bit`);
+    if (mapping.valueMap !== undefined && !Array.isArray(mapping.valueMap)) errors.push(`${name}: valueMap must be an array`);
     if (mapping.resolution === 16 && !Number.isInteger(mapping.fineOffset)) errors.push(`${name}: 16-bit attributes need fineOffset`);
     if (mapping.defaultValue !== undefined && (!Number.isFinite(Number(mapping.defaultValue)) || Number(mapping.defaultValue) < 0 || Number(mapping.defaultValue) > (mapping.resolution === 16 ? 65535 : 255))) errors.push(`${name}: defaultValue is outside its resolution`);
-    for (const range of mapping.valueMap || []) if (!range || typeof range.value !== 'string' || !range.value.trim() || !Number.isInteger(range.from) || !Number.isInteger(range.to) || range.from < 0 || range.to < range.from || range.to > (mapping.resolution === 16 ? 65535 : 255)) errors.push(`${name}: valueMap entries need a label and valid DMX range`);
+    for (const range of Array.isArray(mapping.valueMap) ? mapping.valueMap : []) if (!range || typeof range.value !== 'string' || !range.value.trim() || !Number.isInteger(range.from) || !Number.isInteger(range.to) || range.from < 0 || range.to < range.from || range.to > (mapping.resolution === 16 ? 65535 : 255)) errors.push(`${name}: valueMap entries need a label and valid DMX range`);
   }
-  for (const item of profile.defaults || []) {
+  const defaultOffsets = new Set();
+  for (const item of Array.isArray(profile.defaults) ? profile.defaults : []) {
+    if (defaultOffsets.has(item?.offset)) errors.push('Default channel offsets may only be defined once');
+    defaultOffsets.add(item?.offset);
     if (!item || !Number.isInteger(item.offset) || item.offset < 0 || item.offset >= profile.channels || !Number.isFinite(Number(item.value)) || Number(item.value) < 0 || Number(item.value) > 255) errors.push('Default channel values must use valid offsets and 0–255 values');
   }
   return errors;
