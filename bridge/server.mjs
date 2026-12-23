@@ -2,6 +2,7 @@ import http from 'node:http';
 import dgram from 'node:dgram';
 import crypto from 'node:crypto';
 import os from 'node:os';
+import { spawn } from 'node:child_process';
 import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply } from '../src/core/protocols.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { parseOscPacket } from '../src/core/osc.js';
@@ -34,7 +35,7 @@ const refreshTimer = setInterval(() => {
         frame.slots = new Uint8Array(512);
         frame.receivedAt = now;
         frame.watchdogTripped = true;
-        try { sendDmx(state, universe, frame.slots, error => sendJson(socket, { type: 'error', message: error.message })); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
+        try { if (state.protocol === 'DMX-USB') sendUsbFrame(state, frame.slots); else sendDmx(state, universe, frame.slots, error => sendJson(socket, { type: 'error', message: error.message })); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
         sendJson(socket, { type: 'watchdog', universe, message: 'No fresh frame received; continuous zero output enabled' });
         continue;
       }
@@ -131,11 +132,49 @@ function sendDmx(state, universe, slots, onError = null) {
   const port = state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort;
   (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe), error => { if (error) onError?.(error); });
 }
+function sendUsbFrame(state, slots) {
+  const worker = state.usbWorker;
+  if (!worker || worker.killed || !worker.stdin?.writable || worker.busy) return;
+  const data = Buffer.from(slots);
+  if (data.length !== 512) throw new Error('USB DMX requires exactly 512 slots');
+  worker.busy = true;
+  worker.stdin.write(JSON.stringify({ type: 'frame', data: data.toString('base64') }) + '\n');
+}
+function openUsbOutput(socket, state, message) {
+  if (process.platform !== 'win32') { sendJson(socket, { type: 'armed', ok: false, errors: ['Open TX currently requires Windows with the FTDI VCP driver installed'] }); return; }
+  const port = String(message.port || '').trim().toUpperCase();
+  if (!/^COM[0-9]{1,3}$/.test(port)) { sendJson(socket, { type: 'armed', ok: false, errors: ['Select the FT232R COM port (for example COM3)'] }); return; }
+  const anotherController = [...clientStates.entries()].some(([otherSocket, otherState]) => otherSocket !== socket && otherState.armed);
+  if (message.confirmed !== true || anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: [anotherController ? 'Another LUMEN client already owns physical output; disarm it first' : 'Explicit operator confirmation required'] }); return; }
+  const worker = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', new URL('./opendmx-worker.ps1', import.meta.url).pathname], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  state.usbWorker = worker;
+  state.protocol = 'DMX-USB';
+  state.routes = [{ universe: Number(message.universe) || 1, enabled: true, mode: 'USB', destination: port }];
+  state.armed = false; state.blackout = false; state.sequences = new Map(); state.latestFrames = new Map();
+  let buffer = '';
+  worker.stdout.setEncoding('utf8');
+  worker.stdout.on('data', chunk => {
+    buffer += chunk;
+    const lines = buffer.split(/\r?\n/); buffer = lines.pop() || '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      let result; try { result = JSON.parse(line); } catch { continue; }
+      if (result.type === 'opened') { state.armed = true; sendJson(socket, { type: 'armed', ok: true, protocol: 'DMX-USB', port: result.port, baud: result.baud, framing: result.framing, routes: 1 }); }
+      else if (result.type === 'frame-sent') worker.busy = false;
+      else if (result.type === 'closed') sendJson(socket, { type: 'usb-closed' });
+      else if (result.type === 'error') { worker.busy = false; sendJson(socket, { type: 'error', message: 'Open TX: ' + result.message }); state.armed = false; }
+    }
+  });
+  worker.stderr.on('data', chunk => console.warn('[LUMEN Open TX]', String(chunk).trim()));
+  worker.on('error', error => { state.armed = false; sendJson(socket, { type: 'armed', ok: false, errors: ['Could not start the Windows serial worker: ' + error.message] }); });
+  worker.on('exit', code => { state.armed = false; state.usbWorker = null; if (code && code !== 0) sendJson(socket, { type: 'error', message: 'Open TX worker exited (' + code + ')' }); });
+  worker.stdin.write(JSON.stringify({ type: 'open', port }) + '\n');
+}
 function blackout(state) {
   if (!state.armed) return;
   // Never replay a pre-blackout look after Resume. Resume waits for fresh frames.
   state.latestFrames?.clear();
-  for (const route of state.routes.filter(item => item.enabled)) sendDmx(state, Number(route.universe), new Uint8Array(512));
+  for (const route of state.routes.filter(item => item.enabled)) { if (state.protocol === 'DMX-USB') { try { sendUsbFrame(state, new Uint8Array(512)); } catch {} } else sendDmx(state, Number(route.universe), new Uint8Array(512)); }
 }
 function handle(socket, state, opcode, payload) {
   if (opcode === 8) { blackout(state); state.armed = false; socket.end(frame(8, payload)); return; }
@@ -159,7 +198,7 @@ function handle(socket, state, opcode, payload) {
     }
     if (message.type === 'blackout') { state.blackout = true; blackout(state); sendJson(socket, { type: 'blackout', ok: true }); return; }
     if (message.type === 'resume') { if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; } state.blackout = false; sendJson(socket, { type: 'resumed', ok: true }); return; }
-    if (message.type === 'disarm') { blackout(state); state.armed = false; sendJson(socket, { type: 'armed', ok: false, disarmed: true }); return; }
+    if (message.type === 'disarm') { blackout(state); state.armed = false; if (state.usbWorker?.stdin?.writable) { state.usbWorker.stdin.write(JSON.stringify({ type: 'close' }) + '\n'); state.usbWorker.kill(); state.usbWorker = null; } sendJson(socket, { type: 'armed', ok: false, disarmed: true }); return; }
     sendJson(socket, { type: 'error', message: 'Unknown command' }); return;
   }
   if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
@@ -191,7 +230,7 @@ server.on('upgrade', (req, socket) => {
   if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
-  const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map() }; let pending = Buffer.alloc(0);
+  const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null }; let pending = Buffer.alloc(0);
   socket.on('data', chunk => { try { const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
   clients.add(socket); clientStates.set(socket, state);
   socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { blackout(state); } finally { state.armed = false; state.latestFrames?.clear(); } });
@@ -226,7 +265,7 @@ export function startBridge(options = {}) {
 }
 export async function stopBridge() {
   const closing = [];
-  for (const client of clients) { const state = clientStates.get(client); if (state?.armed) { try { blackout(state); } catch {} state.armed = false; } try { client.destroy(); } catch {} }
+  for (const client of clients) { const state = clientStates.get(client); if (state?.armed) { try { blackout(state); } catch {} state.armed = false; } try { state?.usbWorker?.kill(); } catch {} try { client.destroy(); } catch {} }
   clients.clear(); clientStates.clear();
   await new Promise(resolve => setTimeout(resolve, 50));
   if (server.listening) {
