@@ -41,8 +41,8 @@ test('OFL discrete shutter capabilities become safe named value maps', () => {
     availableChannels: {
       Dimmer: { capability: { type: 'Intensity' }, defaultValue: 0 },
       Shutter: { capabilities: [
-        { name: 'Open', dmxRange: [0, 31] },
-        { name: 'Strobe', dmxRange: [32, 255] },
+        { type: 'ShutterStrobe', name: 'Open', dmxRange: [0, 31] },
+        { type: 'ShutterStrobe', name: 'Strobe', dmxRange: [32, 255] },
       ] },
     },
     modes: [{ name: 'Basic', channels: ['Dimmer', 'Shutter'] }],
