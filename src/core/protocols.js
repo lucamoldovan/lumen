@@ -100,6 +100,7 @@ export class LocalDmxBridge {
   blackout() { this.sendControl('blackout'); }
   resume() { this.sendControl('resume'); }
   disarm() { this.sendControl('disarm'); }
+  discoverRdm({ universe, broadcast }) { this.sendControl('rdm-discover', { universe, broadcast }); }
   send(packet) {
     if (!this.connected) throw new Error('Local DMX bridge is not connected');
     this.socket.send(asBytes(packet));
