@@ -27,6 +27,7 @@ export function validateProfile(profile) {
     if (mapping.resolution !== undefined && ![8, 16].includes(mapping.resolution)) errors.push(`${name}: resolution must be 8 or 16 bit`);
     if (mapping.resolution === 16 && !Number.isInteger(mapping.fineOffset)) errors.push(`${name}: 16-bit attributes need fineOffset`);
     if (mapping.defaultValue !== undefined && (!Number.isFinite(Number(mapping.defaultValue)) || Number(mapping.defaultValue) < 0 || Number(mapping.defaultValue) > (mapping.resolution === 16 ? 65535 : 255))) errors.push(`${name}: defaultValue is outside its resolution`);
+    for (const range of mapping.valueMap || []) if (!range || typeof range.value !== 'string' || !range.value.trim() || !Number.isInteger(range.from) || !Number.isInteger(range.to) || range.from < 0 || range.to < range.from || range.to > (mapping.resolution === 16 ? 65535 : 255)) errors.push(`${name}: valueMap entries need a label and valid DMX range`);
   }
   for (const item of profile.defaults || []) {
     if (!item || !Number.isInteger(item.offset) || item.offset < 0 || item.offset >= profile.channels || !Number.isFinite(Number(item.value)) || Number(item.value) < 0 || Number(item.value) > 255) errors.push('Default channel values must use valid offsets and 0–255 values');
