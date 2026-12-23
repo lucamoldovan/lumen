@@ -4,7 +4,7 @@
 
 The web UI remains React 19 + Vite. It owns interaction and presentation. The core modules are framework-independent ES modules so they can be unit-tested in Node and reused by a future local runtime.
 
-A browser cannot send arbitrary UDP packets to a lighting network. Art-Net and sACN packet builders therefore produce protocol-correct byte arrays, while actual socket transmission is reserved for a local service. The current bridge contract uses a local WebSocket connection; it is deliberately not auto-connected and does not imply output is live.
+A browser cannot send arbitrary UDP packets to a lighting network. Art-Net and sACN packet builders therefore produce protocol-correct byte arrays, while actual socket transmission is handled by `bridge/server.mjs`. The service binds to loopback, authenticates the WebSocket client with a secret token, validates protocol packets and routes, and forwards Art-Net/sACN frames over UDP. Output remains disarmed until explicit operator confirmation.
 
 ## Data flow
 
@@ -23,7 +23,7 @@ Fixture Profiles ---> Programmer Buffer ---> Playback Resolver
                               |
                     Art-Net or sACN Encoder
                               |
-                     Local Bridge (future)
+                     Authenticated Local Bridge
                               |
                         DMX Interface
 ```
@@ -42,7 +42,7 @@ A profile defines a channel footprint and an explicit attribute-to-channel map. 
 
 ## Playback semantics
 
-Cue snapshots hold per-fixture attribute values. The initial resolver applies LTP ordering to non-intensity attributes and HTP to dimmer values. Fade interpolation, tracking, cue parts, release masks and playback masters remain future work.
+Cue snapshots hold per-fixture attribute values. The initial resolver applies LTP ordering to non-intensity attributes and HTP to dimmer values. Cue fade interpolation, tracked snapshot compilation and playback intensity masters are implemented in the core. Advanced cue parts, tracking exceptions, priority layers and multiple independent executor stacks remain future work.
 
 ## Safety gates before real output
 
@@ -53,4 +53,4 @@ Cue snapshots hold per-fixture attribute values. The initial resolver applies LT
 - Require explicit operator arming.
 - Provide blackout and release-all behavior.
 - Surface missing profiles, conflicts, transport loss and stale frames.
-- Never show a transmitting state unless the transport confirms it.
+- Never show a transmitting state unless the transport confirms it.\n- Require all patched fixtures on enabled routes to have a valid profile before arming.\n- Keep OSC source-IP allowlists explicit; never bind remote control listeners broadly without an allowlist.
