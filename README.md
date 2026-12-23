@@ -54,7 +54,7 @@ $env:LUMEN_ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https:
 
 A hosted HTTPS page may still be restricted by browser loopback/WebSocket security policy; if it cannot connect, run the Vite app locally on `http://localhost:5173`. The bridge itself is loopback-only and does not provide a remote WSS endpoint.
 
-The bridge binds the protocol-standard Art-Net UDP 6454 and sACN UDP 5568 ports, sends DMX frames, receives ArtTodData and sends ArtTodRequest from the computer running the service. It does not discover network interfaces, USB-DMX hardware, RDM devices or fixture personalities. The web app's network-interface selector is informational; OS routing determines the outgoing interface. Real hardware commissioning has not been performed by CI.
+The bridge binds the protocol-standard Art-Net UDP 6454 and sACN UDP 5568 ports, sends DMX frames, receives ArtTodData and sends ArtTodRequest from the computer running the service. The automated bridge integration test exercises authenticated WebSocket control, Art-Net and sACN UDP frame forwarding, blackout and resume. It does not discover network interfaces, USB-DMX hardware, RDM devices or fixture personalities. The web app's network-interface selector is informational; OS routing determines the outgoing interface. Real hardware commissioning has not been performed by CI.
 
 OSC input defaults to `127.0.0.1:8001` and accepts loopback traffic only. To receive OSC from a dedicated controller, set `LUMEN_OSC_LISTEN_HOST=0.0.0.0` and set `LUMEN_OSC_ALLOWED_IPS` to the controller's exact IP address (comma-separated for multiple trusted senders). Configure the same port on the controller. Do not expose the listener to an untrusted network.
 
