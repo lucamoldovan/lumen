@@ -118,7 +118,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const sacnArm = waitFor('armed');
   socket.send(JSON.stringify({ type: 'arm', protocol: 'sACN', confirmed: true, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }));
   assert.equal((await sacnArm).ok, true);
-  const sacnFrame = waitForDmx(sacnReceiver);
+  const sacnFrame = waitForDmx(sacnReceiver, packet => packet.length >= 128 && packet[126] === 12 && packet[127] === 34);
   socket.send(Buffer.from(buildSacnDataPacket({ universe: 1, slots: Uint8Array.from([12, 34]), cid: new Uint8Array(16), sourceName: 'LUMEN TEST' })));
   const receivedSacn = await sacnFrame;
   assert.deepEqual(inspectDmxPacket(receivedSacn), { protocol: 'SACN', universe: 1 });
