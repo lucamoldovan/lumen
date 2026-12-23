@@ -29,11 +29,11 @@ const refreshTimer = setInterval(() => {
     for (const [universe, frame] of state.latestFrames || []) {
       if (now - frame.receivedAt > FRAME_WATCHDOG_MS) {
         state.latestFrames.delete(universe);
-        try { sendDmx(state, universe, new Uint8Array(512)); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
+        try { sendDmx(state, universe, new Uint8Array(512), error => sendJson(socket, { type: 'error', message: error.message })); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
         sendJson(socket, { type: 'watchdog', universe, message: 'No fresh frame received; universe sent to zero' });
         continue;
       }
-      try { sendDmx(state, universe, frame.slots); }
+      try { sendDmx(state, universe, frame.slots, error => sendJson(socket, { type: 'error', message: error.message })); }
       catch (error) { sendJson(socket, { type: 'error', message: error.message }); }
     }
   }
@@ -90,7 +90,7 @@ export function resolveDmxDestination(route, protocol, universe) {
   if (protocol === 'ART-NET' && route.mode === 'Broadcast') return route.destination && route.destination.endsWith('.255') ? route.destination : '255.255.255.255';
   return '239.255.' + ((universe >> 8) & 255) + '.' + (universe & 255);
 }
-function sendDmx(state, universe, slots) {
+function sendDmx(state, universe, slots, onError = null) {
   const route = state.routes.find(item => item.enabled && Number(item.universe) === universe);
   if (!route) throw new Error('Universe ' + universe + ' is not enabled');
   const sequence = ((state.sequences.get(universe) || 0) + 1) & 255;
@@ -99,7 +99,7 @@ function sendDmx(state, universe, slots) {
     ? buildArtDmxPacket({ universe, slots, sequence })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
   const port = state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort;
-  (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe));
+  (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe), error => { if (error) onError?.(error); });
 }
 function blackout(state) {
   if (!state.armed) return;
@@ -120,6 +120,8 @@ function handle(socket, state, opcode, payload) {
       const anotherController = [...clientStates.entries()].some(([otherSocket, otherState]) => otherSocket !== socket && otherState.armed);
       if (message.confirmed !== true || !check.valid || anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: anotherController ? ['Another LUMEN client already owns physical output; disarm it first'] : message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
       state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.blackout = false; state.sequences = new Map(); state.lastSent = new Map(); state.latestFrames = new Map();
+      // Establish a known zero state before the console begins streaming its first look.
+      for (const route of state.routes.filter(item => item.enabled)) sendDmx(state, Number(route.universe), new Uint8Array(512), error => sendJson(socket, { type: 'error', message: error.message }));
       sendJson(socket, { type: 'armed', ok: true, protocol: state.protocol, routes: state.routes.filter(x => x.enabled).length }); return;
     }
     if (message.type === 'blackout') { state.blackout = true; blackout(state); sendJson(socket, { type: 'blackout', ok: true }); return; }
