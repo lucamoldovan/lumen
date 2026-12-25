@@ -66,6 +66,12 @@ export function buildDmxUniverses(fixtures, profiles = [], { requireOperatorConf
     }
     if (conflict) continue;
     const encoded = encodeFixture(fixture, profile);
+    // Count a fixture as patched only when its complete footprint was encoded.
+    // Unsupported multi-break fixtures return no bytes and must not look patched.
+    if (encoded.bytes.length !== profile.channels) {
+      warnings.push(`${fixture.name}: output skipped · ${encoded.warning || 'incomplete fixture encoding'}`);
+      continue;
+    }
     for (let index = 0; index < encoded.bytes.length; index++) {
       const slot = address - 1 + index;
       universe.slots[slot] = encoded.bytes[index];
