@@ -18,7 +18,7 @@ export function createCue(name, fixtureValues, options = {}) {
 }
 
 export function recallCue(playback, cue, now = Date.now()) {
-  return { ...playback, playbacks: { ...playback.playbacks, [cue.id]: { cue, startedAt: now, releasedAt: null, master: 100, status: 'PLAYING' } } };
+  return { ...playback, playbacks: { ...playback.playbacks, [cue.id]: { cue: clone(cue), startedAt: now, releasedAt: null, master: 100, status: 'PLAYING' } } };
 }
 
 export function beginReleaseCue(playback, cueId, now = Date.now()) {
@@ -84,7 +84,11 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
         if (attribute === 'dim' && item.status !== 'RELEASING') value = Number(value) * Math.max(0, Math.min(100, Number(item.master ?? 100))) / 100;
         cueValues[fixtureId] ||= {};
         cueValues[fixtureId][attribute] = value;
-        if (attribute === 'dim') fixture.dim = Math.max(Number(fixture.dim) || 0, Number(value) || 0);
+        if (attribute === 'dim') {
+          fixture.dim = String(cue.priority || PLAYBACK_PRIORITY.LTP).toUpperCase() === PLAYBACK_PRIORITY.HTP
+            ? Math.max(Number(fixture.dim) || 0, Number(value) || 0)
+            : Number(value) || 0;
+        }
         else if (item.status === 'RELEASING' || fadeProgress >= 1) fixture[attribute] = value;
         else fixture[attribute] = interpolateValue(base[attribute] ?? target, target, fadeProgress);
       }
