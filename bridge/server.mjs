@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply } from '../src/core/protocols.js';
+import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, artNetPortAddressToLumenUniverse } from '../src/core/protocols.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { parseOscPacket } from '../src/core/osc.js';
 import { buildArtTodRequest, parseArtTodData } from '../src/core/rdm.js';
@@ -123,7 +123,7 @@ export function inspectDmxPacket(data) {
     const length = p.readUInt16BE(16), version = p.readUInt16BE(10);
     const portAddress = ((p[15] & 0x7f) << 8) | p[14];
     if (version < 14 || portAddress > 0x7fff || length < 2 || length > 512 || length % 2 !== 0 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet header, Port-Address or length');
-    return { protocol: 'ART-NET', universe: portAddress };
+    return { protocol: 'ART-NET', universe: artNetPortAddressToLumenUniverse(portAddress), portAddress };
   }
   if (p.length >= 126 && p.subarray(4, 16).toString('ascii') === 'ASC-E1.17\0\0\0') {
     const universe = p.readUInt16BE(113), count = p.readUInt16BE(123);
