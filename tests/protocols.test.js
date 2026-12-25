@@ -233,7 +233,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   await new Promise((resolve, reject) => rdmUdp.send(nodeReply, server.artnetPort, '127.0.0.1', error => error ? reject(error) : resolve()));
   const node = await nodeEvent; assert.equal(node.ip, '192.168.10.20'); assert.equal(node.shortName, 'TEST NODE'); assert.equal(node.numPorts, 1);
   assert.equal(buildArtTodRequest(1).length, 56);
-  assert.equal(buildArtTodRequest(0)[24], 0);
+  assert.throws(() => buildArtTodRequest(0), /LUMEN universe/);
   assert.throws(() => buildArtTodRequest(-1), /Port-Address/);
 });
 
