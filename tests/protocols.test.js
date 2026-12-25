@@ -218,7 +218,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const tod = new Uint8Array(34);
   tod.set(new TextEncoder().encode('Art-Net\0'), 0);
   tod[8] = 0; tod[9] = 0x81; tod[11] = 14; tod[12] = 1; tod[13] = 1;
-  tod[20] = 1; tod[21] = 0; tod[22] = 0; tod[23] = 1;
+  tod[20] = 1; tod[21] = 0; tod[22] = 0; tod[23] = 0;
   tod[25] = 1; tod[26] = 0; tod[27] = 1;
   tod.set([0x12, 0x34, 0, 0, 0, 1], 28);
   rdmUdp = dgram.createSocket('udp4');
@@ -228,6 +228,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.equal(rdm.uids[0], '123400000001');
   assert.equal(rdm.source, '127.0.0.1');
   assert.equal(rdm.universe, 1);
+  assert.equal(rdm.portAddress, 0);
   const nodeEvent = waitFor('artnet-node');
   const nodeReply = new Uint8Array(207); nodeReply.set(buildArtPollPacket().slice(0, 8), 0); nodeReply[8] = 0; nodeReply[9] = 0x21; nodeReply.set([192, 168, 10, 20], 10); nodeReply[14] = 0x36; nodeReply[15] = 0x19; nodeReply.set(new TextEncoder().encode('TEST NODE'), 26); nodeReply[173] = 1; nodeReply[174] = 0xc0; nodeReply[190] = 1;
   await new Promise((resolve, reject) => rdmUdp.send(nodeReply, server.artnetPort, '127.0.0.1', error => error ? reject(error) : resolve()));
