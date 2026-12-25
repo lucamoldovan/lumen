@@ -7,9 +7,19 @@ const writeU16LE = (view, offset, value) => view.setUint16(offset, value, true);
 const writeU32BE = (view, offset, value) => view.setUint32(offset, value, false);
 const writePduLength = (view, offset, length) => writeU16BE(view, offset, 0x7000 | length);
 
+export function lumenUniverseToArtNetPortAddress(universe) {
+  const value = Number(universe);
+  if (!Number.isInteger(value) || value < 1 || value > 32768) throw new RangeError('LUMEN universe must be 1–32768');
+  return value - 1;
+}
+export function artNetPortAddressToLumenUniverse(portAddress) {
+  const value = Number(portAddress);
+  if (!Number.isInteger(value) || value < 0 || value > 0x7fff) throw new RangeError('Art-Net Port-Address must be 0–32767');
+  return value + 1;
+}
+
 export function buildArtDmxPacket({ universe, slots, sequence = 0, physical = 0 }) {
-  const portAddress = Number(universe);
-  if (!Number.isInteger(portAddress) || portAddress < 0 || portAddress > 0x7fff) throw new RangeError('Art-Net Port-Address must be 0–32767');
+  const portAddress = lumenUniverseToArtNetPortAddress(universe);
   const data = asBytes(slots);
   if (data.length < 1 || data.length > 512) throw new RangeError('DMX data must contain 1–512 slots');
   const length = Math.max(2, data.length + (data.length % 2));
