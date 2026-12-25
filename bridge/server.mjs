@@ -63,7 +63,7 @@ function sendJson(socket, value) {
   if (socket.destroyed || !socket.writable) return false;
   if (socket.writableLength > 1024 * 1024) { socket.destroy(new Error('LUMEN bridge client exceeded the outbound backpressure limit')); return false; }
   try { return socket.write(frame(1, JSON.stringify(value))); }
-  catch (error) { socket.destroy(error); return false; }
+  catch { socket.destroy(); return false; }
 }
 function ipv4Number(address) {
   const parts = String(address).split('.');
@@ -113,6 +113,12 @@ export function parseClientFrames(buffer) {
     const payload = Buffer.from(buffer.subarray(offset + head + 4, offset + head + 4 + length));
     for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
     if (opcode === 8 && payload.length === 1) throw new Error('Invalid WebSocket close payload');
+    if (opcode === 8 && payload.length >= 2) {
+      const code = payload.readUInt16BE(0);
+      if ((code < 1000 || code >= 5000) || [1004, 1005, 1006, 1015].includes(code) || (code > 1014 && code < 3000)) throw new Error('Invalid WebSocket close status code');
+      try { new TextDecoder('utf-8', { fatal: true }).decode(payload.subarray(2)); }
+      catch { throw new Error('Invalid UTF-8 in WebSocket close reason'); }
+    }
     frames.push({ opcode, fin, payload }); offset += head + 4 + length;
   }
   return { frames, rest: buffer.subarray(offset) };
