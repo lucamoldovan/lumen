@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge } from '../src/core/protocols.js';
-import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination } from '../bridge/server.mjs';
+import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
 import { buildArtTodRequest } from '../src/core/rdm.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
@@ -211,4 +211,13 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   await new Promise((resolve, reject) => rdmUdp.send(nodeReply, server.artnetPort, '127.0.0.1', error => error ? reject(error) : resolve()));
   const node = await nodeEvent; assert.equal(node.ip, '192.168.10.20'); assert.equal(node.shortName, 'TEST NODE'); assert.equal(node.numPorts, 1);
   assert.equal(buildArtTodRequest(1).length, 56);
+  assert.equal(buildArtTodRequest(0)[24], 0);
+  assert.throws(() => buildArtTodRequest(-1), /Port-Address/);
+});
+
+test('configured route UDP ports are honoured with protocol defaults as fallback', () => {
+  assert.equal(resolveDmxPort({ port: 9000 }, 'ART-NET'), 9000);
+  assert.equal(resolveDmxPort({ port: 7000 }, 'sACN'), 7000);
+  assert.equal(resolveDmxPort({}, 'ART-NET'), 6454);
+  assert.equal(resolveDmxPort({}, 'sACN'), 5568);
 });
