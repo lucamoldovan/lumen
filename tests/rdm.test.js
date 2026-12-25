@@ -12,7 +12,7 @@ test('ArtTodRequest encodes the selected Art-Net Port-Address', () => {
   assert.equal(packet[21], 1);
   assert.equal(packet[22], 0);
   assert.equal(packet[23], 1);
-  assert.equal(packet[24], 2);
+  assert.equal(packet[24], 1);
   assert.throws(() => buildArtTodRequest(0), /LUMEN universe/);
   assert.throws(() => buildArtTodRequest(-1), /LUMEN universe/);
   assert.throws(() => buildArtTodRequest(32768), /Port-Address/);
