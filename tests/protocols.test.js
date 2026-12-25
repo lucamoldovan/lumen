@@ -127,6 +127,8 @@ test('WebSocket parser validates client framing and preserves fragmentation meta
   assert.throws(() => parseClientFrames(Buffer.from([0x81, 0x01, 0x41])), /must be masked/);
   assert.throws(() => parseClientFrames(encode(9, 'x'.repeat(126))), /control frame/);
   assert.throws(() => parseClientFrames(encode(3, 'x')), /opcode/);
+  assert.throws(() => parseClientFrames(encode(8, Buffer.from([0x03, 0xed]))), /close status code/);
+  assert.throws(() => parseClientFrames(encode(8, Buffer.from([0x03, 0xe8, 0xff]))), /UTF-8/);
 });
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
   let socket, osc, rdmUdp, dmxReceiver, sacnReceiver;
