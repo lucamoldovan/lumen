@@ -238,9 +238,9 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.throws(() => buildArtTodRequest(-1), /LUMEN universe/);
 });
 
-test('configured route UDP ports are honoured with protocol defaults as fallback', () => {
-  assert.equal(resolveDmxPort({ port: 9000 }, 'ART-NET'), 9000);
-  assert.equal(resolveDmxPort({ port: 7000 }, 'sACN'), 7000);
-  assert.equal(resolveDmxPort({}, 'ART-NET'), 6454);
-  assert.equal(resolveDmxPort({}, 'sACN'), 5568);
+test('network output always uses the registered Art-Net and sACN UDP destination ports', () => {
+  assert.equal(resolveDmxPort({ port: 1 }, 'ART-NET'), 6454);
+  assert.equal(resolveDmxPort({ port: 8 }, 'sACN'), 5568);
+  assert.equal(resolveDmxPort({}, 'ART-NET', { artnet: 16454 }), 16454);
+  assert.equal(resolveDmxPort({}, 'sACN', { sacn: 15568 }), 15568);
 });
