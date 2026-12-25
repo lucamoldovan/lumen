@@ -6,7 +6,11 @@ import dgram from 'node:dgram';
 import { buildArtTodRequest } from '../src/core/rdm.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 
-test('ArtDmx packet has protocol header, zero-based universe and even slot length', () => {
+test('ArtDmx packet encodes Port-Address zero and even slot length', () => {
+  const first = buildArtDmxPacket({ universe: 0, slots: Uint8Array.from([9, 8]) });
+  assert.equal(first[14], 0);
+  assert.equal(first[15], 0);
+  assert.deepEqual(inspectDmxPacket(first), { protocol: 'ART-NET', universe: 0 });
   const packet = buildArtDmxPacket({ universe: 2, slots: Uint8Array.from([1, 2, 3]) });
   assert.equal(packet.length, 22);
   assert.equal(new TextDecoder().decode(packet.slice(0, 8)), 'Art-Net\0');
@@ -63,7 +67,7 @@ test('local bridge accepts only structurally valid Art-Net and sACN data packets
   const sacn = buildSacnDataPacket({ universe: 23, slots: new Uint8Array(512), cid: new Uint8Array(16) });
   assert.deepEqual(inspectDmxPacket(sacn), { protocol: 'SACN', universe: 23 });
   assert.throws(() => inspectDmxPacket(art.slice(0, 20)), /length/);
-  const reservedArt = buildArtDmxPacket({ universe: 1, slots: new Uint8Array(512) }); reservedArt[14] = 0; assert.throws(() => inspectDmxPacket(reservedArt), /Port-Address/);
+  const validZeroArt = buildArtDmxPacket({ universe: 0, slots: new Uint8Array(512) }); assert.deepEqual(inspectDmxPacket(validZeroArt), { protocol: 'ART-NET', universe: 0 });
   const badArt = Buffer.from(art); badArt.writeUInt16BE(12, 10); assert.throws(() => inspectDmxPacket(badArt), /header/);
   const badSacn = Buffer.from(sacn); badSacn.writeUInt32BE(9, 18); assert.throws(() => inspectDmxPacket(badSacn), /structure/);
   assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
@@ -77,6 +81,10 @@ test('Art-Net broadcast requires a directed broadcast address, never limited bro
   assert.equal(valid.valid, true);
 });
 
+test('Art-Net Port-Address zero is a valid route while sACN remains one-based', () => {
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 0, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, true);
+  assert.equal(validateOutputConfig({ protocol: 'sACN', routes: [{ universe: 0, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, false);
+});
 test('Art-Net broadcast and sACN multicast routes resolve to protocol destinations', () => {
   assert.throws(() => resolveDmxDestination({ mode: 'Broadcast', destination: '255.255.255.255' }, 'ART-NET', 1), /directed subnet broadcast/);
   assert.equal(resolveDmxDestination({ mode: 'Broadcast', destination: '10.0.0.20' }, 'ART-NET', 1), '10.0.0.20');
