@@ -70,6 +70,8 @@ MIDI input uses the browser Web MIDI API. OSC input is received by the local bri
 
 The Live workspace scene pool stores per-fixture attribute looks and supports renaming, custom tile colors, a library of inline SVG scene icons, duplication, deletion and copy-to-timeline. Copy a scene, then use **PASTE TO TIMELINE** to create a cue clip at the current playhead on track 1; the cue retains the scene snapshot and reference. Fixture groups are editable show data: create groups, rename them (which updates fixture assignments), delete them (fixtures move to Unassigned), and move selected fixtures between groups. Scene metadata and group definitions are included in the portable show snapshot.
 
+The active implementation checklist and release gates are tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Important limitations
 
 - The 28 seeded QLC+ fixtures have provisional local personalities, all marked unverified. They remain blocked from physical output until each personality is reviewed and explicitly operator-confirmed. Unknown channel functions are not guessed. Physical output refuses unassigned or unconfirmed personalities, address conflicts, unsupported multi-break fixtures and missing universe routes.
