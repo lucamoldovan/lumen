@@ -27,7 +27,8 @@ export class LumenEngine {
       fixtures: structuredClone(this.state.fixtures),
       profiles: structuredClone(this.state.profiles),
       programmer: structuredClone(this.state.programmer),
-      playback: structuredClone(this.state.playback)
+      playback: structuredClone(this.state.playback),
+      ...(this.state.resolvedFixtures ? { resolvedFixtures: structuredClone(this.state.resolvedFixtures) } : {})
     };
   }
 
@@ -46,7 +47,7 @@ export class LumenEngine {
 
   setFixtures(fixtures) {
     if (!Array.isArray(fixtures)) throw new TypeError('Fixtures must be an array');
-    return this.commit({ fixtures: structuredClone(fixtures) });
+    return this.commit({ fixtures: structuredClone(fixtures), resolvedFixtures: undefined });
   }
 
   setProfiles(profiles) {
@@ -61,28 +62,28 @@ export class LumenEngine {
   }
 
   setProgrammerValue(fixtureIds, attribute, value) {
-    return this.commit({ programmer: setProgrammerValue(this.state.programmer, fixtureIds, attribute, value) });
+    return this.commit({ programmer: setProgrammerValue(this.state.programmer, fixtureIds, attribute, value), resolvedFixtures: undefined });
   }
 
   clearProgrammer(fixtureIds = null) {
-    return this.commit({ programmer: clearProgrammer(this.state.programmer, fixtureIds) });
+    return this.commit({ programmer: clearProgrammer(this.state.programmer, fixtureIds), resolvedFixtures: undefined });
   }
 
   undo() {
-    return this.commit({ programmer: undoProgrammer(this.state.programmer) });
+    return this.commit({ programmer: undoProgrammer(this.state.programmer), resolvedFixtures: undefined });
   }
 
   redo() {
-    return this.commit({ programmer: redoProgrammer(this.state.programmer) });
+    return this.commit({ programmer: redoProgrammer(this.state.programmer), resolvedFixtures: undefined });
   }
 
   recall(cue) {
     if (!cue || !cue.id) throw new TypeError('A cue with an ID is required');
-    return this.commit({ playback: recallCue(this.state.playback, cue, this.now()) });
+    return this.commit({ playback: recallCue(this.state.playback, cue, this.now()), resolvedFixtures: undefined });
   }
 
   release(cueId) {
-    return this.commit({ playback: beginReleaseCue(this.state.playback, cueId, this.now()) });
+    return this.commit({ playback: beginReleaseCue(this.state.playback, cueId, this.now()), resolvedFixtures: undefined });
   }
 
   tick(now = this.now()) {
