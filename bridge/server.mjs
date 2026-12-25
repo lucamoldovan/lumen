@@ -103,7 +103,7 @@ export function inspectDmxPacket(data) {
   if (p.length >= 18 && p.subarray(0, 8).toString('ascii') === 'Art-Net\0' && p.readUInt16LE(8) === 0x5000) {
     const length = p.readUInt16BE(16), version = p.readUInt16BE(10);
     const portAddress = ((p[15] & 0x7f) << 8) | p[14];
-    if (version < 14 || portAddress < 1 || length < 2 || length > 512 || length % 2 !== 0 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet header, Port-Address or length');
+    if (version < 14 || portAddress > 0x7fff || length < 2 || length > 512 || length % 2 !== 0 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet header, Port-Address or length');
     return { protocol: 'ART-NET', universe: portAddress };
   }
   if (p.length >= 126 && p.subarray(4, 16).toString('ascii') === 'ASC-E1.17\0\0\0') {
@@ -130,7 +130,7 @@ function sendDmx(state, universe, slots, onError = null) {
   const packet = state.protocol === 'ART-NET'
     ? buildArtDmxPacket({ universe, slots, sequence })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
-  const port = state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort;
+  const port = Number(route.port) || (state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort);
   (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe), error => { if (error) onError?.(error); });
 }
 function listUsbSerialPorts(socket) {
