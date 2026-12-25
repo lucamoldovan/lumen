@@ -7,7 +7,7 @@ const STORAGE_KEY = 'lumen.show.v1';
 const SCHEMA_VERSION = 2;
 
 export function createShowSnapshot(data = {}) {
-  return { schemaVersion: SCHEMA_VERSION, app: 'LUMEN', savedAt: new Date().toISOString(), fixtures: data.fixtures || [], scenes: data.scenes || [], cues: data.cues || [], cueTracks: Math.max(1, Number(data.cueTracks) || 1, Math.max(0, ...(data.cues || []).map(cue => Number(cue.track || 0) + 1))), attributePresets: data.attributePresets || [], midiBindings: data.midiBindings || [], oscBindings: data.oscBindings || [], buskPresets: data.buskPresets || [], buskManualColumns: data.buskManualColumns || [], customProfiles: data.customProfiles || [], phasers: data.phasers || [], output: data.output || {}, layouts: data.layouts || {} };
+  return { schemaVersion: SCHEMA_VERSION, app: 'LUMEN', savedAt: new Date().toISOString(), fixtures: data.fixtures || [], scenes: data.scenes || [], fixtureGroups: [...new Set([...(data.fixtureGroups || []), ...(data.fixtures || []).map(fixture => fixture.group).filter(Boolean)])], cues: data.cues || [], cueTracks: Math.max(1, Number(data.cueTracks) || 1, Math.max(0, ...(data.cues || []).map(cue => Number(cue.track || 0) + 1))), attributePresets: data.attributePresets || [], midiBindings: data.midiBindings || [], oscBindings: data.oscBindings || [], buskPresets: data.buskPresets || [], buskManualColumns: data.buskManualColumns || [], customProfiles: data.customProfiles || [], phasers: data.phasers || [], output: data.output || {}, layouts: data.layouts || {} };
 }
 
 export function validateShowSnapshot(snapshot) {
