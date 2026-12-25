@@ -182,6 +182,15 @@ test('output safety requires valid routing, operator confirmation and connected 
   assert.equal(armOutput(initial, { ...config, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '999.1.1.1' }] }, { operatorConfirmed: true, transportConnected: true }).ok, false);
 });
 
+test('failed output re-arm always leaves output safely disarmed and blacked out', () => {
+  const armed = armOutput(createOutputSafetyState(), { protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }, { operatorConfirmed: true, transportConnected: true });
+  assert.equal(armed.ok, true);
+  const failed = armOutput({ ...armed.state, blackout: false }, { protocol: 'ART-NET', routes: [] }, { operatorConfirmed: false, transportConnected: true });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.state.armed, false);
+  assert.equal(failed.state.blackout, true);
+  assert.equal(failed.state.simulation, true);
+});
 test('playback masters scale intensity while tracking carries prior cue attributes', () => {
   const cue = createCue('Full', { '1': { dim: 100, color: '#ff0000' } }, { id: 'master-cue' });
   let state = recallCue(createPlaybackState(), cue, 0);
