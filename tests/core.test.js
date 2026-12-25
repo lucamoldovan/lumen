@@ -132,6 +132,27 @@ test('playback applies fade-in interpolation and a timed release', () => {
   state = releaseCue(state, 'blue');
   assert.equal(Object.keys(state.playbacks).length, 0);
 });
+test('simultaneous playbacks respect HTP dimmer merge and LTP takeover', () => {
+  const base = [{ id: 1, dim: 20, color: '#000000' }];
+  const htp = createCue('HTP high', { '1': { dim: 80, color: '#ff0000' } }, { id: 'htp-high', priority: 'HTP' });
+  const ltp = createCue('LTP low', { '1': { dim: 35, color: '#0000ff' } }, { id: 'ltp-low', priority: 'LTP' });
+  let state = recallCue(createPlaybackState(), htp, 0);
+  state = recallCue(state, ltp, 1);
+  let frame = advancePlayback(base, state, 10);
+  assert.equal(frame.fixtures[0].dim, 35);
+  assert.equal(frame.fixtures[0].color, '#0000ff');
+  state = recallCue(createPlaybackState(), ltp, 0);
+  state = recallCue(state, htp, 1);
+  frame = advancePlayback(base, state, 10);
+  assert.equal(frame.fixtures[0].dim, 80);
+  assert.equal(frame.fixtures[0].color, '#ff0000');
+});
+test('recalling a cue snapshots its data rather than retaining caller-owned objects', () => {
+  const cue = createCue('Snapshot', { '1': { dim: 40 } }, { id: 'snapshot' });
+  const state = recallCue(createPlaybackState(), cue, 0);
+  cue.fixtureValues['1'].dim = 99;
+  assert.equal(state.playbacks.snapshot.cue.fixtureValues['1'].dim, 40);
+});
 test('phaser generates repeatable waveform values and fixture phase spread', () => {
   const phaser = createPhaser({ low: 0, high: 100, rate: 1, waveform: 'square', steps: 1 });
   assert.equal(evaluatePhaser(phaser, 0.1), 100);
