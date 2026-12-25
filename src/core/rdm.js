@@ -1,7 +1,7 @@
 const ARTNET_ID = new TextEncoder().encode('Art-Net\0');
 export function buildArtTodRequest(universe) {
   const value = Number(universe);
-  if (!Number.isInteger(value) || value < 1 || value > 32767) throw new RangeError('Art-Net universe must be 1–32767');
+  if (!Number.isInteger(value) || value < 0 || value > 32767) throw new RangeError('Art-Net Port-Address must be 0–32767');
   const portAddress = value;
   const packet = new Uint8Array(56);
   packet.set(ARTNET_ID, 0);
