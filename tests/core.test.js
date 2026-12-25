@@ -192,3 +192,11 @@ test('show snapshots preserve custom fixture groups and derive groups from fixtu
   assert.deepEqual(snapshot.fixtureGroups.sort(), ['Audience', 'Front Wash', 'Stage Left']);
   assert.equal(validateShowSnapshot(snapshot).valid, true);
 });
+
+test('show validation accepts scene icons and custom tile colors but rejects invalid metadata', () => {
+  const base = createShowSnapshot({ fixtures: [], scenes: [{ id: 1, name: 'Flash', icon: 'zap', tileColor: '#ff2244' }], fixtureGroups: ['Stage'] });
+  assert.equal(validateShowSnapshot(base).valid, true);
+  assert.equal(validateShowSnapshot({ ...base, scenes: [{ ...base.scenes[0], icon: 'emoji' }] }).valid, false);
+  assert.equal(validateShowSnapshot({ ...base, scenes: [{ ...base.scenes[0], tileColor: 'red' }] }).valid, false);
+  assert.equal(validateShowSnapshot({ ...base, fixtureGroups: [''] }).valid, false);
+});
