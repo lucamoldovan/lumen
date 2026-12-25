@@ -7,16 +7,16 @@ import { buildArtTodRequest } from '../src/core/rdm.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 
 test('ArtDmx packet encodes Port-Address zero and even slot length', () => {
-  const first = buildArtDmxPacket({ universe: 0, slots: Uint8Array.from([9, 8]) });
+  const first = buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([9, 8]) });
   assert.equal(first[14], 0);
   assert.equal(first[15], 0);
-  assert.deepEqual(inspectDmxPacket(first), { protocol: 'ART-NET', universe: 0 });
+  assert.deepEqual(inspectDmxPacket(first), { protocol: 'ART-NET', universe: 1, portAddress: 0 });
   const packet = buildArtDmxPacket({ universe: 2, slots: Uint8Array.from([1, 2, 3]) });
   assert.equal(packet.length, 22);
   assert.equal(new TextDecoder().decode(packet.slice(0, 8)), 'Art-Net\0');
   assert.equal(packet[8], 0x00);
   assert.equal(packet[9], 0x50);
-  assert.equal(packet[14], 2);
+  assert.equal(packet[14], 1);
   assert.equal(packet[15], 0);
   assert.equal(packet[17], 4);
   assert.deepEqual([...packet.slice(18)], [1, 2, 3, 0]);
@@ -63,11 +63,11 @@ test('sACN data packet has expected ACN identifier and DMP data section', () => 
 
 test('local bridge accepts only structurally valid Art-Net and sACN data packets', () => {
   const art = buildArtDmxPacket({ universe: 7, slots: new Uint8Array(512) });
-  assert.deepEqual(inspectDmxPacket(art), { protocol: 'ART-NET', universe: 7 });
+  assert.deepEqual(inspectDmxPacket(art), { protocol: 'ART-NET', universe: 7, portAddress: 6 });
   const sacn = buildSacnDataPacket({ universe: 23, slots: new Uint8Array(512), cid: new Uint8Array(16) });
   assert.deepEqual(inspectDmxPacket(sacn), { protocol: 'SACN', universe: 23 });
   assert.throws(() => inspectDmxPacket(art.slice(0, 20)), /length/);
-  const validZeroArt = buildArtDmxPacket({ universe: 0, slots: new Uint8Array(512) }); assert.deepEqual(inspectDmxPacket(validZeroArt), { protocol: 'ART-NET', universe: 0 });
+  assert.throws(() => buildArtDmxPacket({ universe: 0, slots: new Uint8Array(512) }), /LUMEN universe/);
   const badArt = Buffer.from(art); badArt.writeUInt16BE(12, 10); assert.throws(() => inspectDmxPacket(badArt), /header/);
   const badSacn = Buffer.from(sacn); badSacn.writeUInt32BE(9, 18); assert.throws(() => inspectDmxPacket(badSacn), /structure/);
   assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
@@ -81,8 +81,9 @@ test('Art-Net broadcast requires a directed broadcast address, never limited bro
   assert.equal(valid.valid, true);
 });
 
-test('Art-Net Port-Address zero is a valid route while sACN remains one-based', () => {
-  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 0, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, true);
+test('LUMEN route numbering stays one-based while Art-Net Port-Address zero is represented by universe one', () => {
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, true);
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 0, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, false);
   assert.equal(validateOutputConfig({ protocol: 'sACN', routes: [{ universe: 0, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, false);
 });
 test('Art-Net broadcast and sACN multicast routes resolve to protocol destinations', () => {
@@ -162,7 +163,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const firstFrame = waitForDmx(dmxReceiver, packet => packet.length >= 20 && packet[18] === 42 && packet[19] === 77);
   socket.send(Buffer.from(buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([42, 77]) })));
   const receivedFrame = await firstFrame;
-  assert.deepEqual(inspectDmxPacket(receivedFrame), { protocol: 'ART-NET', universe: 1 });
+  assert.deepEqual(inspectDmxPacket(receivedFrame), { protocol: 'ART-NET', universe: 1, portAddress: 0 });
   assert.deepEqual([...receivedFrame.slice(18, 20)], [42, 77]);
   const blackoutFrame = waitForDmx(dmxReceiver, packet => packet.length >= 530 && [...packet.slice(18)].every(value => value === 0));
   const blackoutAck = waitFor('blackout');
