@@ -106,6 +106,25 @@ test('local bridge decodes masked WebSocket client frames and retains partial fr
   assert.equal(partial.rest.length, 5);
 });
 
+test('WebSocket parser validates client framing and preserves fragmentation metadata', () => {
+  const encode = (opcode, payload, fin = true) => {
+    const body = Buffer.from(payload), mask = Buffer.from([1, 2, 3, 4]);
+    const header = Buffer.from([((fin ? 0x80 : 0) | opcode), 0x80 | body.length]);
+    const masked = Buffer.from(body.map((byte, index) => byte ^ mask[index & 3]));
+    return Buffer.concat([header, mask, masked]);
+  };
+  const first = parseClientFrames(encode(1, 'hel', false));
+  assert.equal(first.frames[0].fin, false);
+  assert.equal(first.frames[0].opcode, 1);
+  assert.equal(first.frames[0].payload.toString(), 'hel');
+  const second = parseClientFrames(encode(0, 'lo', true));
+  assert.equal(second.frames[0].fin, true);
+  assert.equal(second.frames[0].opcode, 0);
+  assert.equal(second.frames[0].payload.toString(), 'lo');
+  assert.throws(() => parseClientFrames(Buffer.from([0x81, 0x01, 0x41])), /must be masked/);
+  assert.throws(() => parseClientFrames(encode(9, 'x'.repeat(126))), /control frame/);
+  assert.throws(() => parseClientFrames(encode(3, 'x')), /opcode/);
+});
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
   let socket, osc, rdmUdp, dmxReceiver, sacnReceiver;
   dmxReceiver = dgram.createSocket('udp4');
