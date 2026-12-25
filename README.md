@@ -26,7 +26,7 @@ Vercel remains the web preview/deployment target. A browser deployment is not it
 | `src/core/dmxEngine.js` | 512-slot universe composition, fixture encoding and Grand Master dimmer scaling |
 | `src/core/playback.js` | Cue snapshots, playback recall/release and HTP dimmer resolution |
 | `src/core/commands.js` | Console command parsing |
-| `src/core/showStorage.js` | Versioned show snapshots, validation, browser save/load and JSON import/export |
+| `src/core/showStorage.js` | Versioned show snapshots, validation, browser save/load and JSON import/export, including custom fixture groups |
 | `src/core/protocols.js` | ArtDmx and sACN packet encoders plus authenticated WebSocket client |
 | `src/core/outputSafety.js` | Route validation, explicit operator arming, blackout and fail-safe frame gating |
 | `src/core/phaser.js` | Configurable waveform, steps, rate and phase-spread engine |
@@ -64,6 +64,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the core data flow, [docs/D
 ## MIDI, OSC and MVR
 
 MIDI input uses the browser Web MIDI API. OSC input is received by the local bridge on UDP port 8001 and forwarded to the browser over the authenticated WebSocket. The listener is loopback-only by default; remote controller IPs must be explicitly allowlisted. MVR patch export includes fixture identities, groups, DMX addresses and matrix-based placement, but does not embed GDTF personality files or geometry assets.
+
+
+## Live scenes, fixture groups and show timeline
+
+The Live workspace scene pool stores per-fixture attribute looks and supports renaming, custom tile colors, a library of inline SVG scene icons, duplication, deletion and copy-to-timeline. Copy a scene, then use **PASTE TO TIMELINE** to create a cue clip at the current playhead on track 1; the cue retains the scene snapshot and reference. Fixture groups are editable show data: create groups, rename them (which updates fixture assignments), delete them (fixtures move to Unassigned), and move selected fixtures between groups. Scene metadata and group definitions are included in the portable show snapshot.
 
 ## Important limitations
 
