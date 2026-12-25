@@ -122,6 +122,11 @@ export function resolveDmxDestination(route, protocol, universe) {
   }
   return '239.255.' + ((universe >> 8) & 255) + '.' + (universe & 255);
 }
+export function resolveDmxPort(route, protocol) {
+  const configured = Number(route?.port);
+  if (Number.isInteger(configured) && configured >= 1 && configured <= 65535) return configured;
+  return String(protocol).toUpperCase() === 'ART-NET' ? destinationArtNetPort : destinationSacnPort;
+}
 function sendDmx(state, universe, slots, onError = null) {
   const route = state.routes.find(item => item.enabled && Number(item.universe) === universe);
   if (!route) throw new Error('Universe ' + universe + ' is not enabled');
@@ -130,7 +135,7 @@ function sendDmx(state, universe, slots, onError = null) {
   const packet = state.protocol === 'ART-NET'
     ? buildArtDmxPacket({ universe, slots, sequence })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
-  const port = Number(route.port) || (state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort);
+  const port = resolveDmxPort(route, state.protocol);
   (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe), error => { if (error) onError?.(error); });
 }
 function listUsbSerialPorts(socket) {
@@ -202,7 +207,7 @@ function handle(socket, state, opcode, payload) {
     if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null }); return; }
     if (message.type === 'usb-list') { listUsbSerialPorts(socket); return; }
     if (message.type === 'artnet-discover') { const broadcast = String(message.broadcast || ''); if (!isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'artnet-discovery', ok: false, message: 'Enter the directed broadcast address for one of this computer’s active IPv4 interfaces' }); return; } artnetUdp.send(buildArtPollPacket(), 6454, broadcast, error => sendJson(socket, { type: 'artnet-discovery', ok: !error, broadcast, message: error?.message || 'ArtPoll sent · waiting up to 2 seconds for node replies' })); return; }
-    if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32767 || !isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter an Art-Net universe and a directed broadcast address for an active local IPv4 interface' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
+    if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 0 || universe > 32767 || !isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter an Art-Net universe and a directed broadcast address for an active local IPv4 interface' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
     if (message.type === 'arm') {
       if (String(message.protocol).toUpperCase() === 'DMX-USB') { openUsbOutput(socket, state, message); return; }
       const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
