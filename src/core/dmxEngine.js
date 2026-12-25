@@ -58,8 +58,6 @@ export function buildDmxUniverses(fixtures, profiles = [], { requireOperatorConf
     const validation = validateProfile(profile);
     if (validation.length) { warnings.push(`${fixture.name}: invalid profile · ${validation.join('; ')}`); continue; }
     if (address + profile.channels - 1 > DMX_SLOTS) { warnings.push(`${fixture.name}: footprint crosses universe boundary`); continue; }
-    const universe = universes.get(universeNumber) || createUniverse(universeNumber);
-    universes.set(universeNumber, universe);
     let conflict = false;
     for (let slot = address - 1; slot < address - 1 + profile.channels; slot++) {
       if (occupied.has(`${universeNumber}:${slot}`)) { warnings.push(`${fixture.name}: DMX address conflict at U${universeNumber} / ${slot + 1}`); conflict = true; break; }
@@ -72,6 +70,8 @@ export function buildDmxUniverses(fixtures, profiles = [], { requireOperatorConf
       warnings.push(`${fixture.name}: output skipped · ${encoded.warning || 'incomplete fixture encoding'}`);
       continue;
     }
+    const universe = universes.get(universeNumber) || createUniverse(universeNumber);
+    universes.set(universeNumber, universe);
     for (let index = 0; index < encoded.bytes.length; index++) {
       const slot = address - 1 + index;
       universe.slots[slot] = encoded.bytes[index];
