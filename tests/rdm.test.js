@@ -15,7 +15,9 @@ test('ArtTodRequest encodes the selected Art-Net Port-Address', () => {
   assert.equal(packet[24], 1);
   assert.throws(() => buildArtTodRequest(0), /LUMEN universe/);
   assert.throws(() => buildArtTodRequest(-1), /LUMEN universe/);
-  assert.throws(() => buildArtTodRequest(32768), /Port-Address/);
+  assert.equal(buildArtTodRequest(32768)[21], 0x7f);
+  assert.equal(buildArtTodRequest(32768)[24], 0xff);
+  assert.throws(() => buildArtTodRequest(32769), /LUMEN universe/);
 });
 test('ArtTodData parser extracts RDM UIDs, universe and gateway port metadata', () => {
   const packet = new Uint8Array(34);
