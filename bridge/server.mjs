@@ -59,7 +59,12 @@ function frame(opcode, payload = Buffer.alloc(0)) {
   const head = Buffer.alloc(4); head[0] = 0x80 | opcode; head[1] = 126; head.writeUInt16BE(data.length, 2);
   return Buffer.concat([head, data]);
 }
-function sendJson(socket, value) { if (!socket.destroyed) socket.write(frame(1, JSON.stringify(value))); }
+function sendJson(socket, value) {
+  if (socket.destroyed || !socket.writable) return false;
+  if (socket.writableLength > 1024 * 1024) { socket.destroy(new Error('LUMEN bridge client exceeded the outbound backpressure limit')); return false; }
+  try { return socket.write(frame(1, JSON.stringify(value))); }
+  catch (error) { socket.destroy(error); return false; }
+}
 function ipv4Number(address) {
   const parts = String(address).split('.');
   if (parts.length !== 4) return null;
@@ -266,7 +271,11 @@ server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'], origin = req.headers.origin, token = url.searchParams.get('token');
   const supplied = Buffer.from(token || ''), expected = Buffer.from(activeToken);
   const tokenOk = activeToken.length > 0 && supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
-  if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
+  const connectionTokens = String(req.headers.connection || '').toLowerCase().split(',').map(value => value.trim());
+  let validKey = false;
+  try { validKey = typeof key === 'string' && Buffer.from(key, 'base64').length === 16 && Buffer.from(key, 'base64').toString('base64') === key; } catch {}
+  const validUpgrade = req.method === 'GET' && req.headers.upgrade?.toLowerCase() === 'websocket' && connectionTokens.includes('upgrade') && req.headers['sec-websocket-version'] === '13' && validKey;
+  if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !validUpgrade) { socket.write('HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
   const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null }; let pending = Buffer.alloc(0); let fragmented = null;
