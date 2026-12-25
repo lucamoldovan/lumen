@@ -186,3 +186,9 @@ test('DMX composition does not count unsupported multi-break fixtures as patched
   assert.equal(result.universes.length, 0);
   assert.ok(result.warnings.some(warning => warning.includes('multiple DMX breaks')));
 });
+
+test('show snapshots preserve custom fixture groups and derive groups from fixture assignments', () => {
+  const snapshot = createShowSnapshot({ fixtures: [{ id: 1, group: 'Front Wash' }, { id: 2, group: 'Audience' }], scenes: [], fixtureGroups: ['Stage Left', 'Audience'] });
+  assert.deepEqual(snapshot.fixtureGroups.sort(), ['Audience', 'Front Wash', 'Stage Left']);
+  assert.equal(validateShowSnapshot(snapshot).valid, true);
+});
