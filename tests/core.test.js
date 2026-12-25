@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCommand } from '../src/core/commands.js';
 import { createProgrammer, setProgrammerValue, clearProgrammer, programmerFixtureValues } from '../src/core/programmer.js';
+import { LumenEngine } from '../src/core/engine.js';
 import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
 import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback, setPlaybackMaster, trackCueSnapshots, mergeCueValues } from '../src/core/playback.js';
@@ -199,4 +200,25 @@ test('show validation accepts scene icons and custom tile colors but rejects inv
   assert.equal(validateShowSnapshot({ ...base, scenes: [{ ...base.scenes[0], icon: 'emoji' }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...base, scenes: [{ ...base.scenes[0], tileColor: 'red' }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...base, fixtureGroups: [''] }).valid, false);
+});
+
+test('framework-independent LUMEN engine owns programmer, playback and DMX composition state', () => {
+  let clock = 0;
+  const engine = new LumenEngine({
+    now: () => clock,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  let notifications = 0;
+  const unsubscribe = engine.subscribe(snapshot => { notifications += 1; assert.ok(snapshot.revision > 0); });
+  engine.setProgrammerValue([1], 'dim', 75);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 191);
+  engine.setMaster(50);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 96);
+  engine.clearProgrammer();
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 0);
+  assert.ok(notifications >= 3);
+  unsubscribe();
+  const before = notifications;
+  engine.setMaster(100);
+  assert.equal(notifications, before);
 });
