@@ -235,7 +235,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const node = await nodeEvent; assert.equal(node.ip, '192.168.10.20'); assert.equal(node.shortName, 'TEST NODE'); assert.equal(node.numPorts, 1);
   assert.equal(buildArtTodRequest(1).length, 56);
   assert.throws(() => buildArtTodRequest(0), /LUMEN universe/);
-  assert.throws(() => buildArtTodRequest(-1), /Port-Address/);
+  assert.throws(() => buildArtTodRequest(-1), /LUMEN universe/);
 });
 
 test('configured route UDP ports are honoured with protocol defaults as fallback', () => {
