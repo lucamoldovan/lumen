@@ -177,3 +177,12 @@ test('playback masters scale intensity while tracking carries prior cue attribut
   const untracked = trackCueSnapshots([{ fixtureValues: { '1': { color: '#ff0000' } } }, { track: false, fixtureValues: { '1': { dim: 50 } } }]);
   assert.deepEqual(untracked[1].trackedValues['1'], { dim: 50 });
 });
+
+test('DMX composition does not count unsupported multi-break fixtures as patched', () => {
+  const profile = { id: 'multi-break-test', name: 'Multi Break Test', channels: 1, attributes: { dim: { offset: 0 } } };
+  const result = buildDmxUniverses([
+    { id: 1, name: 'Unsupported multi-break', uni: 1, addr: 1, profileId: profile.id, multiBreak: true, dim: 100 },
+  ], [profile]);
+  assert.equal(result.universes.length, 0);
+  assert.ok(result.warnings.some(warning => warning.includes('multiple DMX breaks')));
+});
