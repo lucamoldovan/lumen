@@ -136,10 +136,10 @@ export function resolveDmxDestination(route, protocol, universe) {
   }
   return '239.255.' + ((universe >> 8) & 255) + '.' + (universe & 255);
 }
-export function resolveDmxPort(route, protocol) {
+export function resolveDmxPort(route, protocol, defaults = { artnet: 6454, sacn: 5568 }) {
   const configured = Number(route?.port);
-  if (Number.isInteger(configured) && configured >= 1 && configured <= 65535) return configured;
-  return String(protocol).toUpperCase() === 'ART-NET' ? destinationArtNetPort : destinationSacnPort;
+  if (route?.port !== undefined && route?.port !== null && route?.port !== '' && Number.isInteger(configured) && configured >= 1 && configured <= 65535) return configured;
+  return String(protocol).toUpperCase() === 'ART-NET' ? defaults.artnet : defaults.sacn;
 }
 function sendDmx(state, universe, slots, onError = null) {
   const route = state.routes.find(item => item.enabled && Number(item.universe) === universe);
@@ -149,7 +149,7 @@ function sendDmx(state, universe, slots, onError = null) {
   const packet = state.protocol === 'ART-NET'
     ? buildArtDmxPacket({ universe, slots, sequence })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
-  const port = resolveDmxPort(route, state.protocol);
+  const port = resolveDmxPort(route, state.protocol, { artnet: destinationArtNetPort, sacn: destinationSacnPort });
   (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe), error => { if (error) onError?.(error); });
 }
 function listUsbSerialPorts(socket) {
