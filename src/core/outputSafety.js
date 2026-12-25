@@ -9,8 +9,10 @@ export function validateOutputConfig(config = {}) {
   for (const route of config.routes || []) {
     if (!route || typeof route !== 'object') { errors.push('An output route is malformed'); continue; }
     const universe = Number(route.universe);
-    const max = String(config.protocol).toUpperCase() === 'SACN' ? 63999 : 32767;
-    if (!Number.isInteger(universe) || universe < 1 || universe > max) errors.push(`Invalid output universe: ${route.universe}`);
+    const protocol = String(config.protocol).toUpperCase();
+    const min = protocol === 'ART-NET' ? 0 : 1;
+    const max = protocol === 'SACN' ? 63999 : 32767;
+    if (!Number.isInteger(universe) || universe < min || universe > max) errors.push(`Invalid output universe: ${route.universe}`);
     if (seen.has(universe)) errors.push(`Duplicate output universe: ${universe}`);
     seen.add(universe);
     if (route.enabled && !['Unicast', 'Broadcast', 'Multicast'].includes(route.mode)) errors.push(`Universe ${universe}: unsupported routing mode`);
