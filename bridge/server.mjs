@@ -84,17 +84,31 @@ function isDirectedBroadcast(address) {
 export function parseClientFrames(buffer) {
   const frames = []; let offset = 0;
   while (buffer.length - offset >= 2) {
-    const a = buffer[offset], b = buffer[offset + 1];
-    if ((a & 0x70) !== 0 || (b & 0x80) === 0) throw new Error('Invalid WebSocket client frame');
-    let length = b & 0x7f, head = 2;
-    if (length === 126) { if (buffer.length - offset < 4) break; length = buffer.readUInt16BE(offset + 2); head = 4; }
-    else if (length === 127) { if (buffer.length - offset < 10) break; const n = buffer.readBigUInt64BE(offset + 2); if (n > 65536n) throw new Error('WebSocket frame too large'); length = Number(n); head = 10; }
+    const first = buffer[offset], second = buffer[offset + 1];
+    const fin = (first & 0x80) !== 0, rsv = first & 0x70, opcode = first & 0x0f;
+    if (rsv !== 0) throw new Error('WebSocket extensions are not negotiated');
+    if ((second & 0x80) === 0) throw new Error('WebSocket client frames must be masked');
+    if (![0, 1, 2, 8, 9, 10].includes(opcode)) throw new Error('Invalid WebSocket opcode');
+    let length = second & 0x7f, head = 2;
+    if (length === 126) {
+      if (buffer.length - offset < 4) break;
+      length = buffer.readUInt16BE(offset + 2); head = 4;
+      if (length < 126) throw new Error('Non-canonical WebSocket payload length');
+    } else if (length === 127) {
+      if (buffer.length - offset < 10) break;
+      const n = buffer.readBigUInt64BE(offset + 2);
+      if (n < 65536n || n > 65536n) throw new Error('Invalid or oversized WebSocket payload length');
+      length = Number(n); head = 10;
+    }
+    const control = opcode >= 8;
+    if (control && (!fin || length > 125)) throw new Error('Invalid WebSocket control frame');
     if (length > 65536) throw new Error('WebSocket frame too large');
     if (buffer.length - offset < head + 4 + length) break;
     const mask = buffer.subarray(offset + head, offset + head + 4);
     const payload = Buffer.from(buffer.subarray(offset + head + 4, offset + head + 4 + length));
     for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
-    frames.push({ opcode: a & 15, payload }); offset += head + 4 + length;
+    if (opcode === 8 && payload.length === 1) throw new Error('Invalid WebSocket close payload');
+    frames.push({ opcode, fin, payload }); offset += head + 4 + length;
   }
   return { frames, rest: buffer.subarray(offset) };
 }
@@ -255,8 +269,24 @@ server.on('upgrade', (req, socket) => {
   if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
-  const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null }; let pending = Buffer.alloc(0);
-  socket.on('data', chunk => { try { const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
+  const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null }; let pending = Buffer.alloc(0); let fragmented = null;
+  socket.on('data', chunk => { try {
+    if (pending.length + chunk.length > 131100) throw new Error('WebSocket receive buffer limit exceeded');
+    const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest;
+    for (const item of parsed.frames) {
+      if (item.opcode >= 8) { handle(socket, state, item.opcode, item.payload); continue; }
+      if (item.opcode === 0) {
+        if (!fragmented) throw new Error('Unexpected WebSocket continuation frame');
+        if (fragmented.payload.length + item.payload.length > 65536) throw new Error('WebSocket message too large');
+        fragmented.payload = Buffer.concat([fragmented.payload, item.payload]);
+        if (item.fin) { handle(socket, state, fragmented.opcode, fragmented.payload); fragmented = null; }
+      } else {
+        if (fragmented) throw new Error('New WebSocket data frame before fragmented message completed');
+        if (item.fin) handle(socket, state, item.opcode, item.payload);
+        else fragmented = { opcode: item.opcode, payload: Buffer.from(item.payload) };
+      }
+    }
+  } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
   clients.add(socket); clientStates.set(socket, state);
   socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { blackout(state); } finally { state.armed = false; state.latestFrames?.clear(); if (state.usbWorker?.stdin?.writable) { try { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); } catch {} state.usbWorker = null; } } });
   sendJson(socket, { type: 'connected', host: HOST, port: PORT });
