@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge } from '../src/core/protocols.js';
+import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge, lumenUniverseToArtNetPortAddress, artNetPortAddressToLumenUniverse } from '../src/core/protocols.js';
 import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
 import { buildArtTodRequest } from '../src/core/rdm.js';
@@ -73,6 +73,16 @@ test('local bridge accepts only structurally valid Art-Net and sACN data packets
   assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
 });
 
+test('LUMEN and Art-Net universe conversion covers the full 15-bit Port-Address range', () => {
+  assert.equal(lumenUniverseToArtNetPortAddress(1), 0);
+  assert.equal(lumenUniverseToArtNetPortAddress(32768), 32767);
+  assert.equal(artNetPortAddressToLumenUniverse(0), 1);
+  assert.equal(artNetPortAddressToLumenUniverse(32767), 32768);
+  assert.throws(() => lumenUniverseToArtNetPortAddress(0), /LUMEN universe/);
+  assert.throws(() => artNetPortAddressToLumenUniverse(32768), /Port-Address/);
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 32768, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, true);
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 32769, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, false);
+});
 test('Art-Net broadcast requires a directed broadcast address, never limited broadcast', () => {
   const invalid = validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Broadcast', destination: '255.255.255.255' }] });
   assert.equal(invalid.valid, false);
