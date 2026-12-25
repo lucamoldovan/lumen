@@ -1,43 +1,49 @@
-# LUMEN build checklist and product roadmap
+# LUMEN product and engineering roadmap
 
-This is the working engineering checklist. Completed items describe implemented software, not physical hardware certification.
+This document tracks implementation status and release gates. A checked item means the software capability is implemented; it does not imply physical hardware certification.
 
-## Console workflow
+## Console and show workflow
 
-- [x] Preserve the dark, console-first Live workspace.
-- [x] Store scenes from the current selected fixtures and their attribute values.
-- [x] Rename scenes.
-- [x] Set an independent custom tile color for each scene.
-- [x] Choose a proper inline SVG icon for each scene (flash, rainbow, sun, moon, waves, effects, music, fire, snow, pulse, spotlight, blackout and color).
-- [x] Duplicate and delete scenes.
-- [x] Copy a scene and paste it into the show timeline as a cue at the current playhead.
-- [x] Resolve scene values into the cue snapshot so the timeline clip recalls the look even if the source scene is later edited.
-- [x] Create fixture groups, rename them, delete them and move selected fixtures between groups.
-- [x] Persist custom group definitions and scene metadata in show files.
-- [x] Validate scene icon/color metadata and group definitions during show import.
-- [ ] Replace prompt-based group/scene renaming with a consistent inline inspector or edit dialog.
+- [x] Browser-based console with a dark, console-first workspace layout.
+- [x] Patch and fixture selection workflows.
+- [x] Create, rename and delete fixture groups.
+- [x] Store fixture looks in the Live scene pool.
+- [x] Rename, duplicate and delete stored scenes.
+- [x] Custom scene tile colours and inline SVG icons.
+- [x] Copy a scene and insert its snapshot into the show timeline.
+- [x] Persist scene metadata and custom group definitions in show snapshots.
+- [x] Validate scene metadata and group definitions during show import.
+- [x] Busking palette presets, saved looks and manual columns.
+- [x] Context-menu actions for saved busking looks and manual columns.
+- [x] In-app fixture-group creation dialog.
+- [x] Timeline cue insertion, selection, editing, duplication and deletion.
+- [x] Multiple timeline tracks, clip movement, duration editing and playhead navigation.
+- [ ] Replace remaining prompt/confirm-based scene and cue editing with consistent in-app dialogs.
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
-- [ ] Add a visual cue-to-scene link inspector and explicit "update cue from scene" workflow.
-
-## Timeline and playback
-
-- [x] Place cue clips on multiple tracks.
-- [x] Drag clips, resize durations and scrub the playhead.
-- [x] Paste a copied scene into track 1 at the playhead.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
-- [ ] Add copy/paste and duplicate for existing cue clips, including multi-select.
+- [ ] Add a visual cue-to-scene link inspector and explicit update-from-scene workflow.
+
+## Timeline and playback engine
+
+- [x] Cue snapshots with per-fixture attribute values.
+- [x] HTP dimmer and LTP non-intensity resolution.
+- [x] Cue fade/release interpolation and tracking snapshots.
+- [x] Phaser waveform, step, rate and phase-spread primitives.
 - [ ] Add snap/grid settings, zoom, loop regions and range markers.
-- [ ] Add cue track rename, color, mute/solo and reorder.
-- [ ] Add robust overlap/priority behavior for simultaneous cues on the same fixtures.
+- [ ] Add track rename, colour, mute/solo and reorder.
+- [ ] Add robust overlap/priority behaviour for simultaneous cues on the same fixtures.
 - [ ] Add full cue-part support, per-executor priorities and multiple independent playback stacks.
 - [ ] Add timeline keyboard navigation and a complete undo history.
 
-## Fixture patch and profiles
+## Patch and fixture personalities
 
-- [ ] Confirm the actual universe assignment for every fixture; current seed assumes Universe 1.
-- [ ] Verify every local personality against the exact manufacturer manual and fixture operating mode.
-- [ ] Confirm the LS90 pan/tilt coarse/fine mapping, directions, beam and control channels.
+- [x] Fixture personality schema and JSON import/export.
+- [x] Open Fixture Library JSON personality import.
+- [x] Patch address and profile validation.
+- [ ] Confirm the actual universe assignment for every fixture; current starter patch assumes Universe 1.
+- [ ] Verify every local personality against the exact manufacturer manual and operating mode.
+- [ ] Confirm LS90 pan/tilt coarse/fine mapping, directions, beam and control channels.
 - [ ] Confirm each stage wash and front spot channel map, including unknown macro/function slots.
 - [ ] Verify all ten LED bar channel layouts and implement independent 8-segment RGB programming.
 - [ ] Add a patch audit report for overlaps, gaps, unverified profiles and universe boundaries.
@@ -45,29 +51,46 @@ This is the working engineering checklist. Completed items describe implemented 
 
 ## Output and hardware
 
+- [x] Art-Net 4 ArtDmx packet encoder and local UDP forwarding.
+- [x] sACN / E1.31 packet encoder and local UDP forwarding.
+- [x] Authenticated loopback WebSocket between browser and local service.
+- [x] Explicit output arming, route validation, blackout, disarm and stale-frame watchdog.
+- [x] Art-Net node discovery and read-only RDM Table-of-Devices discovery.
 - [ ] Prove Art-Net output with a DMX monitor and one non-critical fixture.
-- [ ] Verify node Port-Address, destination, NIC routing and source-loss behavior.
+- [ ] Verify node Port-Address, destination, NIC routing and source-loss behaviour.
 - [ ] Implement explicit network interface binding and stronger transport health reporting.
-- [ ] Stress-test browser suspension, local bridge restart, network loss and client backpressure.
+- [ ] Stress-test browser suspension, local service restart, network loss and client backpressure.
 - [ ] Identify the exact FT232R adapter model/protocol and verify the DMX waveform with a monitor.
 - [ ] Test USB break/MAB timing, 512 slots, refresh stability, disconnect and shutdown on Windows.
 - [ ] Complete blackout, disarm, process-exit and cable-loss commissioning before full-rig use.
 - [ ] Run a one-universe, one-fixture rehearsal before expanding to the full patch.
 
+## Interoperability and external control
+
+- [x] Web MIDI input parsing and learnable command mappings.
+- [x] OSC packet parsing and local UDP input forwarding with source-IP allowlisting.
+- [x] MVR patch/layout import and export.
+- [x] Open Fixture Library personality import.
+- [x] Art-Net RDM Table-of-Devices discovery codecs.
+- [ ] Implement RDM GET/SET and assess RDMnet support.
+- [ ] Expand MVR/GDTF interoperability, including embedded personality and geometry resources.
+
 ## Engineering quality
 
-- [ ] Break the large App.jsx component into tested workspace components and hooks without changing the established console layout.
-- [ ] Add UI end-to-end tests for scene editing, group operations, timeline paste and show import/export.
+- [x] Node.js automated test suite for core logic and protocol/output integration.
+- [x] GitHub Actions checks for install, lint, test and production build.
+- [ ] Break the large `src/App.jsx` component into tested workspace components and hooks without changing the established console layout.
+- [ ] Add UI end-to-end tests for scene editing, group operations, timeline workflows and show import/export.
 - [ ] Add Windows-specific automated tests for the serial worker where practical.
 - [ ] Add hardware-in-the-loop tests with a DMX monitor or protocol test fixture.
 - [ ] Keep README, architecture, audit and commissioning documents current with each output change.
 
 ## Release gates
 
-1. **UI workflow gate:** scene/group/cue interactions pass regression tests and survive save, reload, export and import.
-2. **Software output gate:** lint, unit tests, production build and local bridge integration tests pass.
-3. **Bench gate:** one known-good Art-Net node, DMX monitor and one fixture pass channel, blackout and loss tests.
-4. **Full-rig gate:** all fixture profiles, addresses, universes, node ports and loss behaviors are verified and recorded.
-5. **Show gate:** full rehearsal is completed with a known-good show backup and a tested emergency blackout procedure.
+1. **UI workflow:** console interactions pass regression tests and survive save, reload, export and import.
+2. **Software output:** lint, unit tests, production build and local output integration tests pass.
+3. **Bench commissioning:** one known-good Art-Net node, DMX monitor and one fixture pass channel, blackout and loss tests.
+4. **Full-rig commissioning:** all fixture profiles, addresses, universes, node ports and loss behaviours are verified and recorded.
+5. **Show readiness:** a full rehearsal is completed with a known-good show backup and a tested emergency blackout procedure.
 
-Do not skip a gate because the interface looks complete or a network/serial socket reports a successful write.
+Do not skip a release gate because the interface looks complete or a network/serial socket reports a successful write.
