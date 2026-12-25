@@ -109,7 +109,9 @@ test('local bridge decodes masked WebSocket client frames and retains partial fr
 test('WebSocket parser validates client framing and preserves fragmentation metadata', () => {
   const encode = (opcode, payload, fin = true) => {
     const body = Buffer.from(payload), mask = Buffer.from([1, 2, 3, 4]);
-    const header = Buffer.from([((fin ? 0x80 : 0) | opcode), 0x80 | body.length]);
+    const header = body.length < 126
+      ? Buffer.from([((fin ? 0x80 : 0) | opcode), 0x80 | body.length])
+      : Buffer.from([((fin ? 0x80 : 0) | opcode), 0xfe, (body.length >> 8) & 255, body.length & 255]);
     const masked = Buffer.from(body.map((byte, index) => byte ^ mask[index & 3]));
     return Buffer.concat([header, mask, masked]);
   };
