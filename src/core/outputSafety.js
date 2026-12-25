@@ -30,9 +30,10 @@ export function createOutputSafetyState() {
 
 export function armOutput(state, config, { operatorConfirmed = false, transportConnected = false } = {}) {
   const validation = validateOutputConfig(config);
-  if (!operatorConfirmed) return { state: { ...state, armed: false }, ok: false, errors: ['Explicit operator confirmation is required'] };
-  if (!transportConnected) return { state: { ...state, armed: false, transportConnected: false }, ok: false, errors: ['Output transport is not connected'] };
-  if (!validation.valid) return { state: { ...state, armed: false }, ok: false, errors: validation.errors };
+  const safeState = { ...disarmOutput(state), transportConnected: Boolean(transportConnected) };
+  if (!operatorConfirmed) return { state: safeState, ok: false, errors: ['Explicit operator confirmation is required'] };
+  if (!transportConnected) return { state: safeState, ok: false, errors: ['Output transport is not connected'] };
+  if (!validation.valid) return { state: safeState, ok: false, errors: validation.errors };
   return { state: { ...state, armed: true, blackout: false, simulation: false, transportConnected: true }, ok: true, errors: [] };
 }
 
