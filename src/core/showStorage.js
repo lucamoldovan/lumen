@@ -16,6 +16,7 @@ export function validateShowSnapshot(snapshot) {
   if (![1, SCHEMA_VERSION].includes(snapshot.schemaVersion)) return { valid: false, errors: ['Unsupported LUMEN show-file version'] };
   if (!Array.isArray(snapshot.fixtures) || !Array.isArray(snapshot.scenes)) return { valid: false, errors: ['Show file is missing fixtures or scenes'] };
   if (snapshot.fixtureGroups !== undefined && (!Array.isArray(snapshot.fixtureGroups) || snapshot.fixtureGroups.some(group => typeof group !== 'string' || !group.trim()))) return { valid: false, errors: ['Fixture groups must be an array of non-empty names'] };
+  const errors = [];
   const sceneIcons = new Set(['palette', 'zap', 'rainbow', 'sun', 'moon', 'waves', 'sparkles', 'music', 'flame', 'snowflake', 'pulse', 'spotlight', 'circle-off']);
   for (const [index, scene] of snapshot.scenes.entries()) {
     if (!scene || typeof scene !== 'object' || Array.isArray(scene)) { errors.push('Scene ' + (index + 1) + ' is malformed'); continue; }
@@ -24,7 +25,7 @@ export function validateShowSnapshot(snapshot) {
     if (scene.icon !== undefined && !sceneIcons.has(scene.icon)) errors.push('Scene ' + (scene.name || index + 1) + ' has an unsupported icon');
   }
   if (snapshot.cueTracks !== undefined && (!Number.isInteger(snapshot.cueTracks) || snapshot.cueTracks < 1 || snapshot.cueTracks > 128)) return { valid: false, errors: ['Cue track count must be an integer from 1 to 128'] };
-  const errors = [], ids = new Set(), profileIds = new Set([...GENERIC_PROFILES, ...LOCAL_SHOW_PROFILES].map(profile => profile.id)), occupied = new Map();
+  const ids = new Set(), profileIds = new Set([...GENERIC_PROFILES, ...LOCAL_SHOW_PROFILES].map(profile => profile.id)), occupied = new Map();
   for (const key of ['cues', 'attributePresets', 'midiBindings', 'oscBindings', 'buskPresets', 'buskManualColumns', 'customProfiles', 'phasers']) if (snapshot[key] !== undefined && !Array.isArray(snapshot[key])) errors.push(`${key} must be an array`);
   for (const fixture of snapshot.fixtures) {
     if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) { errors.push('A fixture record is malformed'); continue; }
