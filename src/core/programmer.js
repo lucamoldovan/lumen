@@ -1,11 +1,11 @@
-const ATTRIBUTE_KEYS = new Set(['dim', 'pan', 'tilt', 'color', 'red', 'green', 'blue', 'white', 'amber', 'uv', 'gobo', 'beam', 'zoom', 'focus', 'shutter', 'strobe', 'prism']);
+const isSafeAttribute = attribute => typeof attribute === 'string' && /^[a-z][a-zA-Z0-9_]*$/.test(attribute) && !['constructor', 'prototype', '__proto__'].includes(attribute);
 
 export function createProgrammer() {
   return { values: {}, order: [], undo: [], redo: [], mode: 'LIVE' };
 }
 
 export function setProgrammerValue(programmer, fixtureIds, attribute, value) {
-  if (!ATTRIBUTE_KEYS.has(attribute)) throw new Error(`Unsupported programmer attribute: ${attribute}`);
+  if (!isSafeAttribute(attribute)) throw new Error(`Unsupported programmer attribute: ${attribute}`);
   const values = { ...programmer.values };
   const order = [...programmer.order];
   const undo = [...programmer.undo, programmer.values].slice(-50);
