@@ -85,12 +85,13 @@ export class LumenEngine {
   recall(cue) {
     if (!cue || !cue.id) throw new TypeError('A cue with an ID is required');
     const now = this.now();
-    const active = Object.keys(this.state.playback.playbacks || {}).length > 0
-      ? advancePlayback(this.state.fixtures, this.state.playback, now).fixtures
-      : this.state.fixtures;
-    const current = mergeProgrammerIntoFixtures(active, this.state.programmer);
+    const hasActivePlayback = Object.keys(this.state.playback.playbacks || {}).length > 0;
+    const frame = hasActivePlayback
+      ? advancePlayback(this.state.fixtures, this.state.playback, now)
+      : { fixtures: this.state.fixtures, playback: this.state.playback };
+    const current = mergeProgrammerIntoFixtures(frame.fixtures, this.state.programmer);
     const startValues = Object.fromEntries(current.map(fixture => [String(fixture.id), structuredClone(fixture)]));
-    return this.commit({ playback: recallCue(this.state.playback, { ...cue, startValues }, now), resolvedFixtures: undefined });
+    return this.commit({ playback: recallCue(frame.playback, { ...cue, startValues }, now), resolvedFixtures: undefined });
   }
 
   setPlaybackMaster(cueId, value) {
