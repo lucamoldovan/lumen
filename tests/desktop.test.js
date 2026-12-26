@@ -24,6 +24,7 @@ test('desktop renderer keeps Electron privileges isolated', async () => {
   assert.match(main, /assertTrustedRenderer/);
   assert.match(main, /randomBytes\(32\)/);
   assert.match(main, /startDevelopmentServer/);
+  assert.match(main, /npm_node_execpath/);
   assert.match(main, /LUMEN_BRIDGE_WORKER_PATH/);
   assert.match(preload, /contextBridge\.exposeInMainWorld/);
   assert.doesNotMatch(preload, /require\s*\(|process\.env/);
@@ -74,4 +75,16 @@ test('desktop bridge starts on loopback and releases every socket cleanly', asyn
     await stopBridge();
   }
   assert.equal(bridge.listening, false);
+});
+
+test('desktop scripts and lockfile describe a reproducible Electron toolchain', async () => {
+  const pkg = JSON.parse(await read('package.json'));
+  const lock = JSON.parse(await read('package-lock.json'));
+  assert.equal(pkg.main, 'desktop/main.mjs');
+  assert.equal(pkg.scripts.desktop, 'electron .');
+  assert.match(pkg.scripts['desktop:dist'], /electron-builder --win nsis --x64/);
+  assert.ok(pkg.devDependencies.electron);
+  assert.ok(pkg.devDependencies['electron-builder']);
+  assert.equal(lock.packages[''].devDependencies.electron, pkg.devDependencies.electron);
+  assert.equal(lock.packages[''].devDependencies['electron-builder'], pkg.devDependencies['electron-builder']);
 });
