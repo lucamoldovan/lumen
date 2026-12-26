@@ -294,6 +294,19 @@ test('LumenEngine keeps programmer values above cue playback in the live merge',
   assert.equal(engine.tick().resolvedFixtures[0].dim, 80);
 });
 
+test('overlapping cue fade-in starts from the currently active live look', () => {
+  let clock = 0;
+  const engine = new LumenEngine({
+    now: () => clock,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'first', fixtureValues: { '1': { dim: 80 } } });
+  engine.tick();
+  engine.recall({ id: 'second', fixtureValues: { '1': { dim: 20 } }, fadeIn: 2 });
+  clock = 1000;
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 50);
+});
+
 test('LumenEngine drives cue fades, per-cue masters and releases through its playback state', () => {
   let clock = 0;
   const engine = new LumenEngine({
