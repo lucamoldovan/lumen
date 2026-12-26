@@ -55,6 +55,11 @@ export class LumenEngine {
     return this.commit({ profiles: structuredClone(profiles) });
   }
 
+  setProgrammer(programmer) {
+    if (!programmer || typeof programmer !== 'object' || Array.isArray(programmer)) throw new TypeError('Programmer state must be an object');
+    return this.commit({ programmer: structuredClone(programmer), resolvedFixtures: undefined });
+  }
+
   setMaster(value) {
     const master = Number(value);
     if (!Number.isFinite(master)) throw new TypeError('Grand Master must be a finite number');
