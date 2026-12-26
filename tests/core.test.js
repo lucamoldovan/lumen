@@ -53,6 +53,14 @@ test('programmer tracks fixture attributes independently and clears safely', () 
   assert.deepEqual(programmerFixtureValues(programmer, 1), {});
   assert.deepEqual(programmerFixtureValues(programmer, 2), { dim: 75 });
 });
+test('programmer accepts safe custom personality attributes and rejects prototype keys', () => {
+  let programmer = createProgrammer();
+  programmer = setProgrammerValue(programmer, [1], 'colorTemperature', 4200);
+  assert.deepEqual(programmerFixtureValues(programmer, 1), { colorTemperature: 4200 });
+  assert.throws(() => setProgrammerValue(programmer, [1], '__proto__', {}), /Unsupported programmer attribute/);
+  assert.throws(() => setProgrammerValue(programmer, [1], 'bad attribute', 1), /Unsupported programmer attribute/);
+});
+
 test('fixture profiles reject overlapping channels and normalize 16-bit mappings', () => {
   const profile = { id: 'custom-head', name: 'Custom Head', channels: 3, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 }, dim: { offset: 2 } } };
   assert.deepEqual(validateProfile(profile), []);
@@ -244,6 +252,132 @@ test('show validation accepts scene icons and custom tile colors but rejects inv
   assert.equal(validateShowSnapshot({ ...base, scenes: [{ ...base.scenes[0], icon: 'emoji' }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...base, scenes: [{ ...base.scenes[0], tileColor: 'red' }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...base, fixtureGroups: [''] }).valid, false);
+});
+
+test('LUMEN engine composition uses its authoritative programmer, master and current profiles', () => {
+  const profile = { id: 'engine-rgb', name: 'Engine RGB', channels: 3, attributes: { red: { offset: 0 }, green: { offset: 1 }, blue: { offset: 2 } } };
+  const engine = new LumenEngine({
+    now: () => 0,
+    fixtures: [{ id: 1, name: 'RGB', uni: 1, addr: 1, profileId: profile.id, personalityConfirmed: true, red: 0, green: 0, blue: 0 }],
+    profiles: [profile]
+  });
+  engine.setProgrammerValue([1], 'red', 200);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 200);
+  engine.setMaster(50);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 200);
+  const invalid = { ...profile, attributes: { red: { offset: 3 }, green: { offset: 1 }, blue: { offset: 2 } } };
+  engine.setProfiles([invalid]);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes.length, 0);
+  assert.ok(engine.compose({ requireOperatorConfirmation: true }).warnings.some(warning => warning.includes('invalid profile')));
+});
+
+test('engine composition resolves active cues immediately after programmer or profile invalidation', () => {
+  const engine = new LumenEngine({
+    now: () => 100,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'live-cue', fixtureValues: { '1': { dim: 80 } } });
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 204);
+  engine.setProgrammerValue([1], 'dim', 20);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 51);
+});
+
+test('LumenEngine keeps programmer values above cue playback in the live merge', () => {
+  const engine = new LumenEngine({
+    now: () => 10,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.setProgrammerValue([1], 'dim', 20);
+  engine.recall({ id: 'cue-priority', fixtureValues: { '1': { dim: 80 } } });
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 20);
+  engine.clearProgrammer();
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 80);
+});
+
+test('overlapping cue fade-in starts from the currently active live look', () => {
+  let clock = 0;
+  const engine = new LumenEngine({
+    now: () => clock,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'first', fixtureValues: { '1': { dim: 80 } } });
+  engine.tick();
+  engine.recall({ id: 'second', fixtureValues: { '1': { dim: 20 } }, fadeIn: 2 });
+  clock = 1000;
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 50);
+});
+
+test('releasing a cue fades back to another still-active playback instead of base look', () => {
+  let clock = 0;
+  const engine = new LumenEngine({
+    now: () => clock,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'underlay', fixtureValues: { '1': { dim: 40 } } });
+  engine.tick();
+  engine.recall({ id: 'top', fixtureValues: { '1': { dim: 100 } }, fadeOut: 2 });
+  engine.tick();
+  engine.release('top');
+  clock = 1000;
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 70);
+  clock = 2000;
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 40);
+});
+
+test('LumenEngine drives cue fades, per-cue masters and releases through its playback state', () => {
+  let clock = 0;
+  const engine = new LumenEngine({
+    now: () => clock,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'cue-1', fixtureValues: { '1': { dim: 100 } }, fadeIn: 2, fadeOut: 1, priority: 'LTP' });
+  clock = 1000;
+  let frame = engine.tick();
+  assert.equal(frame.resolvedFixtures[0].dim, 50);
+  engine.setPlaybackMaster('cue-1', 50);
+  clock = 1500;
+  frame = engine.tick();
+  assert.equal(frame.resolvedFixtures[0].dim, 37.5);
+  engine.release('cue-1');
+  clock = 2000;
+  frame = engine.tick();
+  assert.equal(frame.resolvedFixtures[0].dim, 18.75);
+  clock = 2500;
+  frame = engine.tick();
+  assert.equal(frame.resolvedFixtures[0].dim, 0);
+  assert.equal(Object.keys(frame.playback.playbacks).length, 0);
+});
+
+test('cue color fade-in starts from neutral white when the base fixture has no color value', () => {
+  const cue = createCue('Blue', { '1': { color: '#0000ff' } }, { id: 'color-fade', fadeIn: 2 });
+  const state = recallCue(createPlaybackState(), cue, 0);
+  const frame = advancePlayback([{ id: 1 }], state, 1000);
+  assert.equal(frame.fixtures[0].color, '#8080ff');
+});
+
+test('cue color release fades to neutral white when the base fixture has no color value', () => {
+  const cue = createCue('Blue', { '1': { color: '#0000ff' } }, { id: 'color-release', fadeOut: 2 });
+  let state = recallCue(createPlaybackState(), cue, 0);
+  let frame = advancePlayback([{ id: 1 }], state, 0);
+  state = frame.playback;
+  state = beginReleaseCue(state, 'color-release', 0);
+  frame = advancePlayback([{ id: 1 }], state, 1000);
+  assert.equal(frame.fixtures[0].color, '#8080ff');
+  frame = advancePlayback([{ id: 1 }], frame.playback, 2000);
+  assert.equal(frame.fixtures[0].color, '#ffffff');
+});
+
+test('LumenEngine can stop every active playback before replacing a show', () => {
+  const engine = new LumenEngine({
+    now: () => 10,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'one', fixtureValues: { '1': { dim: 80 } } });
+  engine.recall({ id: 'two', fixtureValues: { '1': { dim: 40 } } });
+  engine.stopAllPlayback();
+  const frame = engine.tick();
+  assert.equal(Object.keys(frame.playback.playbacks).length, 0);
+  assert.equal(frame.resolvedFixtures[0].dim, 0);
 });
 
 test('framework-independent LUMEN engine owns programmer, playback and DMX composition state', () => {

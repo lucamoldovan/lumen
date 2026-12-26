@@ -52,7 +52,12 @@ export class LumenEngine {
 
   setProfiles(profiles) {
     if (!Array.isArray(profiles)) throw new TypeError('Profiles must be an array');
-    return this.commit({ profiles: structuredClone(profiles) });
+    return this.commit({ profiles: structuredClone(profiles), resolvedFixtures: undefined });
+  }
+
+  setProgrammer(programmer) {
+    if (!programmer || typeof programmer !== 'object' || Array.isArray(programmer)) throw new TypeError('Programmer state must be an object');
+    return this.commit({ programmer: structuredClone(programmer), resolvedFixtures: undefined });
   }
 
   setMaster(value) {
@@ -79,21 +84,62 @@ export class LumenEngine {
 
   recall(cue) {
     if (!cue || !cue.id) throw new TypeError('A cue with an ID is required');
-    return this.commit({ playback: recallCue(this.state.playback, cue, this.now()), resolvedFixtures: undefined });
+    const now = this.now();
+    const hasActivePlayback = Object.keys(this.state.playback.playbacks || {}).length > 0;
+    const frame = hasActivePlayback
+      ? advancePlayback(this.state.fixtures, this.state.playback, now)
+      : { fixtures: this.state.fixtures, playback: this.state.playback };
+    const current = mergeProgrammerIntoFixtures(frame.fixtures, this.state.programmer);
+    const startValues = Object.fromEntries(current.map(fixture => [String(fixture.id), structuredClone(fixture)]));
+    return this.commit({ playback: recallCue(frame.playback, { ...cue, startValues }, now), resolvedFixtures: undefined });
+  }
+
+  setPlaybackMaster(cueId, value) {
+    const current = this.state.playback.playbacks?.[cueId];
+    if (!current) return this.getSnapshot();
+    const master = Math.max(0, Math.min(100, Number(value) || 0));
+    return this.commit({
+      playback: {
+        ...this.state.playback,
+        playbacks: { ...this.state.playback.playbacks, [cueId]: { ...current, master } },
+      },
+      resolvedFixtures: undefined,
+    });
   }
 
   release(cueId) {
-    return this.commit({ playback: beginReleaseCue(this.state.playback, cueId, this.now()), resolvedFixtures: undefined });
+    const now = this.now();
+    const currentFrame = advancePlayback(this.state.fixtures, this.state.playback, now);
+    const remaining = { ...currentFrame.playback, playbacks: { ...currentFrame.playback.playbacks } };
+    delete remaining.playbacks[cueId];
+    const remainingFrame = advancePlayback(this.state.fixtures, remaining, now);
+    const releaseTo = Object.fromEntries(mergeProgrammerIntoFixtures(remainingFrame.fixtures, this.state.programmer)
+      .map(fixture => [String(fixture.id), structuredClone(fixture)]));
+    return this.commit({
+      playback: beginReleaseCue(currentFrame.playback, cueId, now, { releaseTo }),
+      resolvedFixtures: undefined,
+    });
+  }
+
+  stopAllPlayback() {
+    return this.commit({ playback: createPlaybackState(), resolvedFixtures: undefined });
   }
 
   tick(now = this.now()) {
-    const fixtures = mergeProgrammerIntoFixtures(this.state.fixtures, this.state.programmer);
-    const frame = advancePlayback(fixtures, this.state.playback, now);
-    return this.commit({ playback: frame.playback, resolvedFixtures: frame.fixtures });
+    const frame = advancePlayback(this.state.fixtures, this.state.playback, now);
+    const resolvedFixtures = mergeProgrammerIntoFixtures(frame.fixtures, this.state.programmer);
+    return this.commit({ playback: frame.playback, resolvedFixtures });
   }
 
   compose({ requireOperatorConfirmation = false } = {}) {
-    const fixtures = this.state.resolvedFixtures || mergeProgrammerIntoFixtures(this.state.fixtures, this.state.programmer);
+    let fixtures = this.state.resolvedFixtures;
+    if (!fixtures) {
+      const activePlayback = Object.keys(this.state.playback.playbacks || {}).length > 0;
+      const playbackFixtures = activePlayback
+        ? advancePlayback(this.state.fixtures, this.state.playback, this.now()).fixtures
+        : this.state.fixtures;
+      fixtures = mergeProgrammerIntoFixtures(playbackFixtures, this.state.programmer);
+    }
     const result = buildDmxUniverses(fixtures, this.state.profiles, { requireOperatorConfirmation });
     return { ...result, universes: applyGrandMaster(result.universes, this.state.master) };
   }

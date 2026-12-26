@@ -18,15 +18,15 @@ export function createCue(name, fixtureValues, options = {}) {
 }
 
 export function recallCue(playback, cue, now = Date.now()) {
-  return { ...playback, playbacks: { ...playback.playbacks, [cue.id]: { cue: clone(cue), startedAt: now, releasedAt: null, master: 100, status: 'PLAYING' } } };
+  return { ...playback, playbacks: { ...playback.playbacks, [cue.id]: { cue: clone(cue), startedAt: now, releasedAt: null, master: Math.max(0, Math.min(100, Number(cue.master ?? 100) || 0)), momentary: cue.momentary === true, status: 'PLAYING' } } };
 }
 
-export function beginReleaseCue(playback, cueId, now = Date.now()) {
+export function beginReleaseCue(playback, cueId, now = Date.now(), { releaseFrom, releaseTo } = {}) {
   const current = playback.playbacks[cueId];
   if (!current) return playback;
   const fadeOut = Math.max(0, Number(current.cue.fadeOut) || 0);
   if (!fadeOut) return releaseCue(playback, cueId);
-  return { ...playback, playbacks: { ...playback.playbacks, [cueId]: { ...current, releasedAt: now, releaseFrom: current.lastResolved || {}, status: 'RELEASING' } } };
+  return { ...playback, playbacks: { ...playback.playbacks, [cueId]: { ...current, releasedAt: now, releaseFrom: releaseFrom || current.lastResolved || {}, releaseTo: releaseTo || {}, status: 'RELEASING' } } };
 }
 
 export function releaseCue(playback, cueId) {
@@ -36,6 +36,7 @@ export function releaseCue(playback, cueId) {
 }
 
 const clamp01 = value => Math.max(0, Math.min(1, value));
+const RELEASE_DEFAULTS = { dim: 0, pan: 128, tilt: 128, color: '#ffffff', red: 0, green: 0, blue: 0, white: 0, amber: 0, uv: 0, gobo: 'Open', beam: 'Open', shutter: 'Open', prism: 'Open', strobe: 0, zoom: 0, focus: 0 };
 const lerp = (a, b, t) => Number(a) + (Number(b) - Number(a)) * t;
 const hexToRgb = hex => {
   const match = /^#?([a-f0-9]{6})$/i.exec(String(hex || ''));
@@ -56,6 +57,7 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
   const active = Object.values(playbackState.playbacks || {})
     .filter(item => item.status === 'PLAYING' || item.status === 'RELEASING')
     .sort((a, b) => a.startedAt - b.startedAt);
+  const baseById = new Map(baseFixtures.map(fixture => [String(fixture.id), fixture]));
   const byId = new Map(baseFixtures.map(fixture => [String(fixture.id), { ...fixture }]));
   const resolvedByCue = {};
   const completed = [];
@@ -72,16 +74,16 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
     for (const [fixtureId, values] of Object.entries(cue.fixtureValues || {})) {
       const fixture = byId.get(String(fixtureId));
       if (!fixture) continue;
-      const base = baseFixtures.find(candidate => String(candidate.id) === String(fixtureId)) || fixture;
+      const base = baseById.get(String(fixtureId)) || fixture;
       for (const [attribute, target] of Object.entries(values || {})) {
         const previous = item.lastResolved?.[fixtureId]?.[attribute];
         const from = item.status === 'RELEASING'
-          ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? previous ?? target)
-          : (base[attribute] ?? target);
-        const destination = item.status === 'RELEASING' ? (base[attribute] ?? 0) : target;
+          ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? previous ?? item.cue.startValues?.[fixtureId]?.[attribute] ?? target)
+          : (item.cue.startValues?.[fixtureId]?.[attribute] ?? base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? target);
+        const destination = item.status === 'RELEASING' ? (item.releaseTo?.[fixtureId]?.[attribute] ?? base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? 0) : target;
         const progress = item.status === 'RELEASING' ? releaseProgress : fadeProgress;
         let value = interpolateValue(from, destination, progress);
-        if (attribute === 'dim' && item.status !== 'RELEASING') value = Number(value) * Math.max(0, Math.min(100, Number(item.master ?? 100))) / 100;
+        if (attribute === 'dim' && item.status !== 'RELEASING') value = cue.momentary && String(cue.flashMode || '').toUpperCase() === 'FLASH' ? Number(item.master ?? 100) : Number(value) * Math.max(0, Math.min(100, Number(item.master ?? 100))) / 100;
         cueValues[fixtureId] ||= {};
         cueValues[fixtureId][attribute] = value;
         if (attribute === 'dim') {
@@ -89,8 +91,7 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
             ? Math.max(Number(fixture.dim) || 0, Number(value) || 0)
             : Number(value) || 0;
         }
-        else if (item.status === 'RELEASING' || fadeProgress >= 1) fixture[attribute] = value;
-        else fixture[attribute] = interpolateValue(base[attribute] ?? target, target, fadeProgress);
+        else fixture[attribute] = value;
       }
     }
     resolvedByCue[item.cue.id] = cueValues;
