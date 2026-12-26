@@ -135,7 +135,6 @@ export function validateProfile(profile) {
     if (!mapping || typeof mapping !== 'object') { errors.push(`${name}: mapping must be an object`); continue; }
     if (!Number.isInteger(mapping.offset) || mapping.offset < 0 || mapping.offset >= profile.channels) errors.push(`${name}: offset must be an integer inside the channel footprint`);
     for (const key of ['offset', 'fineOffset']) {
-      if (key === 'fineOffset' && mapping[key] === undefined) continue;
       if (mapping[key] === undefined || mapping[key] === null) continue;
       if (!Number.isInteger(mapping[key]) || mapping[key] < 0 || mapping[key] >= profile.channels) errors.push(`${name}: ${key} must be inside the channel footprint`);
       else if (occupied.has(mapping[key])) errors.push(`Channel offset ${mapping[key]} is assigned more than once`);
