@@ -231,6 +231,33 @@ test('playback masters scale intensity while tracking carries prior cue attribut
   assert.deepEqual(untracked[1].trackedValues['1'], { dim: 50 });
 });
 
+test('repeated pixel segments validate their footprint and encode independent RGB values', () => {
+  const profile = {
+    id: 'pixel-bar-26ch', name: 'Pixel Bar', channels: 26,
+    attributes: { dim: { offset: 24 } },
+    segments: [{ id: 'pixels', count: 8, startOffset: 0, stride: 3, attributes: { red: 0, green: 1, blue: 2 } }]
+  };
+  assert.deepEqual(validateProfile(profile), []);
+  const encoded = encodeFixture({ id: 1, pixel1Red: 255, pixel2Green: 128, pixel8Blue: 64, dim: 50 }, profile);
+  assert.equal(encoded.bytes[0], 255);
+  assert.equal(encoded.bytes[4], 128);
+  assert.equal(encoded.bytes[23], 64);
+  assert.equal(encoded.bytes[24], 128);
+  assert.equal(encoded.bytes[1], 0);
+});
+test('repeated segment profiles reject overlaps, out-of-range slots and malformed stride', () => {
+  const base = { id: 'pixel-invalid', name: 'Invalid Pixel', channels: 8, attributes: { dim: { offset: 0 } }, segments: [{ id: 'pixels', count: 3, startOffset: 1, stride: 3, attributes: { red: 0, green: 1, blue: 2 } }] };
+  assert.ok(validateProfile(base).some(message => message.includes('assigned more than once')));
+  assert.ok(validateProfile({ ...base, attributes: {}, segments: [{ ...base.segments[0], startOffset: 2 }] }).some(message => message.includes('exceeds profile footprint')));
+  assert.ok(validateProfile({ ...base, attributes: {}, segments: [{ ...base.segments[0], stride: 0 }] }).some(message => message.includes('stride must be')));
+});
+test('local eight-pixel wall wash profiles expose repeated RGB segments without guessing channel 26', () => {
+  const profile = LOCAL_SHOW_PROFILES.find(item => item.id === 'local-wall-wash-26ch');
+  assert.equal(profile.segments[0].count, 8);
+  assert.deepEqual(profile.segments[0].attributes, { red: 0, green: 1, blue: 2 });
+  assert.equal(profile.attributes.dim.offset, 24);
+  assert.equal(profile.attributes.red, undefined);
+});
 test('DMX composition does not count unsupported multi-break fixtures as patched', () => {
   const profile = { id: 'multi-break-test', name: 'Multi Break Test', channels: 1, attributes: { dim: { offset: 0 } } };
   const result = buildDmxUniverses([
