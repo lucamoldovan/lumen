@@ -65,10 +65,16 @@ export async function downloadVerifiedInstaller(release, destinationDirectory) {
   const temporary = destination + '.download';
   const hash = createHash('sha256');
   const { Transform } = await import('node:stream');
-  const meter = new Transform({ transform(chunk, encoding, callback) { hash.update(chunk); callback(null, chunk); } });
+  let downloadedBytes = 0;
+  const meter = new Transform({ transform(chunk, encoding, callback) {
+    downloadedBytes += chunk.length;
+    if (downloadedBytes > 1024 * 1024 * 1024) return callback(new Error('The update installer exceeds the 1 GB safety limit.'));
+    hash.update(chunk); callback(null, chunk);
+  } });
   try {
     await pipeline(installerResponse.body, meter, createWriteStream(temporary, { flags: 'w' }));
     if (hash.digest('hex') !== expected) throw new Error('Installer SHA-256 verification failed. The downloaded file was rejected.');
+    await rm(destination, { force: true });
     await rename(temporary, destination);
     return destination;
   } catch (error) {
