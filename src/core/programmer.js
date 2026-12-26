@@ -1,4 +1,4 @@
-const ATTRIBUTE_KEYS = new Set(['dim', 'pan', 'tilt', 'color', 'gobo', 'beam', 'zoom', 'focus', 'shutter', 'strobe']);
+const ATTRIBUTE_KEYS = new Set(['dim', 'pan', 'tilt', 'color', 'red', 'green', 'blue', 'white', 'amber', 'uv', 'gobo', 'beam', 'zoom', 'focus', 'shutter', 'strobe', 'prism']);
 
 export function createProgrammer() {
   return { values: {}, order: [], undo: [], redo: [], mode: 'LIVE' };
