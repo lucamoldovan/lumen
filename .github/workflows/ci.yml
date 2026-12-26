@@ -35,3 +35,25 @@ jobs:
         run: |
           node --check desktop/main.mjs
           node --check desktop/preload.mjs
+
+  windows-installer:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Generate lockfile for the Windows packaging job
+        run: npm install --package-lock-only --ignore-scripts
+      - run: npm ci
+      - run: npm run desktop:dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LUMEN-Windows-Installer
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14
