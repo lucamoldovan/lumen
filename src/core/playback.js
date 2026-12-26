@@ -56,6 +56,7 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
   const active = Object.values(playbackState.playbacks || {})
     .filter(item => item.status === 'PLAYING' || item.status === 'RELEASING')
     .sort((a, b) => a.startedAt - b.startedAt);
+  const baseById = new Map(baseFixtures.map(fixture => [String(fixture.id), fixture]));
   const byId = new Map(baseFixtures.map(fixture => [String(fixture.id), { ...fixture }]));
   const resolvedByCue = {};
   const completed = [];
@@ -72,7 +73,7 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
     for (const [fixtureId, values] of Object.entries(cue.fixtureValues || {})) {
       const fixture = byId.get(String(fixtureId));
       if (!fixture) continue;
-      const base = baseFixtures.find(candidate => String(candidate.id) === String(fixtureId)) || fixture;
+      const base = baseById.get(String(fixtureId)) || fixture;
       for (const [attribute, target] of Object.entries(values || {})) {
         const previous = item.lastResolved?.[fixtureId]?.[attribute];
         const from = item.status === 'RELEASING'
