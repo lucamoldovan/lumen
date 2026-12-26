@@ -134,6 +134,17 @@ else {
     await createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   }).catch(async error => { dialog.showErrorBox('LUMEN could not start', error?.stack || String(error)); await shutdown(); app.quit(); });
-  app.on('before-quit', event => { if (shuttingDown) return; event.preventDefault(); shutdown().finally(() => {\n    if (pendingInstaller) {\n      const child = spawn(pendingInstaller, [], { detached: true, stdio: 'ignore', windowsHide: false });\n      child.once('error', error => console.error('[LUMEN] Could not launch verified installer:', error));\n      child.unref();\n    }\n    app.exit(0);\n  }); });
+  app.on('before-quit', event => {
+    if (shuttingDown) return;
+    event.preventDefault();
+    shutdown().finally(() => {
+      if (pendingInstaller) {
+        const child = spawn(pendingInstaller, [], { detached: true, stdio: 'ignore', windowsHide: false });
+        child.once('error', error => console.error('[LUMEN] Could not launch verified installer:', error));
+        child.unref();
+      }
+      app.exit(0);
+    });
+  });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }
