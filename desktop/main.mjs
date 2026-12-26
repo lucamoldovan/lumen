@@ -79,8 +79,12 @@ function registerIpc() {
     if (!downloadedInstaller) throw new Error('Download and verify the update before installing.');
     const result = await dialog.showMessageBox(mainWindow, { type: 'warning', buttons: ['Install and restart', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Install LUMEN update', message: 'LUMEN will close and open the verified installer.', detail: 'Save your show first. Physical output will be stopped while LUMEN restarts.' });
     if (result.response !== 0) return updateStatus;
-    const openError = await shell.openPath(downloadedInstaller);
-    if (openError) throw new Error('Could not open the installer: ' + openError);
+    const installerPath = downloadedInstaller;
+    app.once('will-quit', () => {
+      const child = spawn(installerPath, [], { detached: true, stdio: 'ignore', windowsHide: false });
+      child.once('error', error => console.error('[LUMEN] Could not launch verified installer:', error));
+      child.unref();
+    });
     app.quit();
     return updateStatus;
   });
