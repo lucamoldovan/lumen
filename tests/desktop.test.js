@@ -82,7 +82,8 @@ test('desktop scripts and lockfile describe a reproducible Electron toolchain', 
   const lock = JSON.parse(await read('package-lock.json'));
   assert.equal(pkg.main, 'desktop/main.mjs');
   assert.equal(pkg.scripts.desktop, 'electron .');
-  assert.match(pkg.scripts['desktop:dist'], /electron-builder --win nsis --x64/);
+  assert.match(pkg.scripts['desktop:dist'], /electron-builder --win nsis --x64 --publish never/);
+  assert.match(pkg.scripts['desktop:dir'], /--publish never/);
   assert.ok(pkg.devDependencies.electron);
   assert.ok(pkg.devDependencies['electron-builder']);
   assert.equal(lock.packages[''].devDependencies.electron, pkg.devDependencies.electron);
