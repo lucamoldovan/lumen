@@ -8,6 +8,12 @@ This directory contains the technical documentation for the LUMEN lighting-contr
 - [Engineering audit](AUDIT.md) — implementation review, known risks and current readiness decision.
 - [Roadmap](ROADMAP.md) — implemented capabilities, outstanding work and release gates.
 
+## Desktop application
+
+- [Install LUMEN Desktop on Windows](DESKTOP_INSTALLATION.md) — download the Windows installer, install and launch it, build from source, troubleshoot, and review hardware safety limits.
+- [Desktop runtime and code audit](DESKTOP_CODE_AUDIT.md) — lifecycle, code map, security decisions and audit results.
+- [Desktop migration status](DESKTOP_MIGRATION.md) — implementation and release status.
+
 ## Technical references
 
 | Document | Purpose |
