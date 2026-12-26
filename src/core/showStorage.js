@@ -93,13 +93,31 @@ export function validateShowSnapshot(snapshot) {
     presetIds.add(preset?.id);
   }
   if (snapshot.output !== undefined && (!snapshot.output || typeof snapshot.output !== 'object' || Array.isArray(snapshot.output))) errors.push('Output settings must be an object');
-  else if (snapshot.output?.protocol && Array.isArray(snapshot.output.rows)) {
-    const protocol = snapshot.output.protocol === 'ART-NET' ? 'ART-NET' : snapshot.output.protocol === 'sACN' ? 'sACN' : null;
-    if (!protocol) errors.push('Saved output protocol is unsupported');
-    else if (snapshot.output.rows.some(row => row?.enabled)) {
-      const routes = snapshot.output.rows.filter(row => row?.enabled).map(row => ({ universe: Number(row.universe), enabled: true, mode: row.mode, destination: row.destination }));
-      const outputValidation = validateOutputConfig({ protocol, routes });
-      if (!outputValidation.valid) errors.push(...outputValidation.errors.map(message => 'Saved output: ' + message));
+  else if (snapshot.output?.protocol) {
+    if (!Array.isArray(snapshot.output.rows)) errors.push('Saved output routes must be an array');
+    else {
+      const enabledRows = snapshot.output.rows.filter(row => row?.enabled);
+      if (snapshot.output.protocol === 'DMX-USB') {
+        if (enabledRows.length !== 1 || !Number.isInteger(Number(enabledRows[0]?.universe)) || Number(enabledRows[0]?.universe) < 1 || Number(enabledRows[0]?.universe) > 63999) errors.push('Saved USB output must have exactly one valid enabled universe');
+      } else {
+        const protocol = snapshot.output.protocol === 'ART-NET' ? 'ART-NET' : snapshot.output.protocol === 'sACN' ? 'SACN' : null;
+        if (!protocol) errors.push('Saved output protocol is unsupported');
+        else if (enabledRows.length) {
+          const routes = enabledRows.map(row => ({ universe: Number(row.universe), enabled: true, mode: row.mode, destination: row.destination }));
+          const outputValidation = validateOutputConfig({ protocol, routes });
+          if (!outputValidation.valid) errors.push(...outputValidation.errors.map(message => 'Saved output: ' + message));
+        }
+      }
+    }
+  }
+  if (snapshot.layouts !== undefined && (!snapshot.layouts || typeof snapshot.layouts !== 'object' || Array.isArray(snapshot.layouts))) errors.push('Saved layouts must be an object');
+  const stage = snapshot.layouts?.stage;
+  if (stage !== undefined) {
+    if (!stage || typeof stage !== 'object' || Array.isArray(stage)) errors.push('Stage layout is malformed');
+    else {
+      if (stage.width !== undefined && (!Number.isFinite(Number(stage.width)) || Number(stage.width) <= 0 || Number(stage.width) > 200)) errors.push('Stage width must be between 0 and 200');
+      if (stage.depth !== undefined && (!Number.isFinite(Number(stage.depth)) || Number(stage.depth) <= 0 || Number(stage.depth) > 200)) errors.push('Stage depth must be between 0 and 200');
+      if (stage.elements !== undefined && (!Array.isArray(stage.elements) || stage.elements.some(item => !item || typeof item !== 'object' || typeof item.id !== 'string' || !Number.isFinite(Number(item.x)) || !Number.isFinite(Number(item.y))))) errors.push('Stage elements must have IDs and finite positions');
     }
   }
   return { valid: errors.length === 0, errors };
