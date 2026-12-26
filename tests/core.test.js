@@ -260,3 +260,28 @@ test('framework-independent LUMEN engine owns programmer, playback and DMX compo
   engine.setMaster(100);
   assert.equal(notifications, before);
 });
+
+test('show validation rejects cues that reference missing fixtures or scenes', () => {
+  const base = createShowSnapshot({
+    fixtures: [{ id: 1, uni: 1, addr: 1, profileId: 'generic-dimmer-1ch' }],
+    scenes: [{ id: 7, name: 'OPEN' }],
+    cues: [{ n: '01', sceneId: 7, fixtureValues: { '1': { dim: 80 } } }]
+  });
+  assert.equal(validateShowSnapshot(base).valid, true);
+  assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], sceneId: 99 }] }).valid, false);
+  assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], fixtureValues: { '2': { dim: 80 } } }] }).valid, false);
+});
+
+test('show validation checks saved output routes and stage layout without enabling output', () => {
+  const base = createShowSnapshot({
+    fixtures: [], scenes: [],
+    output: { protocol: 'ART-NET', enabled: false, rows: [{ id: 1, enabled: true, universe: 1, mode: 'Unicast', destination: '192.168.1.50' }] },
+    layouts: { stage: { width: 12, depth: 8, elements: [{ id: 'truss', x: 50, y: 20 }] } }
+  });
+  assert.equal(validateShowSnapshot(base).valid, true);
+  assert.equal(validateShowSnapshot({ ...base, output: { ...base.output, rows: [{ ...base.output.rows[0], destination: 'not-an-ip' }] } }).valid, false);
+  assert.equal(validateShowSnapshot({ ...base, layouts: { stage: { width: -1, depth: 8 } } }).valid, false);
+  const usb = { ...base, output: { protocol: 'DMX-USB', enabled: false, rows: [{ id: 1, enabled: true, universe: 1 }] } };
+  assert.equal(validateShowSnapshot(usb).valid, true);
+  assert.equal(validateShowSnapshot({ ...usb, output: { ...usb.output, rows: [] } }).valid, false);
+});
