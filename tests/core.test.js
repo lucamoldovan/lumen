@@ -53,6 +53,14 @@ test('programmer tracks fixture attributes independently and clears safely', () 
   assert.deepEqual(programmerFixtureValues(programmer, 1), {});
   assert.deepEqual(programmerFixtureValues(programmer, 2), { dim: 75 });
 });
+test('programmer accepts safe custom personality attributes and rejects prototype keys', () => {
+  let programmer = createProgrammer();
+  programmer = setProgrammerValue(programmer, [1], 'colorTemperature', 4200);
+  assert.deepEqual(programmerFixtureValues(programmer, 1), { colorTemperature: 4200 });
+  assert.throws(() => setProgrammerValue(programmer, [1], '__proto__', {}), /Unsupported programmer attribute/);
+  assert.throws(() => setProgrammerValue(programmer, [1], 'bad attribute', 1), /Unsupported programmer attribute/);
+});
+
 test('fixture profiles reject overlapping channels and normalize 16-bit mappings', () => {
   const profile = { id: 'custom-head', name: 'Custom Head', channels: 3, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 }, dim: { offset: 2 } } };
   assert.deepEqual(validateProfile(profile), []);
