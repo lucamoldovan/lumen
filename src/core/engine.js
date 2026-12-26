@@ -108,7 +108,17 @@ export class LumenEngine {
   }
 
   release(cueId) {
-    return this.commit({ playback: beginReleaseCue(this.state.playback, cueId, this.now()), resolvedFixtures: undefined });
+    const now = this.now();
+    const currentFrame = advancePlayback(this.state.fixtures, this.state.playback, now);
+    const remaining = { ...currentFrame.playback, playbacks: { ...currentFrame.playback.playbacks } };
+    delete remaining.playbacks[cueId];
+    const remainingFrame = advancePlayback(this.state.fixtures, remaining, now);
+    const releaseTo = Object.fromEntries(mergeProgrammerIntoFixtures(remainingFrame.fixtures, this.state.programmer)
+      .map(fixture => [String(fixture.id), structuredClone(fixture)]));
+    return this.commit({
+      playback: beginReleaseCue(currentFrame.playback, cueId, now, { releaseTo }),
+      resolvedFixtures: undefined,
+    });
   }
 
   stopAllPlayback() {
