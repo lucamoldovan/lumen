@@ -67,7 +67,8 @@ export const LOCAL_SHOW_PROFILES = [
   }),
   localProfile({
     id: 'local-tobe-front-26ch', manufacturer: 'Unknown · LUMI DUMINICA', name: 'TOBE Front Light', mode: '26CH', channels: 26,
-    attributes: { dim: { offset: 24 }, red: { offset: 25 } },\n    segments: pixelRgbSegments,
+    attributes: { dim: { offset: 24 }, red: { offset: 25 } },
+    segments: pixelRgbSegments,
     channelMap: [
       ...pixelRgbChannels,
       { channel: 25, function: 'Dimmer / Strobe / Control' },
@@ -77,7 +78,8 @@ export const LOCAL_SHOW_PROFILES = [
   }),
   localProfile({
     id: 'local-wall-wash-26ch', manufacturer: 'Unknown · LUMI DUMINICA', name: 'Wall Wash', mode: '26CH', channels: 26,
-    attributes: { dim: { offset: 24 } },\n    segments: pixelRgbSegments,
+    attributes: { dim: { offset: 24 } },
+    segments: pixelRgbSegments,
     channelMap: [
       ...pixelRgbChannels,
       { channel: 25, function: 'Master Dimmer / Strobe / Control' },
@@ -87,7 +89,8 @@ export const LOCAL_SHOW_PROFILES = [
   }),
   localProfile({
     id: 'local-pian-backlight-26ch', manufacturer: 'Unknown · LUMI DUMINICA', name: 'Pian Backlight', mode: '26CH', channels: 26,
-    attributes: { dim: { offset: 24 }, blue: { offset: 25 } },\n    segments: pixelRgbSegments,
+    attributes: { dim: { offset: 24 }, blue: { offset: 25 } },
+    segments: pixelRgbSegments,
     channelMap: [
       ...pixelRgbChannels,
       { channel: 25, function: 'Master Dimmer / Strobe / Control' },
@@ -121,7 +124,8 @@ export const LOCAL_SHOW_PROFILES = [
   }),
 ];
 
-export const PROFILE_ATTRIBUTES = new Set(['dim', 'pan', 'tilt', 'red', 'green', 'blue', 'white', 'amber', 'uv', 'shutter', 'strobe', 'zoom', 'focus', 'gobo', 'prism']);\nconst isProfileAttribute = name => PROFILE_ATTRIBUTES.has(name) || /^pixel\\d+(Red|Green|Blue|White|Amber|Uv)$/.test(name);
+export const PROFILE_ATTRIBUTES = new Set(['dim', 'pan', 'tilt', 'red', 'green', 'blue', 'white', 'amber', 'uv', 'shutter', 'strobe', 'zoom', 'focus', 'gobo', 'prism']);
+const isProfileAttribute = name => PROFILE_ATTRIBUTES.has(name) || /^pixel\d+(Red|Green|Blue|White|Amber|Uv)$/.test(name);
 
 export function validateProfile(profile) {
   const errors = [];
