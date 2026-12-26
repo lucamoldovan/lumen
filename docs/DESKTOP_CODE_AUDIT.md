@@ -47,7 +47,7 @@ The desktop build is a single Windows application. The operator launches the LUM
 - Startup failure now runs the same cleanup path as normal shutdown, so partially started bridge sockets are not intentionally left behind.
 - File-size validation now measures UTF-8 bytes, not JavaScript UTF-16 code units.
 - CI no longer mutates the branch or requests write permissions just to regenerate the lockfile. Both jobs use the committed `package-lock.json` with `npm ci`.
-- Added an actual bridge smoke test that starts the WebSocket/UDP services on ephemeral ports, checks the loopback health endpoint, and verifies shutdown releases the HTTP server.
+- Added an actual bridge smoke test that starts the WebSocket/UDP services on ephemeral ports, checks the loopback health endpoint, and verifies shutdown releases the HTTP server. The test exposed and fixed a health-response bug that reported the default port instead of the actual bound port when an ephemeral/custom port is used.
 - Replaced the original migration checklist with this implementation map and current validation boundaries.
 
 ## Verification
