@@ -9,7 +9,7 @@ import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue,
 import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
 import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
-import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames } from '../src/core/outputSafety.js';
+import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames, hasActiveOutputLease } from '../src/core/outputSafety.js';
 
 test('show snapshots preserve cue track count and derive tracks from cue assignments', () => {
   const explicit = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 3, fixtureValues: {} }], cueTracks: 5 });
@@ -188,6 +188,12 @@ test('output safety requires valid routing, operator confirmation and connected 
   assert.equal(gateOutputFrames([{ universe: 1, slots: Uint8Array.from([1, 2]), dimmerSlots: [0] }], armed.state).length, 1);
   assert.equal(gateOutputFrames([{ universe: 1, slots: Uint8Array.from([1, 2]), dimmerSlots: [0] }], disarmOutput(armed.state)).length, 0);
   assert.equal(armOutput(initial, { ...config, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '999.1.1.1' }] }, { operatorConfirmed: true, transportConnected: true }).ok, false);
+});
+
+test('output ownership includes pending USB startup to prevent competing controllers', () => {
+  assert.equal(hasActiveOutputLease({ armed: false, arming: true }), true);
+  assert.equal(hasActiveOutputLease({ armed: false, usbWorker: {} }), true);
+  assert.equal(hasActiveOutputLease({ armed: false, arming: false, usbWorker: null }), false);
 });
 
 test('failed output re-arm always leaves output safely disarmed and blacked out', () => {
