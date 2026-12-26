@@ -15,7 +15,7 @@ const hasSingleInstance = app.requestSingleInstanceLock();
 const DEV_URL = 'http://127.0.0.1:5173/';
 let mainWindow, bridge, devServer, shuttingDown = false;
 let updateStatus = { state: 'idle', currentVersion: app.getVersion(), version: null, progress: 0, message: 'Updates are checked against official LUMEN releases.' };
-let latestRelease = null, downloadedInstaller = null;
+let latestRelease = null, downloadedInstaller = null, pendingInstaller = null;
 
 function publishUpdateStatus(patch) {
   updateStatus = { ...updateStatus, ...patch, currentVersion: app.getVersion() };
@@ -79,12 +79,7 @@ function registerIpc() {
     if (!downloadedInstaller) throw new Error('Download and verify the update before installing.');
     const result = await dialog.showMessageBox(mainWindow, { type: 'warning', buttons: ['Install and restart', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Install LUMEN update', message: 'LUMEN will close and open the verified installer.', detail: 'Save your show first. Physical output will be stopped while LUMEN restarts.' });
     if (result.response !== 0) return updateStatus;
-    const installerPath = downloadedInstaller;
-    app.once('will-quit', () => {
-      const child = spawn(installerPath, [], { detached: true, stdio: 'ignore', windowsHide: false });
-      child.once('error', error => console.error('[LUMEN] Could not launch verified installer:', error));
-      child.unref();
-    });
+    pendingInstaller = downloadedInstaller;
     app.quit();
     return updateStatus;
   });
@@ -139,6 +134,6 @@ else {
     await createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   }).catch(async error => { dialog.showErrorBox('LUMEN could not start', error?.stack || String(error)); await shutdown(); app.quit(); });
-  app.on('before-quit', event => { if (shuttingDown) return; event.preventDefault(); shutdown().finally(() => app.exit(0)); });
+  app.on('before-quit', event => { if (shuttingDown) return; event.preventDefault(); shutdown().finally(() => {\n    if (pendingInstaller) {\n      const child = spawn(pendingInstaller, [], { detached: true, stdio: 'ignore', windowsHide: false });\n      child.once('error', error => console.error('[LUMEN] Could not launch verified installer:', error));\n      child.unref();\n    }\n    app.exit(0);\n  }); });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }
