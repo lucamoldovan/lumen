@@ -48,7 +48,7 @@ The desktop build is a single Windows application. The operator launches the LUM
 - File-size validation now measures UTF-8 bytes, not JavaScript UTF-16 code units.
 - CI no longer mutates the branch or requests write permissions just to regenerate the lockfile. Both jobs use the committed `package-lock.json` with `npm ci`.
 - Added an actual bridge smoke test that starts the WebSocket/UDP services on ephemeral ports, checks the loopback health endpoint, and verifies shutdown releases the HTTP server. The test exposed and fixed a health-response bug that reported the default port instead of the actual bound port when an ephemeral/custom port is used.
-- Replaced the original migration checklist with this implementation map and current validation boundaries.
+- Desktop packaging commands explicitly use `--publish never`, preventing CI from attempting to create a GitHub Release when only an installer artifact is intended.
 
 ## Verification
 
@@ -62,7 +62,7 @@ npm run build
 npm run desktop:dist
 ```
 
-CI runs the same install/lint/test/build sequence and produces a Windows x64 NSIS installer artifact. The CI package proves that the installer can be built; it does not prove that the installed app has been manually launched on the operator's computer or that physical lighting output is electrically correct.
+GitHub Actions has passed dependency installation, lint, tests, production build and Windows x64 installer packaging on the latest desktop branch revision. The project owner then downloaded that workflow artifact, installed it on a Windows laptop and confirmed that the installed app launches and works. This is a manual smoke test of installation and basic app operation; it is not a test of physical DMX output.
 
 ## Known limitations and commissioning
 
@@ -72,4 +72,4 @@ CI runs the same install/lint/test/build sequence and produces a Windows x64 NSI
 - The watchdog sends zero frames when fresh console frames stop arriving. This is intentionally conservative; test the desired console recovery behavior before relying on it in a live show.
 - Installer signing, publisher identity and branded icon assets remain release/distribution tasks.
 
-Never arm a live rig solely because automated software checks pass. Commission with a DMX monitor, then test on isolated fixtures before connecting the full rig.
+Never arm a live rig solely because automated software checks or a successful app launch pass. Commission with a DMX monitor, then test on isolated fixtures before connecting the full rig.
