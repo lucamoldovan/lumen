@@ -38,24 +38,35 @@ function assertTrustedRenderer(event) {
 }
 
 async function startDevelopmentServer() {
+  // Electron's process.execPath is electron.exe, not node.exe. npm exposes the
+  // real Node executable to lifecycle scripts through npm_node_execpath.
+  const nodeExecutable = process.env.npm_node_execpath;
+  if (!nodeExecutable) {
+    throw new Error('Start the development desktop with "npm run desktop" so LUMEN can locate Node and launch its internal Vite server.');
+  }
+
   const viteCli = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
-  devServer = spawn(process.execPath, [viteCli, '--host', '127.0.0.1', '--port', '5173', '--strictPort'], {
+  devServer = spawn(nodeExecutable, [viteCli, '--host', '127.0.0.1', '--port', '5173', '--strictPort'], {
     cwd: root,
     env: { ...process.env, BROWSER: 'none' },
     stdio: 'ignore',
     windowsHide: true
   });
-  devServer.once('error', error => console.error('[LUMEN] Vite startup:', error));
+
+  let spawnError;
+  devServer.once('error', error => { spawnError = error; });
   devServer.once('exit', code => {
     if (!shuttingDown && mainWindow && !mainWindow.isDestroyed()) {
-      dialog.showErrorBox('LUMEN development server stopped', 'The bundled Vite process exited (' + code + ').');
+      dialog.showErrorBox('LUMEN development server stopped', 'The internal Vite process exited (' + code + ').');
       app.quit();
     }
   });
+
   for (let attempt = 0; attempt < 80; attempt++) {
-    if (devServer.exitCode !== null) throw new Error('Vite exited before becoming ready.');
+    if (spawnError) throw new Error('Could not start the internal Vite server: ' + spawnError.message);
+    if (devServer.exitCode !== null) throw new Error('Vite exited before becoming ready (code ' + devServer.exitCode + ').');
     try {
-      const response = await fetch(DEV_URL);
+      const response = await fetch(DEV_URL, { signal: AbortSignal.timeout(1000) });
       if (response.ok) return;
     } catch {}
     await delay(250);
@@ -80,7 +91,9 @@ function registerIpc() {
 
   ipcMain.handle('lumen:save-show', async (event, payload) => {
     assertTrustedRenderer(event);
-    if (typeof payload !== 'string' || payload.length > 50 * 1024 * 1024) throw new Error('Invalid or oversized show file');
+    if (typeof payload !== 'string' || Buffer.byteLength(payload, 'utf8') > 50 * 1024 * 1024) {
+      throw new Error('Invalid or oversized show file');
+    }
     try { JSON.parse(payload); } catch { throw new Error('Show data must be valid JSON'); }
     const result = await dialog.showSaveDialog(mainWindow, {
       title: 'Save LUMEN show',
@@ -146,7 +159,10 @@ async function shutdown() {
   try { await stopBridge(); } catch (error) { console.error('[LUMEN] Bridge shutdown:', error); }
   if (devServer && !devServer.killed) {
     devServer.kill();
-    await Promise.race([new Promise(resolve => devServer.once('exit', resolve)), delay(1500)]);
+    await Promise.race([
+      new Promise(resolve => devServer.once('exit', resolve)),
+      delay(1500)
+    ]);
   }
 }
 
@@ -154,7 +170,9 @@ if (hasSingleInstance) {
   app.whenReady().then(async () => {
     app.setAppUserModelId('com.lumen.lighting');
     process.env.LUMEN_BRIDGE_TOKEN = bridgeToken;
-    if (app.isPackaged) process.env.LUMEN_BRIDGE_WORKER_PATH = path.join(process.resourcesPath, 'bridge', 'opendmx-worker.ps1');
+    if (app.isPackaged) {
+      process.env.LUMEN_BRIDGE_WORKER_PATH = path.join(process.resourcesPath, 'bridge', 'opendmx-worker.ps1');
+    }
     bridge = await startBridge({ token: bridgeToken });
     registerIpc();
     if (isDev) await startDevelopmentServer();
@@ -162,8 +180,9 @@ if (hasSingleInstance) {
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
-  }).catch(error => {
+  }).catch(async error => {
     dialog.showErrorBox('LUMEN could not start', error?.stack || String(error));
+    await shutdown();
     app.quit();
   });
 
