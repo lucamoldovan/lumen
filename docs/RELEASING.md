@@ -43,3 +43,15 @@ GitHub's generated notes use merged pull requests and commits since the previous
 - Compare the downloaded EXE's SHA-256 hash with the matching line in SHA256SUMS.txt if you want to verify file integrity.
 - The installer is currently unsigned. Windows SmartScreen may show an unknown-publisher warning. A checksum detects accidental/corrupt changes but does not replace code signing or prove publisher identity.
 - Never put credentials, tokens, private show files or venue-sensitive information into release notes or artifacts.
+
+
+## In-app update behaviour
+
+- Only the latest non-draft, non-prerelease release from the official `lucamoldovan/lumen` GitHub repository is considered.
+- The update menu shows the installed version, latest stable version, release notes, and current update state.
+- The operator can check manually, download the EXE, and install after a confirmation prompt.
+- The installer download is rejected unless its SHA-256 matches the checksum published alongside that exact release asset.
+- Development builds do not download or install updates.
+- The current implementation is Windows x64 / NSIS specific. A release must have the expected `LUMEN-Setup-*-x64.exe` and `SHA256SUMS.txt` assets.
+- Save the show before installation. Show files are stored separately from the application installation directory; keep normal show backups regardless.
+- This checksum is an integrity check delivered over HTTPS, not a publisher code signature. The installer is currently unsigned, so Windows SmartScreen may show a warning. A trusted code-signing certificate remains a release-hardening task.
