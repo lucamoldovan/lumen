@@ -10,7 +10,8 @@ This directory contains the technical documentation for the LUMEN lighting-contr
 
 ## Desktop application
 
-- [Install LUMEN Desktop on Windows](DESKTOP_INSTALLATION.md) — download the Windows installer, install and launch it, build from source, troubleshoot, and review hardware safety limits.
+- [Install LUMEN Desktop on Windows](DESKTOP_INSTALLATION.md) — stable release download and development artifact installation.
+- [Release process](RELEASING.md) — semantic versions, Windows installer assets, checksums and generated release notes. — download the Windows installer, install and launch it, build from source, troubleshoot, and review hardware safety limits.
 - [Desktop runtime and code audit](DESKTOP_CODE_AUDIT.md) — lifecycle, code map, security decisions and audit results.
 - [Desktop migration status](DESKTOP_MIGRATION.md) — implementation and release status.
 
