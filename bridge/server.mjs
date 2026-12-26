@@ -193,7 +193,7 @@ function openUsbOutput(socket, state, message) {
   if (!/^COM[0-9]{1,3}$/.test(port)) { sendJson(socket, { type: 'armed', ok: false, errors: ['Select the FT232R COM port (for example COM3)'] }); return; }
   const anotherController = [...clientStates.entries()].some(([otherSocket, otherState]) => otherSocket !== socket && otherState.armed);
   if (message.confirmed !== true || anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: [anotherController ? 'Another LUMEN client already owns physical output; disarm it first' : 'Explicit operator confirmation required'] }); return; }
-  const worker = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', fileURLToPath(new URL('./opendmx-worker.ps1', import.meta.url))], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  const worker = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (process.env.LUMEN_BRIDGE_WORKER_PATH || fileURLToPath(new URL('./opendmx-worker.ps1', import.meta.url)))], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   state.usbWorker = worker;
   state.protocol = 'DMX-USB';
   state.routes = [{ universe: Number(message.universe) || 1, enabled: true, mode: 'USB', destination: port }];
