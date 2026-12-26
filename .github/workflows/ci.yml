@@ -1,9 +1,9 @@
 name: LUMEN checks
 on:
   push:
-    branches: [main]
+    branches: [main, work/stability-engine-phase-1-2]
   pull_request:
-    branches: [main]
+    branches: [main, work/stability-engine-phase-1-2]
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -17,3 +17,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Validate desktop entry points
+        run: |
+          node --check desktop/main.mjs
+          node --check desktop/preload.mjs
