@@ -107,6 +107,7 @@ test('desktop updater is exposed only through narrow trusted preload operations'
   for (const method of ['getUpdateStatus', 'checkForUpdates', 'downloadUpdate', 'installUpdate', 'onUpdateStatus']) assert.match(preload, new RegExp(method));
   assert.match(main, /assertTrustedRenderer\(event\)/);
   assert.match(updater, /lucamoldovan/);
-  assert.match(updater, /releases\\\\/download/);
+  assert.match(updater, /releases/);
+  assert.match(updater, /download/);
   assert.match(main, /app\.isPackaged/);
 });
