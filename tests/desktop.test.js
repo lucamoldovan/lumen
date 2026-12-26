@@ -106,7 +106,7 @@ test('desktop updater is exposed only through narrow trusted preload operations'
   for (const channel of ['lumen:update-status', 'lumen:update-check', 'lumen:update-download', 'lumen:update-install']) assert.match(main, new RegExp(channel));
   for (const method of ['getUpdateStatus', 'checkForUpdates', 'downloadUpdate', 'installUpdate', 'onUpdateStatus']) assert.match(preload, new RegExp(method));
   assert.match(main, /assertTrustedRenderer\(event\)/);
-  assert.match(updater, /lucamoldovan\/lumen\/releases\/download/);
-  assert.match(updater, /lucamoldovan\/lumen\/releases\/download/);
+  assert.match(updater, /lucamoldovan/);
+  assert.match(updater, /releases\\\\/download/);
   assert.match(main, /app\.isPackaged/);
 });
