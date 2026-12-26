@@ -1,9 +1,14 @@
 name: LUMEN checks
 on:
   push:
-    branches: [main]
+    branches: [main, work/stability-engine-phase-1-2, feature/electron-standalone-desktop]
   pull_request:
-    branches: [main]
+    branches: [main, work/stability-engine-phase-1-2]
+permissions:
+  contents: read
+concurrency:
+  group: lumen-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -17,3 +22,25 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Validate desktop entry points
+        run: |
+          node --check desktop/main.mjs
+          node --check desktop/preload.mjs
+
+  windows-installer:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run desktop:dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LUMEN-Windows-Installer
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14

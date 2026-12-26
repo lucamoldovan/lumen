@@ -1,40 +1,37 @@
 # LUMEN
 
-**A browser-based lighting control console with a local output engine.**
+**A desktop-first lighting control console for programming and operating DMX-based shows.**
 
-[Open the live preview](https://lumen-plum.vercel.app) · [Source code](https://github.com/lucamoldovan/lumen) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md)
+[Open the web preview](https://lumen-plum.vercel.app) · [Windows installation guide](docs/DESKTOP_INSTALLATION.md) · [Source code](https://github.com/lucamoldovan/lumen) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md)
 
-LUMEN is a lighting-control application for programming, organising and operating DMX-based shows. Its front end is a web interface built with React and Vite. Supporting processes run locally when hardware/network output is required; these are internal parts of LUMEN, not separate products.
-
-The hosted preview is useful for exploring the interface. Physical lighting output requires the local LUMEN runtime on the computer connected to the lighting network or interface.
-
----
+LUMEN is a lighting-control application for programming, organising and operating DMX-based shows. The primary operator build is the standalone Windows Electron application. It starts the local lighting bridge automatically; operators do not need to launch a terminal, web server or bridge script. The hosted Vercel page remains a browser preview and does not provide access to local lighting hardware.
 
 ## Project status
 
-LUMEN is under active development. Console workflows and the software lighting engine are being built and tested, while physical hardware commissioning remains outstanding.
+The Windows x64 installer has been built successfully by GitHub Actions and manually installed and launched on the project owner's laptop. Automated software checks and basic desktop startup have passed. Physical lighting output remains subject to hardware commissioning.
 
 | Area | Current status |
 |---|---|
-| Browser console | React-based interface and workspaces implemented |
+| Windows desktop application | Electron app and NSIS installer implemented; manually installed and launched successfully |
+| Browser preview | React/Vite interface available on Vercel; preview only, not a local hardware runtime |
 | Show and patch data | Local show persistence, validation and JSON import/export |
 | Programmer and playback core | Attribute-level programming, cue snapshots, HTP/LTP resolution and phaser primitives |
-| Network protocols | Art-Net and sACN packet generation and local UDP forwarding implemented |
+| Network protocols | Art-Net and sACN packet generation and local UDP forwarding implemented; physical node commissioning outstanding |
 | Local output service | Authenticated loopback connection, output arming, blackout, watchdog and shutdown handling implemented |
 | External control and interchange | Web MIDI, OSC input, MVR patch/layout interchange and Open Fixture Library profile import |
 | Fixture personalities | Starter profiles exist, but supplied fixture maps remain unverified |
-| Physical output | Not yet commissioned against a real DMX node, fixture or USB interface |
+| USB DMX | FT232R / AL00DG31 path experimental; electrical interface and waveform not certified |
 
-**Important:** automated tests prove software behaviour under test conditions. They do not prove that a physical node or fixture receives a valid signal. LUMEN is not yet cleared for a live rig or unattended operation.
+**Important:** a successful installer build or app launch does not prove that a physical node or fixture receives a valid DMX signal. Keep physical output disarmed until the relevant hardware has been commissioned.
 
 ## Features
 
 ### Console and show programming
 
-- Dark, console-oriented browser interface.
+- Dark, console-oriented interface.
 - Fixture patching, fixture groups and fixture personality management.
 - Live fixture programming with attribute-level values.
-- Scene pool with stored looks, custom tile colours, SVG icons, rename, duplicate and delete actions.
+- Scene pool with custom tile colours, SVG icons, rename, duplicate and delete actions.
 - Busking workspace with palette presets, saved looks and editable manual columns.
 - Show timeline with multiple tracks, cue clips, playhead navigation, clip movement and duration editing.
 - Cue editing, duplication and scene-to-timeline insertion.
@@ -54,7 +51,7 @@ LUMEN is under active development. Console workflows and the software lighting e
 ### Output and integration
 
 - Art-Net 4 ArtDmx and sACN / E1.31 packet encoders.
-- Local Node.js output service for UDP transmission.
+- Local output service for UDP transmission.
 - Explicit operator arming, route validation, blackout, disarm and stale-frame watchdog.
 - Art-Net node discovery and read-only RDM Table-of-Devices discovery.
 - Web MIDI input and configurable command mappings.
@@ -64,113 +61,55 @@ LUMEN is under active development. Console workflows and the software lighting e
 
 Feature availability and limitations are documented in the [engineering audit](docs/AUDIT.md) and [roadmap](docs/ROADMAP.md).
 
-## Application architecture
+## Desktop architecture
 
-LUMEN is one product with a browser front end and supporting local runtime processes.
+Electron is the application shell. Its main process starts and owns the local bridge before opening the renderer. The renderer uses context isolation, sandboxing, web security and disabled Node integration. A narrow preload API provides the desktop-only functions required by the UI. On exit, the desktop process shuts down the bridge.
 
-```text
-Browser
-┌──────────────────────────────────────────────┐
-│ LUMEN console                                │
-│ React UI · patch · programmer · playback     │
-│ show data · universe composition             │
-└──────────────────────┬───────────────────────┘
-                       │ authenticated WebSocket
-                       │ (loopback only)
-┌──────────────────────▼───────────────────────┐
-│ LUMEN local output service                   │
-│ Node.js · output scheduler · safety checks   │
-│ OSC listener · experimental USB worker      │
-└───────────────┬───────────────────┬───────────┘
-                │                   │
-          Art-Net / sACN       USB serial
-             over UDP          experimental
-                │
-          Ethernet DMX node
-                │
-             DMX512
-                │
-             Fixtures
-```
+The local bridge provides authenticated loopback WebSocket control plus Art-Net, sACN and OSC UDP services. The experimental Windows USB worker is packaged with the app but starts only after USB output is explicitly armed.
 
-The browser composes universe frames. The local service handles machine-level networking and output. It binds its control WebSocket to `127.0.0.1`, authenticates the console with a per-session token, and owns the network output schedule.
+The hosted Vercel preview is useful for exploring the interface. It cannot transmit UDP from a visitor's computer or access a locally attached USB-DMX adapter.
 
-A hosted Vercel page cannot directly transmit UDP from the visitor's computer or access a locally attached USB-DMX adapter. Use the local runtime for physical output. See [Architecture](docs/ARCHITECTURE.md) and [DMX output architecture](docs/DMX_OUTPUT_ARCHITECTURE.md).
+## Install on Windows
 
-## Try the web preview
+See **[Install LUMEN Desktop on Windows](docs/DESKTOP_INSTALLATION.md)** for the recommended GitHub Actions artifact download, setup wizard, first-launch guidance, troubleshooting and developer build commands.
 
-**[Launch LUMEN on Vercel →](https://lumen-plum.vercel.app)**
+## Developer workflow
 
-The hosted page is a front-end preview. It does not include access to the visitor's local DMX hardware and should be treated as an interface/demo environment rather than a live output controller.
+Requirements: Windows 10/11 x64, Node.js 22 and npm.
 
-## Run LUMEN locally
-
-### Requirements
-
-- Node.js 22 or later
-- npm
-- A modern browser
-
-### Install
-
-```bash
-git clone https://github.com/lucamoldovan/lumen.git
-cd lumen
+```powershell
 npm ci
+npm run desktop
 ```
 
-### Start the complete local application
+Electron starts its own Vite development server; do not separately start the bridge or UI server.
 
-```bash
-npm run lumen
+Build the Windows installer:
+
+```powershell
+npm ci
+npm run desktop:dist
 ```
 
-Open the local console address printed in the terminal (by default, [http://127.0.0.1:5173](http://127.0.0.1:5173)). Keep the terminal open while using LUMEN. The launcher starts the web interface and the internal local output service together. Press `Ctrl+C` to stop the application; the service runs its shutdown/blackout cleanup.
+The installer is written to `release\`.
 
-### Development commands
+## Hardware status and precautions
 
-| Command | Description |
-|---|---|
-| `npm run lumen` | Start the complete local LUMEN application |
-| `npm run dev` | Alias for the complete local runtime |
-| `npm run dev:ui` | Start only the Vite front end; hardware output is not provided |
-| `npm run bridge` | Start the internal output service separately for development; requires `LUMEN_BRIDGE_TOKEN` |
-| `npm run build` | Create the production web build |
-| `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run Oxlint |
-| `npm test` | Run the Node.js test suite |
-
-## DMX output
-
-The initial network output path is:
-
-`LUMEN console → authenticated local WebSocket → local output service → Art-Net or sACN UDP → Ethernet DMX node → DMX fixtures`
-
-The service currently schedules network output at a nominal 40 Hz and replaces stale frames with zero output after its watchdog interval. Output starts disarmed and requires explicit operator confirmation. Blackout clears the cached look; resuming waits for fresh frames.
-
-### Hardware status and precautions
-
-- Art-Net and sACN packet paths have automated software/integration coverage, but have not been commissioned against a physical node and fixture.
-- The current starter patch contains 28 fixtures with provisional addresses and Universe 1 assignments. The universe mapping is not confirmed.
+- Art-Net and sACN packet paths have automated software/integration coverage, but have not been fully commissioned against a physical node and fixture.
+- The current starter patch contains provisional addresses and Universe 1 assignments. Confirm the patch against the actual rig.
 - Local fixture personalities reconstructed from the supplied show reference are marked unverified. Confirm every personality against the exact fixture model, operating mode and channel table before output.
 - The 26-channel LED bar profiles describe eight RGB segments, but independent per-segment programming is not yet implemented by the encoder.
 - The FT232R / `AL00DG31` USB serial path is experimental. COM-port detection or a successful serial write is not proof of a valid DMX waveform.
-- The UI's network-interface selector is informational; explicit NIC binding is not implemented.
 - Do not connect a full rig until the [hardware commissioning procedure](docs/HARDWARE_COMMISSIONING.md) has been completed with a DMX monitor or one non-critical fixture.
-
-## Fixture profiles and show files
-
-LUMEN supports custom JSON fixture personalities and Open Fixture Library JSON imports. Each personality describes one fixture operating mode, its channel footprint and attribute-to-channel mapping. Imported personalities are unverified by default.
-
-Show files are versioned JSON snapshots. Browser autosave is origin-specific and is not a backup. Export a `.lumen.json` show file and keep a separate copy before making significant patch or profile changes.
-
-See [Fixture profile format](docs/FIXTURE_PROFILES.md) for the profile schema.
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
 | [Documentation index](docs/README.md) | Guide to the project documentation |
+| [Windows desktop installation](docs/DESKTOP_INSTALLATION.md) | Download, install, launch, build and troubleshoot the standalone Electron app |
+| [Desktop code audit](docs/DESKTOP_CODE_AUDIT.md) | Electron lifecycle, security and known limitations |
+| [Desktop migration status](docs/DESKTOP_MIGRATION.md) | Primary application and release status |
 | [Architecture](docs/ARCHITECTURE.md) | Application structure, data flow and subsystem boundaries |
 | [DMX output architecture](docs/DMX_OUTPUT_ARCHITECTURE.md) | Local output service, Art-Net, sACN and safety model |
 | [Fixture profiles](docs/FIXTURE_PROFILES.md) | Custom personality format and validation expectations |
@@ -180,14 +119,7 @@ See [Fixture profile format](docs/FIXTURE_PROFILES.md) for the profile schema.
 
 ## Quality checks
 
-The GitHub Actions workflow runs on pushes and pull requests to `main` using Node.js 22:
-
-1. `npm ci`
-2. `npm run lint`
-3. `npm test`
-4. `npm run build`
-
-These checks cover static analysis, automated software tests and production compilation. Hardware-in-the-loop tests are not part of CI.
+The GitHub Actions workflow runs dependency installation, lint, Node tests, production build and Windows installer packaging. Hardware-in-the-loop tests are not part of CI.
 
 ## Contributing
 
@@ -195,11 +127,12 @@ Changes should be incremental and tested. Preserve the console-first interaction
 
 Before submitting a change, run:
 
-```bash
+```powershell
 npm ci
 npm run lint
 npm test
 npm run build
+npm run desktop:dist
 ```
 
 Do not add credentials, local show files containing sensitive venue information, or generated build artifacts to the repository.

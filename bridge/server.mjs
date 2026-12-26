@@ -12,7 +12,7 @@ import { buildArtTodRequest, parseArtTodData } from '../src/core/rdm.js';
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.LUMEN_BRIDGE_PORT || 17890);
 let activeToken = process.env.LUMEN_BRIDGE_TOKEN || '';
-const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173').split(',').map(x => x.trim()));
+const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,file://').split(',').map(x => x.trim()));
 const OSC_HOST = process.env.LUMEN_OSC_LISTEN_HOST || '127.0.0.1';
 const OSC_PORT = Number(process.env.LUMEN_OSC_LISTEN_PORT || 8001);
 const OSC_ALLOWED_IPS = new Set((process.env.LUMEN_OSC_ALLOWED_IPS || '127.0.0.1').split(',').map(x => x.trim()));
@@ -193,7 +193,7 @@ function openUsbOutput(socket, state, message) {
   if (!/^COM[0-9]{1,3}$/.test(port)) { sendJson(socket, { type: 'armed', ok: false, errors: ['Select the FT232R COM port (for example COM3)'] }); return; }
   const anotherController = [...clientStates.entries()].some(([otherSocket, otherState]) => otherSocket !== socket && otherState.armed);
   if (message.confirmed !== true || anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: [anotherController ? 'Another LUMEN client already owns physical output; disarm it first' : 'Explicit operator confirmation required'] }); return; }
-  const worker = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', fileURLToPath(new URL('./opendmx-worker.ps1', import.meta.url))], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  const worker = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (process.env.LUMEN_BRIDGE_WORKER_PATH || fileURLToPath(new URL('./opendmx-worker.ps1', import.meta.url)))], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   state.usbWorker = worker;
   state.protocol = 'DMX-USB';
   state.routes = [{ universe: Number(message.universe) || 1, enabled: true, mode: 'USB', destination: port }];
@@ -269,7 +269,7 @@ function handle(socket, state, opcode, payload) {
   }
 }
 const server = http.createServer((req, res) => {
-  if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ service: 'LUMEN local DMX bridge', host: HOST, port: PORT })); return; }
+  if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ service: 'LUMEN local DMX bridge', host: HOST, port: server.address()?.port ?? PORT })); return; }
   res.writeHead(404); res.end('Not found');
 });
 server.on('upgrade', (req, socket) => {
