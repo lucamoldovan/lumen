@@ -60,7 +60,7 @@ export function validateShowSnapshot(snapshot) {
       if (cue[field] !== undefined && (!Number.isFinite(Number(cue[field])) || Number(cue[field]) < 0 || (field === 'duration' && Number(cue[field]) <= 0))) errors.push(`Cue ${cue.n || index + 1}: invalid ${field}`);
     }
     if (cue.fixtureValues !== undefined && (!cue.fixtureValues || typeof cue.fixtureValues !== 'object' || Array.isArray(cue.fixtureValues))) errors.push(`Cue ${cue.n || index + 1}: fixture values must be an object`);
-    if (cue.sceneId !== undefined && cue.sceneId !== null && sceneIds.size && !sceneIds.has(String(cue.sceneId))) errors.push(`Cue ${cue.n || index + 1}: referenced scene does not exist`);
+    if (cue.sceneId !== undefined && cue.sceneId !== null && !sceneIds.has(String(cue.sceneId))) errors.push(`Cue ${cue.n || index + 1}: referenced scene does not exist`);
     for (const fixtureId of Object.keys(cue.fixtureValues || {})) if (!fixtureIds.has(String(fixtureId))) errors.push(`Cue ${cue.n || index + 1}: references missing fixture ${fixtureId}`);
     if (cue.flashMode !== undefined && !['HTP', 'LTP', 'FLASH'].includes(cue.flashMode)) errors.push(`Cue ${cue.n || index + 1}: unsupported flash mode`);
     if (cue.priority !== undefined && !['HTP', 'LTP'].includes(cue.priority)) errors.push(`Cue ${cue.n || index + 1}: unsupported playback priority`);
