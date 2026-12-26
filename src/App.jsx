@@ -46,7 +46,7 @@ export default function App(){
  const setMaster=update=>{const current=engine.getSnapshot().master;const next=typeof update==='function'?update(current):update;engine.setMaster(next);setMasterRaw(next)};
  const setCustomProfiles=update=>{const next=typeof update==='function'?update(customProfiles):update;engine.setProfiles(next);setCustomProfilesRaw(next)};
  useEffect(()=>engine.subscribe(snapshot=>{setFixturesRaw(snapshot.resolvedFixtures||snapshot.fixtures);setProgrammerRaw(snapshot.programmer);setMasterRaw(snapshot.master)}),[engine]);
- useEffect(()=>()=>{if(enginePlaybackFrameRef.current!==null)cancelAnimationFrame(enginePlaybackFrameRef.current)},[]);
+ useEffect(()=>()=>{if(enginePlaybackFrameRef.current!==null)cancelAnimationFrame(enginePlaybackFrameRef.current);for(const timer of cueDelayTimerRef.current.values())clearTimeout(timer);cueDelayTimerRef.current.clear()},[]);
  const [fixtureUndo,setFixtureUndo]=useState([]),[fixtureRedo,setFixtureRedo]=useState([]);
  const [showGrid,setShowGrid]=useState(true),[showLabels,setShowLabels]=useState(true),[showBeams,setShowBeams]=useState(true),[dragFixture,setDragFixture]=useState(null),[rotateFixture,setRotateFixture]=useState(null);
  const savedStage=restoredShow?.layouts?.stage||{};
