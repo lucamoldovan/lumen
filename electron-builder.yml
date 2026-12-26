@@ -21,3 +21,6 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: LUMEN
 artifactName: LUMEN-Setup-${version}-${arch}.${ext}
+extraResources:
+  - from: bridge/opendmx-worker.ps1
+    to: bridge/opendmx-worker.ps1
