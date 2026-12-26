@@ -91,8 +91,7 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
             ? Math.max(Number(fixture.dim) || 0, Number(value) || 0)
             : Number(value) || 0;
         }
-        else if (item.status === 'RELEASING' || fadeProgress >= 1) fixture[attribute] = value;
-        else fixture[attribute] = interpolateValue(base[attribute] ?? target, target, fadeProgress);
+        else fixture[attribute] = value;
       }
     }
     resolvedByCue[item.cue.id] = cueValues;
