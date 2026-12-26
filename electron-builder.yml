@@ -1,0 +1,23 @@
+appId: com.lumen.lighting
+productName: LUMEN
+directories:
+  output: release
+files:
+  - dist/**
+  - desktop/**
+  - bridge/**
+  - src/core/**
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: LUMEN
+artifactName: LUMEN-Setup-${version}-${arch}.${ext}
