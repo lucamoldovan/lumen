@@ -12,7 +12,7 @@ import { buildArtTodRequest, parseArtTodData } from '../src/core/rdm.js';
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.LUMEN_BRIDGE_PORT || 17890);
 let activeToken = process.env.LUMEN_BRIDGE_TOKEN || '';
-const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173').split(',').map(x => x.trim()));
+const ORIGINS = new Set((process.env.LUMEN_ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,file://').split(',').map(x => x.trim()));
 const OSC_HOST = process.env.LUMEN_OSC_LISTEN_HOST || '127.0.0.1';
 const OSC_PORT = Number(process.env.LUMEN_OSC_LISTEN_PORT || 8001);
 const OSC_ALLOWED_IPS = new Set((process.env.LUMEN_OSC_ALLOWED_IPS || '127.0.0.1').split(',').map(x => x.trim()));
