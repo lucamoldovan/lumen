@@ -246,6 +246,23 @@ test('show validation accepts scene icons and custom tile colors but rejects inv
   assert.equal(validateShowSnapshot({ ...base, fixtureGroups: [''] }).valid, false);
 });
 
+test('LUMEN engine composition uses its authoritative programmer, master and current profiles', () => {
+  const profile = { id: 'engine-rgb', name: 'Engine RGB', channels: 3, attributes: { red: { offset: 0 }, green: { offset: 1 }, blue: { offset: 2 } } };
+  const engine = new LumenEngine({
+    now: () => 0,
+    fixtures: [{ id: 1, name: 'RGB', uni: 1, addr: 1, profileId: profile.id, personalityConfirmed: true, red: 0, green: 0, blue: 0 }],
+    profiles: [profile]
+  });
+  engine.setProgrammerValue([1], 'red', 200);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 200);
+  engine.setMaster(50);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 200);
+  const invalid = { ...profile, attributes: { red: { offset: 3 }, green: { offset: 1 }, blue: { offset: 2 } } };
+  engine.setProfiles([invalid]);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes.length, 0);
+  assert.ok(engine.compose({ requireOperatorConfirmation: true }).warnings.some(warning => warning.includes('invalid profile')));
+});
+
 test('framework-independent LUMEN engine owns programmer, playback and DMX composition state', () => {
   let clock = 0;
   const engine = new LumenEngine({
