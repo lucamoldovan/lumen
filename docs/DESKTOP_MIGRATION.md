@@ -1,6 +1,6 @@
-# LUMEN desktop migration status
+# LUMEN desktop application status
 
-The desktop shell is implemented on `feature/electron-standalone-desktop`. The target operator workflow is one installed Windows application: launch LUMEN from its shortcut and let Electron start the local engine automatically.
+The standalone Electron application is now the primary operator build. The project owner has installed the Windows x64 installer on their laptop and confirmed that the installed app launches and works. From this point onward, development should treat the desktop app as the real product; the hosted Vercel page remains a browser preview, not the live hardware-control runtime.
 
 For installation and first launch, follow the [Windows desktop installation guide](./DESKTOP_INSTALLATION.md). For the detailed architecture, security review, audit fixes, test coverage and commissioning limitations, see [DESKTOP_CODE_AUDIT.md](./DESKTOP_CODE_AUDIT.md).
 
@@ -14,15 +14,18 @@ For installation and first launch, follow the [Windows desktop installation guid
 - The Windows USB worker is packaged and starts only after explicit USB output arming.
 - Windows x64 NSIS packaging is configured.
 - CI runs install, lint, tests, production build and Windows installer packaging.
+- The owner has manually installed and launched the generated Windows installer successfully.
 
-## Commands
+## Developer workflow
 
-Development: `npm install` once, then `npm run desktop`.
+Development desktop app: `npm ci`, then `npm run desktop`.
 
-Installer: `npm ci`, then `npm run desktop:dist`.
+Windows installer: `npm ci`, then `npm run desktop:dist`.
 
 The installed operator does not run npm, Vite, bridge scripts or PowerShell manually.
 
-## Release status
+## Validation boundaries
 
-Automated packaging is not hardware certification. The installed app still needs a manual Windows launch/exit test and commissioning of network output and the FT232R serial path with a DMX analyzer. Code signing, publisher identity and branded icon assets are separate distribution tasks.
+The successful installation verifies the installer and basic app startup on the owner's laptop. It is not a hardware certification. The FT232R serial worker remains experimental; Art-Net/sACN physical node behaviour, USB DMX waveform/timing, RDM, blackout/watchdog behaviour under real hardware, sleep/resume and crash recovery still require controlled commissioning. Code signing, publisher identity and branded icon assets are separate distribution tasks.
+
+Keep physical output disarmed until the hardware path has been tested with a DMX monitor and isolated fixtures. Do not represent CI or a successful app launch as proof of live DMX output.
