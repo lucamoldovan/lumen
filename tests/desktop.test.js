@@ -48,3 +48,30 @@ test('Windows installer configuration packages the local bridge and renderer', a
   const bridge = await read('bridge/server.mjs');
   assert.match(bridge, /file:\/\//);
 });
+
+test('desktop bridge starts on loopback and releases every socket cleanly', async () => {
+  const { startBridge, stopBridge } = await import('../bridge/server.mjs');
+  let bridge;
+  try {
+    bridge = await startBridge({
+      token: 'desktop-smoke-test-token-' + process.pid,
+      port: 0,
+      artnetPort: 0,
+      sacnPort: 0,
+      oscPort: 0
+    });
+    assert.equal(bridge.listening, true);
+    assert.equal(bridge.address().address, '127.0.0.1');
+    assert.ok(bridge.artnetPort > 0);
+    assert.ok(bridge.sacnPort > 0);
+    assert.ok(bridge.oscPort > 0);
+    const response = await fetch('http://127.0.0.1:' + bridge.address().port + '/health');
+    assert.equal(response.status, 200);
+    const health = await response.json();
+    assert.equal(health.service, 'LUMEN local DMX bridge');
+    assert.equal(health.port, bridge.address().port);
+  } finally {
+    await stopBridge();
+  }
+  assert.equal(bridge.listening, false);
+});
