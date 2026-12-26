@@ -1,36 +1,66 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { startBridge, stopBridge } from '../bridge/server.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
 const isDev = !app.isPackaged;
 const bridgeToken = crypto.randomBytes(32).toString('hex');
 const hasSingleInstance = app.requestSingleInstanceLock();
+const DEV_URL = 'http://127.0.0.1:5173/';
 let mainWindow;
 let bridge;
+let devServer;
 let shuttingDown = false;
 
-if (!hasSingleInstance) {
-  app.quit();
-} else {
-  app.on('second-instance', () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  });
+if (!hasSingleInstance) app.quit();
+else app.on('second-instance', () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
+
+function expectedRendererUrl() {
+  return isDev ? DEV_URL : new URL('../dist/index.html', import.meta.url).href;
 }
 
 function isTrustedRenderer(event) {
   const url = event.senderFrame?.url || '';
-  return isDev
-    ? url.startsWith('http://127.0.0.1:5173/')
-    : url.startsWith('file://');
+  return isDev ? url.startsWith(DEV_URL) : url === expectedRendererUrl();
 }
 
 function assertTrustedRenderer(event) {
   if (!isTrustedRenderer(event)) throw new Error('Untrusted renderer attempted a desktop operation');
+}
+
+async function startDevelopmentServer() {
+  const viteCli = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
+  devServer = spawn(process.execPath, [viteCli, '--host', '127.0.0.1', '--port', '5173', '--strictPort'], {
+    cwd: root,
+    env: { ...process.env, BROWSER: 'none' },
+    stdio: 'ignore',
+    windowsHide: true
+  });
+  devServer.once('error', error => console.error('[LUMEN] Vite startup:', error));
+  devServer.once('exit', code => {
+    if (!shuttingDown && mainWindow && !mainWindow.isDestroyed()) {
+      dialog.showErrorBox('LUMEN development server stopped', 'The bundled Vite process exited (' + code + ').');
+      app.quit();
+    }
+  });
+  for (let attempt = 0; attempt < 80; attempt++) {
+    if (devServer.exitCode !== null) throw new Error('Vite exited before becoming ready.');
+    try {
+      const response = await fetch(DEV_URL);
+      if (response.ok) return;
+    } catch {}
+    await delay(250);
+  }
+  throw new Error('LUMEN interface did not start on its internal development server.');
 }
 
 function registerIpc() {
@@ -41,15 +71,16 @@ function registerIpc() {
       version: app.getVersion(),
       packaged: app.isPackaged,
       bridge: Boolean(bridge?.listening),
-      bridgePort: bridge?.address()?.port ?? null
+      bridgePort: bridge?.address()?.port ?? null,
+      artnetPort: bridge?.artnetPort ?? null,
+      sacnPort: bridge?.sacnPort ?? null,
+      oscPort: bridge?.oscPort ?? null
     };
   });
 
   ipcMain.handle('lumen:save-show', async (event, payload) => {
     assertTrustedRenderer(event);
-    if (typeof payload !== 'string' || payload.length > 50 * 1024 * 1024) {
-      throw new Error('Invalid or oversized show file');
-    }
+    if (typeof payload !== 'string' || payload.length > 50 * 1024 * 1024) throw new Error('Invalid or oversized show file');
     try { JSON.parse(payload); } catch { throw new Error('Show data must be valid JSON'); }
     const result = await dialog.showSaveDialog(mainWindow, {
       title: 'Save LUMEN show',
@@ -73,11 +104,7 @@ function registerIpc() {
     const fs = await import('node:fs/promises');
     const stat = await fs.stat(result.filePaths[0]);
     if (stat.size > 50 * 1024 * 1024) throw new Error('Show file exceeds 50 MB');
-    return {
-      canceled: false,
-      filePath: result.filePaths[0],
-      content: await fs.readFile(result.filePaths[0], 'utf8')
-    };
+    return { canceled: false, filePath: result.filePaths[0], content: await fs.readFile(result.filePaths[0], 'utf8') };
   });
 }
 
@@ -104,17 +131,23 @@ async function createWindow() {
     if (url.startsWith('https://')) shell.openExternal(url);
     return { action: 'deny' };
   });
-
   mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
-    const allowed = isDev
-      ? navigationUrl.startsWith('http://127.0.0.1:5173/')
-      : navigationUrl.startsWith('file://');
+    const allowed = isDev ? navigationUrl.startsWith(DEV_URL) : navigationUrl === expectedRendererUrl();
     if (!allowed) event.preventDefault();
   });
-
   mainWindow.on('closed', () => { mainWindow = null; });
-  if (isDev) await mainWindow.loadURL('http://127.0.0.1:5173');
-  else await mainWindow.loadFile(path.join(here, '../dist/index.html'));
+  if (isDev) await mainWindow.loadURL(DEV_URL);
+  else await mainWindow.loadFile(path.join(root, 'dist', 'index.html'));
+}
+
+async function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  try { await stopBridge(); } catch (error) { console.error('[LUMEN] Bridge shutdown:', error); }
+  if (devServer && !devServer.killed) {
+    devServer.kill();
+    await Promise.race([new Promise(resolve => devServer.once('exit', resolve)), delay(1500)]);
+  }
 }
 
 if (hasSingleInstance) {
@@ -123,6 +156,7 @@ if (hasSingleInstance) {
     process.env.LUMEN_BRIDGE_TOKEN = bridgeToken;
     bridge = await startBridge({ token: bridgeToken });
     registerIpc();
+    if (isDev) await startDevelopmentServer();
     await createWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -135,13 +169,7 @@ if (hasSingleInstance) {
   app.on('before-quit', event => {
     if (shuttingDown) return;
     event.preventDefault();
-    shuttingDown = true;
-    Promise.resolve(stopBridge())
-      .catch(error => console.error('[LUMEN] Shutdown:', error))
-      .finally(() => app.exit(0));
+    shutdown().finally(() => app.exit(0));
   });
-
-  app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
-  });
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }
