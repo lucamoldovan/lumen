@@ -263,6 +263,17 @@ test('LUMEN engine composition uses its authoritative programmer, master and cur
   assert.ok(engine.compose({ requireOperatorConfirmation: true }).warnings.some(warning => warning.includes('invalid profile')));
 });
 
+test('engine composition resolves active cues immediately after programmer or profile invalidation', () => {
+  const engine = new LumenEngine({
+    now: () => 100,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'live-cue', fixtureValues: { '1': { dim: 80 } } });
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 204);
+  engine.setProgrammerValue([1], 'dim', 20);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 51);
+});
+
 test('LumenEngine keeps programmer values above cue playback in the live merge', () => {
   const engine = new LumenEngine({
     now: () => 10,
