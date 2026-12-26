@@ -18,7 +18,7 @@ export function createCue(name, fixtureValues, options = {}) {
 }
 
 export function recallCue(playback, cue, now = Date.now()) {
-  return { ...playback, playbacks: { ...playback.playbacks, [cue.id]: { cue: clone(cue), startedAt: now, releasedAt: null, master: 100, status: 'PLAYING' } } };
+  return { ...playback, playbacks: { ...playback.playbacks, [cue.id]: { cue: clone(cue), startedAt: now, releasedAt: null, master: Math.max(0, Math.min(100, Number(cue.master ?? 100) || 0)), momentary: cue.momentary === true, status: 'PLAYING' } } };
 }
 
 export function beginReleaseCue(playback, cueId, now = Date.now()) {
@@ -81,7 +81,7 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
         const destination = item.status === 'RELEASING' ? (base[attribute] ?? 0) : target;
         const progress = item.status === 'RELEASING' ? releaseProgress : fadeProgress;
         let value = interpolateValue(from, destination, progress);
-        if (attribute === 'dim' && item.status !== 'RELEASING') value = Number(value) * Math.max(0, Math.min(100, Number(item.master ?? 100))) / 100;
+        if (attribute === 'dim' && item.status !== 'RELEASING') value = cue.momentary && String(cue.flashMode || '').toUpperCase() === 'FLASH' ? Number(item.master ?? 100) : Number(value) * Math.max(0, Math.min(100, Number(item.master ?? 100))) / 100;
         cueValues[fixtureId] ||= {};
         cueValues[fixtureId][attribute] = value;
         if (attribute === 'dim') {
