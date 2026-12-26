@@ -154,6 +154,7 @@ if (hasSingleInstance) {
   app.whenReady().then(async () => {
     app.setAppUserModelId('com.lumen.lighting');
     process.env.LUMEN_BRIDGE_TOKEN = bridgeToken;
+    if (app.isPackaged) process.env.LUMEN_BRIDGE_WORKER_PATH = path.join(process.resourcesPath, 'bridge', 'opendmx-worker.ps1');
     bridge = await startBridge({ token: bridgeToken });
     registerIpc();
     if (isDev) await startDevelopmentServer();
