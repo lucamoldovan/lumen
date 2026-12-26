@@ -21,12 +21,12 @@ export function recallCue(playback, cue, now = Date.now()) {
   return { ...playback, playbacks: { ...playback.playbacks, [cue.id]: { cue: clone(cue), startedAt: now, releasedAt: null, master: Math.max(0, Math.min(100, Number(cue.master ?? 100) || 0)), momentary: cue.momentary === true, status: 'PLAYING' } } };
 }
 
-export function beginReleaseCue(playback, cueId, now = Date.now()) {
+export function beginReleaseCue(playback, cueId, now = Date.now(), { releaseFrom, releaseTo } = {}) {
   const current = playback.playbacks[cueId];
   if (!current) return playback;
   const fadeOut = Math.max(0, Number(current.cue.fadeOut) || 0);
   if (!fadeOut) return releaseCue(playback, cueId);
-  return { ...playback, playbacks: { ...playback.playbacks, [cueId]: { ...current, releasedAt: now, releaseFrom: current.lastResolved || {}, status: 'RELEASING' } } };
+  return { ...playback, playbacks: { ...playback.playbacks, [cueId]: { ...current, releasedAt: now, releaseFrom: releaseFrom || current.lastResolved || {}, releaseTo: releaseTo || {}, status: 'RELEASING' } } };
 }
 
 export function releaseCue(playback, cueId) {
@@ -80,7 +80,7 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
         const from = item.status === 'RELEASING'
           ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? previous ?? item.cue.startValues?.[fixtureId]?.[attribute] ?? target)
           : (item.cue.startValues?.[fixtureId]?.[attribute] ?? base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? target);
-        const destination = item.status === 'RELEASING' ? (base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? 0) : target;
+        const destination = item.status === 'RELEASING' ? (item.releaseTo?.[fixtureId]?.[attribute] ?? base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? 0) : target;
         const progress = item.status === 'RELEASING' ? releaseProgress : fadeProgress;
         let value = interpolateValue(from, destination, progress);
         if (attribute === 'dim' && item.status !== 'RELEASING') value = cue.momentary && String(cue.flashMode || '').toUpperCase() === 'FLASH' ? Number(item.master ?? 100) : Number(value) * Math.max(0, Math.min(100, Number(item.master ?? 100))) / 100;
