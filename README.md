@@ -1,141 +1,101 @@
 # LUMEN
 
-**A desktop-first lighting control console for programming and operating DMX-based shows.**
+**A desktop-first lighting-control console for programming and operating DMX-based shows.**
 
-[Open the web preview](https://lumen-plum.vercel.app) · [Windows installation guide](docs/DESKTOP_INSTALLATION.md) · [Source code](https://github.com/lucamoldovan/lumen) · [Documentation](docs/README.md) · [Roadmap](docs/ROADMAP.md)
+[Windows installer & releases](https://github.com/lucamoldovan/lumen/releases) · [Installation guide](docs/DESKTOP_INSTALLATION.md) · [Release & update policy](docs/RELEASING.md) · [Documentation index](docs/README.md) · [Web preview](https://lumen-plum.vercel.app)
 
-LUMEN is a lighting-control application for programming, organising and operating DMX-based shows. The primary operator build is the standalone Windows Electron application. It starts the local lighting bridge automatically; operators do not need to launch a terminal, web server or bridge script. The hosted Vercel page remains a browser preview and does not provide access to local lighting hardware.
+LUMEN is a lighting-control application designed around a console-style workflow. It combines fixture patching, a live programmer, scene and palette pools, busking controls, cue playback and a show timeline with a local output service for lighting protocols. The primary operator product is the standalone Windows desktop application. The hosted Vercel page is a browser preview; it cannot access local USB devices or send UDP lighting traffic from your laptop.
 
-## Project status
+## How LUMEN works
 
-The Windows x64 installer has been built successfully by GitHub Actions and manually installed and launched on the project owner's laptop. Automated software checks and basic desktop startup have passed. Physical lighting output remains subject to hardware commissioning.
+LUMEN is divided into cooperating layers:
 
-| Area | Current status |
-|---|---|
-| Windows desktop application | Electron app and NSIS installer implemented; manually installed and launched successfully |
-| Browser preview | React/Vite interface available on Vercel; preview only, not a local hardware runtime |
-| Show and patch data | Local show persistence, validation and JSON import/export |
-| Programmer and playback core | Attribute-level programming, cue snapshots, HTP/LTP resolution and phaser primitives |
-| Network protocols | Art-Net and sACN packet generation and local UDP forwarding implemented; physical node commissioning outstanding |
-| Local output service | Authenticated loopback connection, output arming, blackout, watchdog and shutdown handling implemented |
-| External control and interchange | Web MIDI, OSC input, MVR patch/layout interchange and Open Fixture Library profile import |
-| Fixture personalities | Starter profiles exist, but supplied fixture maps remain unverified |
-| USB DMX | FT232R / AL00DG31 path experimental; electrical interface and waveform not certified |
+1. **Console interface (src/)** — React operator interface for patching, programming, playback, busking, show organisation and settings. It is the control surface, not the owner of hardware sockets.
+2. **Lighting engine (src/core/)** — framework-independent logic for fixture/channel data, programmer values, cue snapshots, HTP/LTP playback resolution, fades, phaser primitives, DMX universe composition and protocol packet encoding.
+3. **Local bridge (bridge/)** — local Node.js service that authenticates the renderer over a loopback WebSocket and owns network protocol sockets and output lifecycle. It provides Art-Net, sACN and OSC services, output arming/disarming, frame delivery and stale-frame behaviour.
+4. **Desktop shell (desktop/)** — Electron main process starts the bridge, opens the renderer, provides a narrow native file-dialog API and shuts services down when the application exits. The renderer uses context isolation, sandboxing, web security and disabled Node integration.
+5. **Windows packaging (electron-builder.yml)** — creates a per-user Windows x64 NSIS installer. The experimental USB worker is packaged as a resource and only starts through the explicit USB output-arm path.
 
-**Important:** a successful installer build or app launch does not prove that a physical node or fixture receives a valid DMX signal. Keep physical output disarmed until the relevant hardware has been commissioned.
+### Startup and output lifecycle
+
+When the installed application opens, Electron creates a per-session random bridge token, starts the local bridge and only then opens the console. The renderer uses the preload API to obtain its session token and communicate with the bridge. On exit, Electron shuts down the bridge and its sockets.
+
+Lighting output is separate from merely opening the app. A route must be configured and physical output explicitly armed. Disarm/blackout and stale-frame safeguards are part of the output lifecycle. Keep output disarmed during software testing and commissioning.
+
+### Programming model
+
+- Fixtures are patched into a universe and address range using a fixture personality and its channel footprint.
+- The live programmer is separate from stored show data and playback state.
+- Scenes/cues store snapshots of programmed fixture attributes.
+- Playback combines active sources using HTP for dimmer intensity and LTP for other attributes, with cue timing and release behaviour.
+- The timeline organises cues into tracks and time-based clips; busking and palettes provide fast operator access to looks and attributes.
+- Universe composition produces 512 DMX slots before the selected output protocol transports the frame.
 
 ## Features
 
-### Console and show programming
-
-- Dark, console-oriented interface.
+### Show programming
 - Fixture patching, fixture groups and fixture personality management.
-- Live fixture programming with attribute-level values.
+- Live fixture programmer and attribute controls.
 - Scene pool with custom tile colours, SVG icons, rename, duplicate and delete actions.
 - Busking workspace with palette presets, saved looks and editable manual columns.
-- Show timeline with multiple tracks, cue clips, playhead navigation, clip movement and duration editing.
-- Cue editing, duplication and scene-to-timeline insertion.
+- Cue editing, snapshots, duplication and scene-to-timeline insertion.
+- Multi-track show timeline with cue clips, playhead navigation, movement and duration editing.
 - Versioned show snapshots, validation and portable JSON import/export.
 
-### Lighting engine
+### Engine and protocols
+- Fixture personality model and 512-slot DMX universe composition.
+- Grand Master intensity scaling and programmer/playback separation.
+- Cue snapshots, HTP dimmer and LTP non-intensity resolution, fades and phaser primitives.
+- Art-Net 4 ArtDmx and sACN / E1.31 packet encoding and UDP output paths.
+- OSC-over-UDP input with source-IP allowlisting and Web MIDI mappings.
+- Art-Net node discovery, read-only RDM Table-of-Devices discovery, MVR patch/layout interchange and Open Fixture Library profile import.
 
-- Fixture personality model with channel footprints and attribute mappings.
-- 512-slot DMX universe composition.
-- Grand Master intensity scaling.
-- Programmer buffer separated from playback and show data.
-- Cue snapshots with HTP dimmer and LTP non-intensity resolution.
-- Cue fade/release interpolation and playback controls.
-- Phaser primitives for waveform, rate, steps and phase spread.
-- Console command parser for supported operations.
+## Install and update
 
-### Output and integration
+Download the latest stable LUMEN Windows installer from the [GitHub Releases page](https://github.com/lucamoldovan/lumen/releases). Run the installer and follow the Windows setup wizard. You do not need Node.js, npm, a terminal or a separate bridge process to operate the installed application. See docs/DESKTOP_INSTALLATION.md.
 
-- Art-Net 4 ArtDmx and sACN / E1.31 packet encoders.
-- Local output service for UDP transmission.
-- Explicit operator arming, route validation, blackout, disarm and stale-frame watchdog.
-- Art-Net node discovery and read-only RDM Table-of-Devices discovery.
-- Web MIDI input and configurable command mappings.
-- OSC-over-UDP input with source-IP allowlisting.
-- Open Fixture Library JSON personality import.
-- MVR patch/layout import and export.
+Every tagged release will be built by GitHub Actions and published with the Windows x64 installer EXE, a SHA-256 checksum file and automatically generated release notes based on commits and pull requests.
 
-Feature availability and limitations are documented in the [engineering audit](docs/AUDIT.md) and [roadmap](docs/ROADMAP.md).
+**In-app automatic downloading and installation is not enabled yet.** Until that feature is implemented and tested, update LUMEN by downloading the latest installer from Releases and running it. The installer upgrades the existing app. Keep show backups as good practice. CI build artifacts are temporary; GitHub Release assets are the durable download location. See docs/RELEASING.md.
 
-## Desktop architecture
+## Project status and hardware boundaries
 
-Electron is the application shell. Its main process starts and owns the local bridge before opening the renderer. The renderer uses context isolation, sandboxing, web security and disabled Node integration. A narrow preload API provides the desktop-only functions required by the UI. On exit, the desktop process shuts down the bridge.
+The Windows desktop installer has been manually installed and launched successfully on the project owner's laptop. Automated tests cover software paths, not a complete physical lighting rig.
 
-The local bridge provides authenticated loopback WebSocket control plus Art-Net, sACN and OSC UDP services. The experimental Windows USB worker is packaged with the app but starts only after USB output is explicitly armed.
+| Area | Status |
+|---|---|
+| Windows desktop app | Electron app and NSIS installer; installed and launched successfully |
+| Local bridge lifecycle | Authenticated loopback control and managed shutdown implemented |
+| Art-Net / sACN | Packet and local UDP paths implemented; physical node/fixture commissioning remains |
+| OSC / MIDI | Input and mapping paths implemented; validate against the target controller |
+| Fixture personalities | Starter profiles exist; verify exact model, mode and channel table |
+| USB DMX | FT232R / AL00DG31 path is experimental and not certified |
+| Automatic in-app updates | Planned; not yet enabled. Use GitHub Releases and rerun the installer |
 
-The hosted Vercel preview is useful for exploring the interface. It cannot transmit UDP from a visitor's computer or access a locally attached USB-DMX adapter.
+**Hardware safety:** a passing CI run, generated installer or successful app launch does not prove that a physical fixture receives a valid DMX signal. The FT232R serial path, its electrical interface and DMX waveform/timing are unverified. Keep physical output disarmed until hardware commissioning has been completed with a DMX monitor and isolated fixture.
 
-## Install on Windows
+## Developer setup
 
-See **[Install LUMEN Desktop on Windows](docs/DESKTOP_INSTALLATION.md)** for the recommended GitHub Actions artifact download, setup wizard, first-launch guidance, troubleshooting and developer build commands.
-
-## Developer workflow
-
-Requirements: Windows 10/11 x64, Node.js 22 and npm.
-
-```powershell
-npm ci
-npm run desktop
-```
-
-Electron starts its own Vite development server; do not separately start the bridge or UI server.
-
-Build the Windows installer:
-
-```powershell
-npm ci
-npm run desktop:dist
-```
-
-The installer is written to `release\`.
-
-## Hardware status and precautions
-
-- Art-Net and sACN packet paths have automated software/integration coverage, but have not been fully commissioned against a physical node and fixture.
-- The current starter patch contains provisional addresses and Universe 1 assignments. Confirm the patch against the actual rig.
-- Local fixture personalities reconstructed from the supplied show reference are marked unverified. Confirm every personality against the exact fixture model, operating mode and channel table before output.
-- The 26-channel LED bar profiles describe eight RGB segments, but independent per-segment programming is not yet implemented by the encoder.
-- The FT232R / `AL00DG31` USB serial path is experimental. COM-port detection or a successful serial write is not proof of a valid DMX waveform.
-- Do not connect a full rig until the [hardware commissioning procedure](docs/HARDWARE_COMMISSIONING.md) has been completed with a DMX monitor or one non-critical fixture.
+Requirements: Windows 10/11 x64, Git, Node.js 22 and npm. Run npm ci and npm run desktop in PowerShell. Electron starts its own Vite development server; do not separately start the bridge or UI server. Build a local installer with npm run desktop:dist; it is written to release/.
 
 ## Documentation
 
-| Document | Contents |
-|---|---|
-| [Documentation index](docs/README.md) | Guide to the project documentation |
-| [Windows desktop installation](docs/DESKTOP_INSTALLATION.md) | Download, install, launch, build and troubleshoot the standalone Electron app |
-| [Desktop code audit](docs/DESKTOP_CODE_AUDIT.md) | Electron lifecycle, security and known limitations |
-| [Desktop migration status](docs/DESKTOP_MIGRATION.md) | Primary application and release status |
-| [Architecture](docs/ARCHITECTURE.md) | Application structure, data flow and subsystem boundaries |
-| [DMX output architecture](docs/DMX_OUTPUT_ARCHITECTURE.md) | Local output service, Art-Net, sACN and safety model |
-| [Fixture profiles](docs/FIXTURE_PROFILES.md) | Custom personality format and validation expectations |
-| [Hardware commissioning](docs/HARDWARE_COMMISSIONING.md) | Bench-test procedure and test record |
-| [Engineering audit](docs/AUDIT.md) | Reviewed implementation, known risks and readiness decision |
-| [Roadmap](docs/ROADMAP.md) | Implemented work, remaining tasks and release gates |
+- docs/DESKTOP_INSTALLATION.md — downloading, installing, first launch and troubleshooting.
+- docs/RELEASING.md — version tags, permanent installer assets, checksums and release notes.
+- docs/DESKTOP_CODE_AUDIT.md — Electron lifecycle, security decisions, tests and limitations.
+- docs/DESKTOP_MIGRATION.md — desktop product status and developer workflow.
+- docs/ARCHITECTURE.md — application structure, data flow and subsystem boundaries.
+- docs/DMX_OUTPUT_ARCHITECTURE.md — local output service, Art-Net, sACN and safety model.
+- docs/FIXTURE_PROFILES.md — fixture personality format and verification.
+- docs/HARDWARE_COMMISSIONING.md — controlled hardware bench-test procedure.
+- docs/AUDIT.md — reviewed implementation, known risks and readiness.
+- docs/ROADMAP.md — implemented capabilities, outstanding work and release gates.
 
-## Quality checks
+## Quality and contribution
 
-The GitHub Actions workflow runs dependency installation, lint, Node tests, production build and Windows installer packaging. Hardware-in-the-loop tests are not part of CI.
+CI runs locked dependency installation, lint, Node tests, production build and Windows installer packaging. The tagged release workflow repeats lint, tests and build, packages the Windows installer, calculates SHA-256 and publishes a GitHub Release. Neither workflow performs hardware-in-the-loop certification.
 
-## Contributing
-
-Changes should be incremental and tested. Preserve the console-first interaction model, keep lighting logic in the framework-independent `src/core` modules where practical, and add regression tests for changes to fixture encoding, show validation, playback or output safety.
-
-Before submitting a change, run:
-
-```powershell
-npm ci
-npm run lint
-npm test
-npm run build
-npm run desktop:dist
-```
-
-Do not add credentials, local show files containing sensitive venue information, or generated build artifacts to the repository.
+Before submitting changes, run npm ci, npm run lint, npm test, npm run build and npm run desktop:dist. Preserve the console-first interaction model, keep lighting logic in src/core/ where practical, add regression tests for fixture encoding, show validation, playback and output safety, and update relevant documentation when behaviour changes.
 
 ## License
 
