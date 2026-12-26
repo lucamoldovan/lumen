@@ -23,6 +23,8 @@ test('desktop renderer keeps Electron privileges isolated', async () => {
   assert.match(main, /requestSingleInstanceLock/);
   assert.match(main, /assertTrustedRenderer/);
   assert.match(main, /randomBytes\(32\)/);
+  assert.match(main, /startDevelopmentServer/);
+  assert.match(main, /LUMEN_BRIDGE_WORKER_PATH/);
   assert.match(preload, /contextBridge\.exposeInMainWorld/);
   assert.doesNotMatch(preload, /require\s*\(|process\.env/);
 });
@@ -42,4 +44,7 @@ test('Windows installer configuration packages the local bridge and renderer', a
   assert.match(config, /desktop\/\*\*/);
   assert.match(config, /bridge\/\*\*/);
   assert.match(config, /src\/core\/\*\*/);
+  assert.match(config, /extraResources:/);
+  const bridge = await read('bridge/server.mjs');
+  assert.match(bridge, /file:\/\//);
 });
