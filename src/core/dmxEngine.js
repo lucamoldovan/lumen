@@ -37,6 +37,18 @@ export function encodeFixture(fixture, profile) {
     bytes[mapping.offset] = mapping.resolution === 16 ? (raw >> 8) & 255 : toByte(raw);
     if (mapping.resolution === 16) bytes[mapping.fineOffset] = raw & 255;
   }
+  for (const segment of profile.segments || []) {
+    for (let index = 0; index < segment.count; index++) {
+      for (const [attribute, relativeOffset] of Object.entries(segment.attributes || {})) {
+        const pixelNumber = index + 1;
+        const key = `pixel${pixelNumber}${attribute[0].toUpperCase()}${attribute.slice(1)}`;
+        const value = fixture[key] ?? fixture.pixels?.[index]?.[attribute] ?? fixture.pixelValues?.[pixelNumber]?.[attribute];
+        if (value === undefined) continue;
+        const offset = segment.startOffset + index * segment.stride + relativeOffset;
+        bytes[offset] = toByte(value);
+      }
+    }
+  }
   return { bytes: Array.from(bytes), warning: warnings.join('; ') || null };
 }
 
