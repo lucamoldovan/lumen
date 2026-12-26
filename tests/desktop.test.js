@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('Electron entry points are valid JavaScript modules', async () => {
+  for (const path of ['desktop/main.mjs', 'desktop/preload.mjs']) {
+    const result = spawnSync(process.execPath, ['--check', new URL('../' + path, import.meta.url).pathname], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr || path + ' failed syntax validation');
+  }
+});
+
+test('desktop renderer keeps Electron privileges isolated', async () => {
+  const main = await read('desktop/main.mjs');
+  const preload = await read('desktop/preload.mjs');
+  assert.match(main, /contextIsolation:\s*true/);
+  assert.match(main, /nodeIntegration:\s*false/);
+  assert.match(main, /sandbox:\s*true/);
+  assert.match(main, /webSecurity:\s*true/);
+  assert.match(main, /requestSingleInstanceLock/);
+  assert.match(main, /assertTrustedRenderer/);
+  assert.match(main, /randomBytes\(32\)/);
+  assert.match(preload, /contextBridge\.exposeInMainWorld/);
+  assert.doesNotMatch(preload, /require\s*\(|process\.env/);
+});
+
+test('desktop bridge lifecycle is owned by the main process', async () => {
+  const main = await read('desktop/main.mjs');
+  assert.match(main, /startBridge\(\{\s*token:\s*bridgeToken\s*\}\)/);
+  assert.match(main, /stopBridge\(\)/);
+  assert.match(main, /before-quit/);
+  assert.match(main, /will-navigate/);
+});
+
+test('Windows installer configuration packages the local bridge and renderer', async () => {
+  const config = await read('electron-builder.yml');
+  assert.match(config, /target: nsis/);
+  assert.match(config, /dist\/\*\*/);
+  assert.match(config, /desktop\/\*\*/);
+  assert.match(config, /bridge\/\*\*/);
+  assert.match(config, /src\/core\/\*\*/);
+});
