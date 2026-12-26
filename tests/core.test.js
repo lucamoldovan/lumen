@@ -299,6 +299,13 @@ test('LumenEngine drives cue fades, per-cue masters and releases through its pla
   assert.equal(Object.keys(frame.playback.playbacks).length, 0);
 });
 
+test('cue color fade-in starts from neutral white when the base fixture has no color value', () => {
+  const cue = createCue('Blue', { '1': { color: '#0000ff' } }, { id: 'color-fade', fadeIn: 2 });
+  const state = recallCue(createPlaybackState(), cue, 0);
+  const frame = advancePlayback([{ id: 1 }], state, 1000);
+  assert.equal(frame.fixtures[0].color, '#8080ff');
+});
+
 test('cue color release fades to neutral white when the base fixture has no color value', () => {
   const cue = createCue('Blue', { '1': { color: '#0000ff' } }, { id: 'color-release', fadeOut: 2 });
   let state = recallCue(createPlaybackState(), cue, 0);
