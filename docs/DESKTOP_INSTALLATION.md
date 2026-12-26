@@ -10,6 +10,18 @@ The project owner has downloaded the Windows installer produced by GitHub Action
 
 ## Install the prebuilt Windows installer (recommended)
 
+### Stable release (recommended)
+
+1. Open [LUMEN GitHub Releases](https://github.com/lucamoldovan/lumen/releases).
+2. Open the newest release marked as the latest stable release.
+3. Download the LUMEN-Setup-<version>-x64.exe asset directly; no ZIP extraction is required.
+4. Optionally verify its SHA-256 hash against SHA256SUMS.txt attached to the same release.
+5. Run the EXE and follow the setup wizard. The installer upgrades the existing LUMEN installation.
+
+### Development build (temporary artifact)
+
+The Actions artifact route is useful for testing a commit before it is formally released:
+
 1. Open the [latest LUMEN desktop workflow runs](https://github.com/lucamoldovan/lumen/actions/workflows/ci.yml).
 2. Open the latest completed **LUMEN checks** run for the main branch. Confirm the overall run is successful and that both `verify` and `windows-installer` completed successfully.
 3. Open that workflow run and find the **Artifacts** section near the bottom.
