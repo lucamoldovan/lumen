@@ -105,9 +105,9 @@ export class LumenEngine {
   }
 
   tick(now = this.now()) {
-    const fixtures = mergeProgrammerIntoFixtures(this.state.fixtures, this.state.programmer);
-    const frame = advancePlayback(fixtures, this.state.playback, now);
-    return this.commit({ playback: frame.playback, resolvedFixtures: frame.fixtures });
+    const frame = advancePlayback(this.state.fixtures, this.state.playback, now);
+    const resolvedFixtures = mergeProgrammerIntoFixtures(frame.fixtures, this.state.programmer);
+    return this.commit({ playback: frame.playback, resolvedFixtures });
   }
 
   compose({ requireOperatorConfirmation = false } = {}) {
