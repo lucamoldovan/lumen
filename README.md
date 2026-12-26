@@ -56,7 +56,7 @@ Download the latest stable LUMEN Windows installer from the [GitHub Releases pag
 
 Every tagged release will be built by GitHub Actions and published with the Windows x64 installer EXE, a SHA-256 checksum file and automatically generated release notes based on commits and pull requests.
 
-**In-app automatic downloading and installation is not enabled yet.** Until that feature is implemented and tested, update LUMEN by downloading the latest installer from Releases and running it. The installer upgrades the existing app. Keep show backups as good practice. CI build artifacts are temporary; GitHub Release assets are the durable download location. See docs/RELEASING.md.
+The desktop app checks the official stable GitHub Releases feed on startup and from the LUMEN brand menu. When a newer version is available, you can review its release notes, download the installer, verify its SHA-256 checksum, and launch the installer from inside LUMEN. Save your show before installing; the app closes its local bridge before the installer runs. You can still download the installer manually from Releases. CI build artifacts are temporary; GitHub Release assets are the durable download location. See docs/RELEASING.md.
 
 ## Project status and hardware boundaries
 
@@ -70,7 +70,7 @@ The Windows desktop installer has been manually installed and launched successfu
 | OSC / MIDI | Input and mapping paths implemented; validate against the target controller |
 | Fixture personalities | Starter profiles exist; verify exact model, mode and channel table |
 | USB DMX | FT232R / AL00DG31 path is experimental and not certified |
-| Automatic in-app updates | Planned; not yet enabled. Use GitHub Releases and rerun the installer |
+| In-app updates | Stable-release check, verified installer download and user-confirmed install flow implemented; requires a published tagged release to test end-to-end |
 
 **Hardware safety:** a passing CI run, generated installer or successful app launch does not prove that a physical fixture receives a valid DMX signal. The FT232R serial path, its electrical interface and DMX waveform/timing are unverified. Keep physical output disarmed until hardware commissioning has been completed with a DMX monitor and isolated fixture.
 
