@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCommand } from '../src/core/commands.js';
+import { seed } from '../src/data/showDefaults.js';
 import { createProgrammer, setProgrammerValue, clearProgrammer, programmerFixtureValues } from '../src/core/programmer.js';
 import { LumenEngine } from '../src/core/engine.js';
 import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
@@ -231,6 +232,15 @@ test('playback masters scale intensity while tracking carries prior cue attribut
   assert.deepEqual(untracked[1].trackedValues['1'], { dim: 50 });
 });
 
+test('starter patch retains the specified fixture order, addresses and universe', () => {
+  assert.equal(seed.length, 28);
+  assert.deepEqual(seed.slice(0, 5).map(fixture => fixture.addr), [1, 9, 17, 25, 33]);
+  assert.deepEqual(seed.slice(5, 9).map(fixture => fixture.addr), [41, 57, 78, 94]);
+  assert.deepEqual(seed.slice(9, 19).map(fixture => fixture.addr), [110, 136, 162, 188, 214, 240, 266, 292, 318, 344]);
+  assert.deepEqual(seed.slice(19, 28).map(fixture => fixture.addr), [370, 378, 500, 503, 507, 509, 510, 511, 512]);
+  assert.ok(seed.every(fixture => fixture.uni === 1));
+  assert.equal(seed.filter(fixture => fixture.group === 'Front Lights').length, 9);
+});
 test('repeated pixel segments validate their footprint and encode independent RGB values', () => {
   const profile = {
     id: 'pixel-bar-26ch', name: 'Pixel Bar', channels: 26,
