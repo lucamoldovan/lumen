@@ -2,6 +2,7 @@ import { GENERIC_PROFILES, LOCAL_SHOW_PROFILES, getProfile, validateProfile } fr
 import { validatePhaser } from './phaser.js';
 import { validateMidiBinding } from './midi.js';
 import { validateOscBinding } from './osc.js';
+import { validateOutputConfig } from './outputSafety.js';
 
 const STORAGE_KEY = 'lumen.show.v1';
 const SCHEMA_VERSION = 2;
@@ -48,6 +49,8 @@ export function validateShowSnapshot(snapshot) {
       for (let slot = address; slot < address + profile.channels; slot++) occupied.set(`${universe}:${slot}`, fixture.name || fixture.id);
     }
   }
+  const sceneIds = new Set(snapshot.scenes.map(scene => String(scene?.id)).filter(id => id !== 'undefined'));
+  const fixtureIds = new Set(snapshot.fixtures.map(fixture => String(fixture?.id)));
   const cueTrackCount = Math.max(1, Number(snapshot.cueTracks) || 1);
   for (const [index, cue] of (Array.isArray(snapshot.cues) ? snapshot.cues : []).entries()) {
     if (!cue || typeof cue !== 'object' || Array.isArray(cue)) { errors.push(`Cue ${index + 1} is malformed`); continue; }
@@ -57,6 +60,8 @@ export function validateShowSnapshot(snapshot) {
       if (cue[field] !== undefined && (!Number.isFinite(Number(cue[field])) || Number(cue[field]) < 0 || (field === 'duration' && Number(cue[field]) <= 0))) errors.push(`Cue ${cue.n || index + 1}: invalid ${field}`);
     }
     if (cue.fixtureValues !== undefined && (!cue.fixtureValues || typeof cue.fixtureValues !== 'object' || Array.isArray(cue.fixtureValues))) errors.push(`Cue ${cue.n || index + 1}: fixture values must be an object`);
+    if (cue.sceneId !== undefined && cue.sceneId !== null && !sceneIds.has(String(cue.sceneId))) errors.push(`Cue ${cue.n || index + 1}: referenced scene does not exist`);
+    for (const fixtureId of Object.keys(cue.fixtureValues || {})) if (!fixtureIds.has(String(fixtureId))) errors.push(`Cue ${cue.n || index + 1}: references missing fixture ${fixtureId}`);
     if (cue.flashMode !== undefined && !['HTP', 'LTP', 'FLASH'].includes(cue.flashMode)) errors.push(`Cue ${cue.n || index + 1}: unsupported flash mode`);
     if (cue.priority !== undefined && !['HTP', 'LTP'].includes(cue.priority)) errors.push(`Cue ${cue.n || index + 1}: unsupported playback priority`);
   }
@@ -86,6 +91,34 @@ export function validateShowSnapshot(snapshot) {
     for (const [key, value] of Object.entries(preset?.values || {})) { if (!allowedValues[preset?.attribute]?.includes(key) || !['string', 'number'].includes(typeof value) || (typeof value === 'number' && !Number.isFinite(value)) || (['gobo', 'beam', 'shutter', 'prism', 'color'].includes(key) && typeof value !== 'string') || (['dim', 'pan', 'tilt', 'red', 'green', 'blue', 'white', 'zoom', 'focus', 'strobe'].includes(key) && typeof value !== 'number')) errors.push('An attribute preset contains an unsupported value'); if (typeof value === 'number' && (value < 0 || value > (key === 'dim' ? 100 : 65535))) errors.push('An attribute preset value is outside its supported range'); if (key === 'color' && typeof value === 'string' && !/^#[0-9a-f]{6}$/i.test(value)) errors.push('Color preset values must be six-digit hex colors'); }
     if (presetIds.has(preset?.id)) errors.push(`Duplicate attribute preset ID: ${preset?.id}`);
     presetIds.add(preset?.id);
+  }
+  if (snapshot.output !== undefined && (!snapshot.output || typeof snapshot.output !== 'object' || Array.isArray(snapshot.output))) errors.push('Output settings must be an object');
+  else if (snapshot.output?.protocol) {
+    if (!Array.isArray(snapshot.output.rows)) errors.push('Saved output routes must be an array');
+    else {
+      const enabledRows = snapshot.output.rows.filter(row => row?.enabled);
+      if (snapshot.output.protocol === 'DMX-USB') {
+        if (enabledRows.length !== 1 || !Number.isInteger(Number(enabledRows[0]?.universe)) || Number(enabledRows[0]?.universe) < 1 || Number(enabledRows[0]?.universe) > 63999) errors.push('Saved USB output must have exactly one valid enabled universe');
+      } else {
+        const protocol = snapshot.output.protocol === 'ART-NET' ? 'ART-NET' : snapshot.output.protocol === 'sACN' ? 'SACN' : null;
+        if (!protocol) errors.push('Saved output protocol is unsupported');
+        else if (enabledRows.length) {
+          const routes = enabledRows.map(row => ({ universe: Number(row.universe), enabled: true, mode: row.mode, destination: row.destination }));
+          const outputValidation = validateOutputConfig({ protocol, routes });
+          if (!outputValidation.valid) errors.push(...outputValidation.errors.map(message => 'Saved output: ' + message));
+        }
+      }
+    }
+  }
+  if (snapshot.layouts !== undefined && (!snapshot.layouts || typeof snapshot.layouts !== 'object' || Array.isArray(snapshot.layouts))) errors.push('Saved layouts must be an object');
+  const stage = snapshot.layouts?.stage;
+  if (stage !== undefined) {
+    if (!stage || typeof stage !== 'object' || Array.isArray(stage)) errors.push('Stage layout is malformed');
+    else {
+      if (stage.width !== undefined && (!Number.isFinite(Number(stage.width)) || Number(stage.width) <= 0 || Number(stage.width) > 200)) errors.push('Stage width must be between 0 and 200');
+      if (stage.depth !== undefined && (!Number.isFinite(Number(stage.depth)) || Number(stage.depth) <= 0 || Number(stage.depth) > 200)) errors.push('Stage depth must be between 0 and 200');
+      if (stage.elements !== undefined && (!Array.isArray(stage.elements) || stage.elements.some(item => !item || typeof item !== 'object' || typeof item.id !== 'string' || !Number.isFinite(Number(item.x)) || !Number.isFinite(Number(item.y))))) errors.push('Stage elements must have IDs and finite positions');
+    }
   }
   return { valid: errors.length === 0, errors };
 }

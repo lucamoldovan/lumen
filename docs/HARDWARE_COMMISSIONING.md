@@ -30,7 +30,7 @@ This procedure is for a controlled bench test. It is not a substitute for venue 
 ## 2. First Art-Net node test
 
 1. Connect the PC's wired NIC and the Art-Net node to the same isolated subnet.
-2. Configure the node to receive the Port-Address corresponding to the LUMEN output universe. LUMEN currently maps displayed Art-Net universe 1 to Port-Address 1.
+2. Configure the node to receive the Port-Address corresponding to the LUMEN output universe. LUMEN currently maps displayed Art-Net universe 1 to Port-Address 0 (the Art-Net Port-Address is zero-based; LUMEN's displayed universe is one-based).
 3. Prefer unicast to the node's exact IP address. Avoid broadcast for the first test.
 4. Connect a DMX monitor to one node output. Do not connect the full lighting rig yet.
 5. In LUMEN, choose Art-Net, configure the one route, connect the local bridge, and explicitly arm output.

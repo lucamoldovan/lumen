@@ -9,7 +9,7 @@ import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue,
 import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
 import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
-import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames } from '../src/core/outputSafety.js';
+import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames, hasActiveOutputLease } from '../src/core/outputSafety.js';
 
 test('show snapshots preserve cue track count and derive tracks from cue assignments', () => {
   const explicit = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ track: 3, fixtureValues: {} }], cueTracks: 5 });
@@ -59,6 +59,14 @@ test('fixture profiles reject overlapping channels and normalize 16-bit mappings
   assert.equal(normalizeProfile(profile).attributes.pan.resolution, 16);
   assert.equal(normalizeProfile({ ...profile, verified: true }).verified, false);
   assert.ok(validateProfile({ ...profile, attributes: { pan: { offset: 0 }, tilt: { offset: 0 } } }).length);
+});
+test('fixture profiles require valid coarse offsets and reject invalid fine offsets', () => {
+  const valid = { id: 'offset-check', name: 'Offset Check', channels: 2, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 } } };
+  assert.deepEqual(validateProfile(valid), []);
+  assert.ok(validateProfile({ ...valid, attributes: { pan: { fineOffset: 1, resolution: 16 } } }).some(error => error.includes('offset must be an integer')));
+  assert.ok(validateProfile({ ...valid, attributes: { pan: { offset: 0, fineOffset: 2, resolution: 16 } } }).some(error => error.includes('fineOffset')));
+  assert.ok(validateProfile({ ...valid, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 8 } } }).some(error => error.includes('fineOffset is only valid')));
+  assert.ok(validateProfile({ ...valid, attributes: { pan: { offset: 0, fineOffset: 0, resolution: 16 } } }).some(error => error.includes('assigned more than once')));
 });
 test('physical DMX composition requires explicit fixture personality confirmation when requested', () => {
   const fixture = { id: 1, name: 'Test Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 50 };
@@ -182,6 +190,12 @@ test('output safety requires valid routing, operator confirmation and connected 
   assert.equal(armOutput(initial, { ...config, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '999.1.1.1' }] }, { operatorConfirmed: true, transportConnected: true }).ok, false);
 });
 
+test('output ownership includes pending USB startup to prevent competing controllers', () => {
+  assert.equal(hasActiveOutputLease({ armed: false, arming: true }), true);
+  assert.equal(hasActiveOutputLease({ armed: false, usbWorker: {} }), true);
+  assert.equal(hasActiveOutputLease({ armed: false, arming: false, usbWorker: null }), false);
+});
+
 test('failed output re-arm always leaves output safely disarmed and blacked out', () => {
   const armed = armOutput(createOutputSafetyState(), { protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }, { operatorConfirmed: true, transportConnected: true });
   assert.equal(armed.ok, true);
@@ -251,4 +265,34 @@ test('framework-independent LUMEN engine owns programmer, playback and DMX compo
   const before = notifications;
   engine.setMaster(100);
   assert.equal(notifications, before);
+});
+
+test('show validation rejects cues that reference missing fixtures or scenes', () => {
+  const base = createShowSnapshot({
+    fixtures: [{ id: 1, uni: 1, addr: 1, profileId: 'generic-dimmer-1ch' }],
+    scenes: [{ id: 7, name: 'OPEN' }],
+    cues: [{ n: '01', sceneId: 7, fixtureValues: { '1': { dim: 80 } } }]
+  });
+  assert.equal(validateShowSnapshot(base).valid, true);
+  assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], sceneId: 99 }] }).valid, false);
+  assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], fixtureValues: { '2': { dim: 80 } } }] }).valid, false);
+});
+
+test('show validation rejects cue scene references when the show has no scenes', () => {
+  const base = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ n: '01', sceneId: 99 }] });
+  assert.equal(validateShowSnapshot(base).valid, false);
+});
+
+test('show validation checks saved output routes and stage layout without enabling output', () => {
+  const base = createShowSnapshot({
+    fixtures: [], scenes: [],
+    output: { protocol: 'ART-NET', enabled: false, rows: [{ id: 1, enabled: true, universe: 1, mode: 'Unicast', destination: '192.168.1.50' }] },
+    layouts: { stage: { width: 12, depth: 8, elements: [{ id: 'truss', x: 50, y: 20 }] } }
+  });
+  assert.equal(validateShowSnapshot(base).valid, true);
+  assert.equal(validateShowSnapshot({ ...base, output: { ...base.output, rows: [{ ...base.output.rows[0], destination: 'not-an-ip' }] } }).valid, false);
+  assert.equal(validateShowSnapshot({ ...base, layouts: { stage: { width: -1, depth: 8 } } }).valid, false);
+  const usb = { ...base, output: { protocol: 'DMX-USB', enabled: false, rows: [{ id: 1, enabled: true, universe: 1 }] } };
+  assert.equal(validateShowSnapshot(usb).valid, true);
+  assert.equal(validateShowSnapshot({ ...usb, output: { ...usb.output, rows: [] } }).valid, false);
 });
