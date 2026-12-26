@@ -6,12 +6,16 @@ on:
     branches: [main, work/stability-engine-phase-1-2]
 permissions:
   contents: write
+concurrency:
+  group: lumen-ci-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
@@ -25,6 +29,8 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add package-lock.json
             git commit -m "chore: update npm lockfile"
+            git fetch origin ${{ github.event.pull_request.head.ref || github.ref_name }}
+            git rebase FETCH_HEAD
             git push origin HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}
           fi
       - run: npm ci
