@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
 test('Electron entry points are valid JavaScript modules', async () => {
-  for (const path of ['desktop/main.mjs', 'desktop/preload.mjs']) {
+  for (const path of ['desktop/main.mjs', 'desktop/preload.mjs', 'desktop/updater.mjs']) {
     const result = spawnSync(process.execPath, ['--check', fileURLToPath(new URL('../' + path, import.meta.url))], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr || path + ' failed syntax validation');
   }
