@@ -1,12 +1,12 @@
 # Install LUMEN Desktop on Windows
 
-This guide covers the standalone Electron build on Windows 10/11 x64. The desktop app is intended to be installed and launched like a normal Windows application. You do **not** need Node.js, npm, a terminal, Vite, a separate local server, or a manually started bridge on the computer that only runs the installer.
+This guide covers the standalone Electron build on Windows 10/11 x64. The desktop app is the primary operator application: install it once and launch it like a normal Windows program. You do **not** need Node.js, npm, a terminal, Vite, a separate local server, or a manually started bridge on the computer that only runs the installer.
 
 > **Build status matters:** use an installer artifact only from a completed, successful GitHub Actions run for the desktop branch. A successful Linux verification job by itself is not enough; the Windows installer job must also succeed.
 
 ## Option A — install the prebuilt Windows installer (recommended)
 
-1. Open the [LUMEN desktop pull request](https://github.com/lucamoldovan/lumen/pull/2).
+1. Open the [latest LUMEN desktop workflow runs](https://github.com/lucamoldovan/lumen/actions/workflows/ci.yml).
 2. Open the latest completed **LUMEN checks** run for the desktop branch. Confirm the overall run is successful and that both `verify` and `windows-installer` completed successfully.
 3. Open that workflow run and find the **Artifacts** section near the bottom.
 4. Download **LUMEN-Windows-Installer**. GitHub downloads it as a ZIP archive. Extract the ZIP to a normal folder.
