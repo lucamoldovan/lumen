@@ -2,7 +2,7 @@
 
 The desktop shell is implemented on `feature/electron-standalone-desktop`. The target operator workflow is one installed Windows application: launch LUMEN from its shortcut and let Electron start the local engine automatically.
 
-For the detailed architecture, security review, audit fixes, test coverage and commissioning limitations, see [DESKTOP_CODE_AUDIT.md](./DESKTOP_CODE_AUDIT.md).
+For installation and first launch, follow the [Windows desktop installation guide](./DESKTOP_INSTALLATION.md). For the detailed architecture, security review, audit fixes, test coverage and commissioning limitations, see [DESKTOP_CODE_AUDIT.md](./DESKTOP_CODE_AUDIT.md).
 
 ## Current implementation
 
