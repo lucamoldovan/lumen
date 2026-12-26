@@ -33,7 +33,7 @@ The app's timeline remains responsible for scheduling cue starts and cue delay t
 
 - `setFixtures(fixtures)` and `setProfiles(profiles)` replace base patch/profile state and invalidate cached resolved frames.
 - `setProgrammerValue(ids, attribute, value)`, `clearProgrammer(ids?)`, `undo()`, and `redo()` manage programmer state.
-- `recall(cue)`, `setPlaybackMaster(cueId, value)`, `release(cueId)`, and `tick(now?)` manage cue playback.
+- `recall(cue)`, `setPlaybackMaster(cueId, value)`, `release(cueId)`, `stopAllPlayback()`, and `tick(now?)` manage cue playback.
 - `setMaster(value)` sets Grand Master.
 - `compose({ requireOperatorConfirmation })` returns encoded universes and warnings.
 
