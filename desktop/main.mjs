@@ -29,7 +29,7 @@ function registerIpc() {
   });
 }
 async function createWindow() {
-  mainWindow = new BrowserWindow({ width: 1600, height: 1000, minWidth: 1100, minHeight: 700, backgroundColor: '#08090d', title: 'LUMEN', autoHideMenuBar: true, webPreferences: { preload: path.join(here, 'preload.mjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  mainWindow = new BrowserWindow({ width: 1600, height: 1000, minWidth: 1100, minHeight: 700, backgroundColor: '#08090d', title: 'LUMEN', autoHideMenuBar: true, webPreferences: { preload: path.join(here, 'preload.mjs'), additionalArguments: ['--lumen-bridge-token=' + bridgeToken], contextIsolation: true, nodeIntegration: false, sandbox: true } });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) shell.openExternal(url); return { action: 'deny' }; });
   mainWindow.webContents.on('will-navigate', (event, url) => { if (isDev ? !url.startsWith('http://127.0.0.1:5173') : !url.startsWith('file://')) event.preventDefault(); });
   if (isDev) await mainWindow.loadURL('http://127.0.0.1:5173');
