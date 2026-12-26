@@ -46,3 +46,7 @@ export function gateOutputFrames(universes, state) {
   if (!state.blackout) return universes;
   return universes.map(universe => ({ ...universe, slots: new Uint8Array(universe.slots.length), dimmerSlots: [...(universe.dimmerSlots || [])] }));
 }
+
+export function hasActiveOutputLease(state) {
+  return Boolean(state?.armed || state?.arming || state?.usbWorker);
+}
