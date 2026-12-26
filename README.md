@@ -171,6 +171,8 @@ See [Fixture profile format](docs/FIXTURE_PROFILES.md) for the profile schema.
 | Document | Contents |
 |---|---|
 | [Documentation index](docs/README.md) | Guide to the project documentation |
+| [Windows desktop installation](docs/DESKTOP_INSTALLATION.md) | Download, install, launch, build and troubleshoot the standalone Electron app |
+| [Desktop code audit](docs/DESKTOP_CODE_AUDIT.md) | Electron lifecycle, security and known limitations |
 | [Architecture](docs/ARCHITECTURE.md) | Application structure, data flow and subsystem boundaries |
 | [DMX output architecture](docs/DMX_OUTPUT_ARCHITECTURE.md) | Local output service, Art-Net, sACN and safety model |
 | [Fixture profiles](docs/FIXTURE_PROFILES.md) | Custom personality format and validation expectations |
