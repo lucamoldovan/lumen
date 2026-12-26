@@ -1,0 +1,100 @@
+import { buildDmxUniverses, applyGrandMaster } from './dmxEngine.js';
+import { createProgrammer, setProgrammerValue, clearProgrammer, undoProgrammer, redoProgrammer, mergeProgrammerIntoFixtures } from './programmer.js';
+import { createPlaybackState, recallCue, beginReleaseCue, advancePlayback } from './playback.js';
+
+/**
+ * Framework-independent state owner for the LUMEN lighting engine.
+ * UI layers subscribe to snapshots and dispatch intent; they do not own
+ * programmer, playback, or DMX composition state.
+ */
+export class LumenEngine {
+  constructor({ fixtures = [], profiles = [], master = 100, now = () => Date.now() } = {}) {
+    this.now = now;
+    this.listeners = new Set();
+    this.state = {
+      fixtures: structuredClone(fixtures),
+      profiles: structuredClone(profiles),
+      programmer: createProgrammer(),
+      playback: createPlaybackState(),
+      master: Math.max(0, Math.min(100, Number(master) || 0)),
+      revision: 0
+    };
+  }
+
+  getSnapshot() {
+    return {
+      ...this.state,
+      fixtures: structuredClone(this.state.fixtures),
+      profiles: structuredClone(this.state.profiles),
+      programmer: structuredClone(this.state.programmer),
+      playback: structuredClone(this.state.playback),
+      ...(this.state.resolvedFixtures ? { resolvedFixtures: structuredClone(this.state.resolvedFixtures) } : {})
+    };
+  }
+
+  subscribe(listener) {
+    if (typeof listener !== 'function') throw new TypeError('Engine subscriber must be a function');
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  commit(patch) {
+    this.state = { ...this.state, ...patch, revision: this.state.revision + 1 };
+    const snapshot = this.getSnapshot();
+    for (const listener of this.listeners) listener(snapshot);
+    return snapshot;
+  }
+
+  setFixtures(fixtures) {
+    if (!Array.isArray(fixtures)) throw new TypeError('Fixtures must be an array');
+    return this.commit({ fixtures: structuredClone(fixtures), resolvedFixtures: undefined });
+  }
+
+  setProfiles(profiles) {
+    if (!Array.isArray(profiles)) throw new TypeError('Profiles must be an array');
+    return this.commit({ profiles: structuredClone(profiles) });
+  }
+
+  setMaster(value) {
+    const master = Number(value);
+    if (!Number.isFinite(master)) throw new TypeError('Grand Master must be a finite number');
+    return this.commit({ master: Math.max(0, Math.min(100, master)) });
+  }
+
+  setProgrammerValue(fixtureIds, attribute, value) {
+    return this.commit({ programmer: setProgrammerValue(this.state.programmer, fixtureIds, attribute, value), resolvedFixtures: undefined });
+  }
+
+  clearProgrammer(fixtureIds = null) {
+    return this.commit({ programmer: clearProgrammer(this.state.programmer, fixtureIds), resolvedFixtures: undefined });
+  }
+
+  undo() {
+    return this.commit({ programmer: undoProgrammer(this.state.programmer), resolvedFixtures: undefined });
+  }
+
+  redo() {
+    return this.commit({ programmer: redoProgrammer(this.state.programmer), resolvedFixtures: undefined });
+  }
+
+  recall(cue) {
+    if (!cue || !cue.id) throw new TypeError('A cue with an ID is required');
+    return this.commit({ playback: recallCue(this.state.playback, cue, this.now()), resolvedFixtures: undefined });
+  }
+
+  release(cueId) {
+    return this.commit({ playback: beginReleaseCue(this.state.playback, cueId, this.now()), resolvedFixtures: undefined });
+  }
+
+  tick(now = this.now()) {
+    const fixtures = mergeProgrammerIntoFixtures(this.state.fixtures, this.state.programmer);
+    const frame = advancePlayback(fixtures, this.state.playback, now);
+    return this.commit({ playback: frame.playback, resolvedFixtures: frame.fixtures });
+  }
+
+  compose({ requireOperatorConfirmation = false } = {}) {
+    const fixtures = this.state.resolvedFixtures || mergeProgrammerIntoFixtures(this.state.fixtures, this.state.programmer);
+    const result = buildDmxUniverses(fixtures, this.state.profiles, { requireOperatorConfirmation });
+    return { ...result, universes: applyGrandMaster(result.universes, this.state.master) };
+  }
+}

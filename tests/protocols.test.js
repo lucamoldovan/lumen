@@ -1,18 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge } from '../src/core/protocols.js';
-import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination } from '../bridge/server.mjs';
+import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge, lumenUniverseToArtNetPortAddress, artNetPortAddressToLumenUniverse } from '../src/core/protocols.js';
+import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
 import { buildArtTodRequest } from '../src/core/rdm.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 
-test('ArtDmx packet has protocol header, zero-based universe and even slot length', () => {
+test('ArtDmx packet encodes Port-Address zero and even slot length', () => {
+  const first = buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([9, 8]) });
+  assert.equal(first[14], 0);
+  assert.equal(first[15], 0);
+  assert.deepEqual(inspectDmxPacket(first), { protocol: 'ART-NET', universe: 1, portAddress: 0 });
   const packet = buildArtDmxPacket({ universe: 2, slots: Uint8Array.from([1, 2, 3]) });
   assert.equal(packet.length, 22);
   assert.equal(new TextDecoder().decode(packet.slice(0, 8)), 'Art-Net\0');
   assert.equal(packet[8], 0x00);
   assert.equal(packet[9], 0x50);
-  assert.equal(packet[14], 2);
+  assert.equal(packet[14], 1);
   assert.equal(packet[15], 0);
   assert.equal(packet[17], 4);
   assert.deepEqual([...packet.slice(18)], [1, 2, 3, 0]);
@@ -59,16 +63,26 @@ test('sACN data packet has expected ACN identifier and DMP data section', () => 
 
 test('local bridge accepts only structurally valid Art-Net and sACN data packets', () => {
   const art = buildArtDmxPacket({ universe: 7, slots: new Uint8Array(512) });
-  assert.deepEqual(inspectDmxPacket(art), { protocol: 'ART-NET', universe: 7 });
+  assert.deepEqual(inspectDmxPacket(art), { protocol: 'ART-NET', universe: 7, portAddress: 6 });
   const sacn = buildSacnDataPacket({ universe: 23, slots: new Uint8Array(512), cid: new Uint8Array(16) });
   assert.deepEqual(inspectDmxPacket(sacn), { protocol: 'SACN', universe: 23 });
   assert.throws(() => inspectDmxPacket(art.slice(0, 20)), /length/);
-  const reservedArt = buildArtDmxPacket({ universe: 1, slots: new Uint8Array(512) }); reservedArt[14] = 0; assert.throws(() => inspectDmxPacket(reservedArt), /Port-Address/);
+  assert.throws(() => buildArtDmxPacket({ universe: 0, slots: new Uint8Array(512) }), /LUMEN universe/);
   const badArt = Buffer.from(art); badArt.writeUInt16BE(12, 10); assert.throws(() => inspectDmxPacket(badArt), /header/);
   const badSacn = Buffer.from(sacn); badSacn.writeUInt32BE(9, 18); assert.throws(() => inspectDmxPacket(badSacn), /structure/);
   assert.throws(() => inspectDmxPacket(new Uint8Array([1, 2, 3])), /Unsupported/);
 });
 
+test('LUMEN and Art-Net universe conversion covers the full 15-bit Port-Address range', () => {
+  assert.equal(lumenUniverseToArtNetPortAddress(1), 0);
+  assert.equal(lumenUniverseToArtNetPortAddress(32768), 32767);
+  assert.equal(artNetPortAddressToLumenUniverse(0), 1);
+  assert.equal(artNetPortAddressToLumenUniverse(32767), 32768);
+  assert.throws(() => lumenUniverseToArtNetPortAddress(0), /LUMEN universe/);
+  assert.throws(() => artNetPortAddressToLumenUniverse(32768), /Port-Address/);
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 32768, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, true);
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 32769, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, false);
+});
 test('Art-Net broadcast requires a directed broadcast address, never limited broadcast', () => {
   const invalid = validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Broadcast', destination: '255.255.255.255' }] });
   assert.equal(invalid.valid, false);
@@ -77,6 +91,11 @@ test('Art-Net broadcast requires a directed broadcast address, never limited bro
   assert.equal(valid.valid, true);
 });
 
+test('LUMEN route numbering stays one-based while Art-Net Port-Address zero is represented by universe one', () => {
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, true);
+  assert.equal(validateOutputConfig({ protocol: 'ART-NET', routes: [{ universe: 0, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, false);
+  assert.equal(validateOutputConfig({ protocol: 'sACN', routes: [{ universe: 0, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }).valid, false);
+});
 test('Art-Net broadcast and sACN multicast routes resolve to protocol destinations', () => {
   assert.throws(() => resolveDmxDestination({ mode: 'Broadcast', destination: '255.255.255.255' }, 'ART-NET', 1), /directed subnet broadcast/);
   assert.equal(resolveDmxDestination({ mode: 'Broadcast', destination: '10.0.0.20' }, 'ART-NET', 1), '10.0.0.20');
@@ -98,6 +117,29 @@ test('local bridge decodes masked WebSocket client frames and retains partial fr
   assert.equal(partial.rest.length, 5);
 });
 
+test('WebSocket parser validates client framing and preserves fragmentation metadata', () => {
+  const encode = (opcode, payload, fin = true) => {
+    const body = Buffer.from(payload), mask = Buffer.from([1, 2, 3, 4]);
+    const header = body.length < 126
+      ? Buffer.from([((fin ? 0x80 : 0) | opcode), 0x80 | body.length])
+      : Buffer.from([((fin ? 0x80 : 0) | opcode), 0xfe, (body.length >> 8) & 255, body.length & 255]);
+    const masked = Buffer.from(body.map((byte, index) => byte ^ mask[index & 3]));
+    return Buffer.concat([header, mask, masked]);
+  };
+  const first = parseClientFrames(encode(1, 'hel', false));
+  assert.equal(first.frames[0].fin, false);
+  assert.equal(first.frames[0].opcode, 1);
+  assert.equal(first.frames[0].payload.toString(), 'hel');
+  const second = parseClientFrames(encode(0, 'lo', true));
+  assert.equal(second.frames[0].fin, true);
+  assert.equal(second.frames[0].opcode, 0);
+  assert.equal(second.frames[0].payload.toString(), 'lo');
+  assert.throws(() => parseClientFrames(Buffer.from([0x81, 0x01, 0x41])), /must be masked/);
+  assert.throws(() => parseClientFrames(encode(9, 'x'.repeat(126))), /control frame/);
+  assert.throws(() => parseClientFrames(encode(3, 'x')), /opcode/);
+  assert.throws(() => parseClientFrames(encode(8, Buffer.from([0x03, 0xed]))), /close status code/);
+  assert.throws(() => parseClientFrames(encode(8, Buffer.from([0x03, 0xe8, 0xff]))), /UTF-8/);
+});
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
   let socket, osc, rdmUdp, dmxReceiver, sacnReceiver;
   dmxReceiver = dgram.createSocket('udp4');
@@ -133,7 +175,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const firstFrame = waitForDmx(dmxReceiver, packet => packet.length >= 20 && packet[18] === 42 && packet[19] === 77);
   socket.send(Buffer.from(buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([42, 77]) })));
   const receivedFrame = await firstFrame;
-  assert.deepEqual(inspectDmxPacket(receivedFrame), { protocol: 'ART-NET', universe: 1 });
+  assert.deepEqual(inspectDmxPacket(receivedFrame), { protocol: 'ART-NET', universe: 1, portAddress: 0 });
   assert.deepEqual([...receivedFrame.slice(18, 20)], [42, 77]);
   const blackoutFrame = waitForDmx(dmxReceiver, packet => packet.length >= 530 && [...packet.slice(18)].every(value => value === 0));
   const blackoutAck = waitFor('blackout');
@@ -188,7 +230,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   const tod = new Uint8Array(34);
   tod.set(new TextEncoder().encode('Art-Net\0'), 0);
   tod[8] = 0; tod[9] = 0x81; tod[11] = 14; tod[12] = 1; tod[13] = 1;
-  tod[20] = 1; tod[21] = 0; tod[22] = 0; tod[23] = 1;
+  tod[20] = 1; tod[21] = 0; tod[22] = 0; tod[23] = 0;
   tod[25] = 1; tod[26] = 0; tod[27] = 1;
   tod.set([0x12, 0x34, 0, 0, 0, 1], 28);
   rdmUdp = dgram.createSocket('udp4');
@@ -198,9 +240,19 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   assert.equal(rdm.uids[0], '123400000001');
   assert.equal(rdm.source, '127.0.0.1');
   assert.equal(rdm.universe, 1);
+  assert.equal(rdm.portAddress, 0);
   const nodeEvent = waitFor('artnet-node');
   const nodeReply = new Uint8Array(207); nodeReply.set(buildArtPollPacket().slice(0, 8), 0); nodeReply[8] = 0; nodeReply[9] = 0x21; nodeReply.set([192, 168, 10, 20], 10); nodeReply[14] = 0x36; nodeReply[15] = 0x19; nodeReply.set(new TextEncoder().encode('TEST NODE'), 26); nodeReply[173] = 1; nodeReply[174] = 0xc0; nodeReply[190] = 1;
   await new Promise((resolve, reject) => rdmUdp.send(nodeReply, server.artnetPort, '127.0.0.1', error => error ? reject(error) : resolve()));
   const node = await nodeEvent; assert.equal(node.ip, '192.168.10.20'); assert.equal(node.shortName, 'TEST NODE'); assert.equal(node.numPorts, 1);
   assert.equal(buildArtTodRequest(1).length, 56);
+  assert.throws(() => buildArtTodRequest(0), /LUMEN universe/);
+  assert.throws(() => buildArtTodRequest(-1), /LUMEN universe/);
+});
+
+test('network output always uses the registered Art-Net and sACN UDP destination ports', () => {
+  assert.equal(resolveDmxPort({ port: 1 }, 'ART-NET'), 6454);
+  assert.equal(resolveDmxPort({ port: 8 }, 'sACN'), 5568);
+  assert.equal(resolveDmxPort({}, 'ART-NET', { artnet: 16454 }), 16454);
+  assert.equal(resolveDmxPort({}, 'sACN', { sacn: 15568 }), 15568);
 });

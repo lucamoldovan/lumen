@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCommand } from '../src/core/commands.js';
 import { createProgrammer, setProgrammerValue, clearProgrammer, programmerFixtureValues } from '../src/core/programmer.js';
+import { LumenEngine } from '../src/core/engine.js';
 import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
 import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback, setPlaybackMaster, trackCueSnapshots, mergeCueValues } from '../src/core/playback.js';
@@ -131,6 +132,27 @@ test('playback applies fade-in interpolation and a timed release', () => {
   state = releaseCue(state, 'blue');
   assert.equal(Object.keys(state.playbacks).length, 0);
 });
+test('simultaneous playbacks respect HTP dimmer merge and LTP takeover', () => {
+  const base = [{ id: 1, dim: 20, color: '#000000' }];
+  const htp = createCue('HTP high', { '1': { dim: 80, color: '#ff0000' } }, { id: 'htp-high', priority: 'HTP' });
+  const ltp = createCue('LTP low', { '1': { dim: 35, color: '#0000ff' } }, { id: 'ltp-low', priority: 'LTP' });
+  let state = recallCue(createPlaybackState(), htp, 0);
+  state = recallCue(state, ltp, 1);
+  let frame = advancePlayback(base, state, 10);
+  assert.equal(frame.fixtures[0].dim, 35);
+  assert.equal(frame.fixtures[0].color, '#0000ff');
+  state = recallCue(createPlaybackState(), ltp, 0);
+  state = recallCue(state, htp, 1);
+  frame = advancePlayback(base, state, 10);
+  assert.equal(frame.fixtures[0].dim, 80);
+  assert.equal(frame.fixtures[0].color, '#ff0000');
+});
+test('recalling a cue snapshots its data rather than retaining caller-owned objects', () => {
+  const cue = createCue('Snapshot', { '1': { dim: 40 } }, { id: 'snapshot' });
+  const state = recallCue(createPlaybackState(), cue, 0);
+  cue.fixtureValues['1'].dim = 99;
+  assert.equal(state.playbacks.snapshot.cue.fixtureValues['1'].dim, 40);
+});
 test('phaser generates repeatable waveform values and fixture phase spread', () => {
   const phaser = createPhaser({ low: 0, high: 100, rate: 1, waveform: 'square', steps: 1 });
   assert.equal(evaluatePhaser(phaser, 0.1), 100);
@@ -160,6 +182,15 @@ test('output safety requires valid routing, operator confirmation and connected 
   assert.equal(armOutput(initial, { ...config, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '999.1.1.1' }] }, { operatorConfirmed: true, transportConnected: true }).ok, false);
 });
 
+test('failed output re-arm always leaves output safely disarmed and blacked out', () => {
+  const armed = armOutput(createOutputSafetyState(), { protocol: 'ART-NET', routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }, { operatorConfirmed: true, transportConnected: true });
+  assert.equal(armed.ok, true);
+  const failed = armOutput({ ...armed.state, blackout: false }, { protocol: 'ART-NET', routes: [] }, { operatorConfirmed: false, transportConnected: true });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.state.armed, false);
+  assert.equal(failed.state.blackout, true);
+  assert.equal(failed.state.simulation, true);
+});
 test('playback masters scale intensity while tracking carries prior cue attributes', () => {
   const cue = createCue('Full', { '1': { dim: 100, color: '#ff0000' } }, { id: 'master-cue' });
   let state = recallCue(createPlaybackState(), cue, 0);
@@ -199,4 +230,25 @@ test('show validation accepts scene icons and custom tile colors but rejects inv
   assert.equal(validateShowSnapshot({ ...base, scenes: [{ ...base.scenes[0], icon: 'emoji' }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...base, scenes: [{ ...base.scenes[0], tileColor: 'red' }] }).valid, false);
   assert.equal(validateShowSnapshot({ ...base, fixtureGroups: [''] }).valid, false);
+});
+
+test('framework-independent LUMEN engine owns programmer, playback and DMX composition state', () => {
+  let clock = 0;
+  const engine = new LumenEngine({
+    now: () => clock,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  let notifications = 0;
+  const unsubscribe = engine.subscribe(snapshot => { notifications += 1; assert.ok(snapshot.revision > 0); });
+  engine.setProgrammerValue([1], 'dim', 75);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 191);
+  engine.setMaster(50);
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 96);
+  engine.clearProgrammer();
+  assert.equal(engine.compose({ requireOperatorConfirmation: true }).universes[0].slots[0], 0);
+  assert.ok(notifications >= 3);
+  unsubscribe();
+  const before = notifications;
+  engine.setMaster(100);
+  assert.equal(notifications, before);
 });

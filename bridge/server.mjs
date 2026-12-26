@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply } from '../src/core/protocols.js';
+import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, artNetPortAddressToLumenUniverse } from '../src/core/protocols.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { parseOscPacket } from '../src/core/osc.js';
 import { buildArtTodRequest, parseArtTodData } from '../src/core/rdm.js';
@@ -59,7 +59,12 @@ function frame(opcode, payload = Buffer.alloc(0)) {
   const head = Buffer.alloc(4); head[0] = 0x80 | opcode; head[1] = 126; head.writeUInt16BE(data.length, 2);
   return Buffer.concat([head, data]);
 }
-function sendJson(socket, value) { if (!socket.destroyed) socket.write(frame(1, JSON.stringify(value))); }
+function sendJson(socket, value) {
+  if (socket.destroyed || !socket.writable) return false;
+  if (socket.writableLength > 1024 * 1024) { socket.destroy(new Error('LUMEN bridge client exceeded the outbound backpressure limit')); return false; }
+  try { return socket.write(frame(1, JSON.stringify(value))); }
+  catch { socket.destroy(); return false; }
+}
 function ipv4Number(address) {
   const parts = String(address).split('.');
   if (parts.length !== 4) return null;
@@ -84,17 +89,37 @@ function isDirectedBroadcast(address) {
 export function parseClientFrames(buffer) {
   const frames = []; let offset = 0;
   while (buffer.length - offset >= 2) {
-    const a = buffer[offset], b = buffer[offset + 1];
-    if ((a & 0x70) !== 0 || (b & 0x80) === 0) throw new Error('Invalid WebSocket client frame');
-    let length = b & 0x7f, head = 2;
-    if (length === 126) { if (buffer.length - offset < 4) break; length = buffer.readUInt16BE(offset + 2); head = 4; }
-    else if (length === 127) { if (buffer.length - offset < 10) break; const n = buffer.readBigUInt64BE(offset + 2); if (n > 65536n) throw new Error('WebSocket frame too large'); length = Number(n); head = 10; }
+    const first = buffer[offset], second = buffer[offset + 1];
+    const fin = (first & 0x80) !== 0, rsv = first & 0x70, opcode = first & 0x0f;
+    if (rsv !== 0) throw new Error('WebSocket extensions are not negotiated');
+    if ((second & 0x80) === 0) throw new Error('WebSocket client frames must be masked');
+    if (![0, 1, 2, 8, 9, 10].includes(opcode)) throw new Error('Invalid WebSocket opcode');
+    let length = second & 0x7f, head = 2;
+    if (length === 126) {
+      if (buffer.length - offset < 4) break;
+      length = buffer.readUInt16BE(offset + 2); head = 4;
+      if (length < 126) throw new Error('Non-canonical WebSocket payload length');
+    } else if (length === 127) {
+      if (buffer.length - offset < 10) break;
+      const n = buffer.readBigUInt64BE(offset + 2);
+      if (n < 65536n || n > 65536n) throw new Error('Invalid or oversized WebSocket payload length');
+      length = Number(n); head = 10;
+    }
+    const control = opcode >= 8;
+    if (control && (!fin || length > 125)) throw new Error('Invalid WebSocket control frame');
     if (length > 65536) throw new Error('WebSocket frame too large');
     if (buffer.length - offset < head + 4 + length) break;
     const mask = buffer.subarray(offset + head, offset + head + 4);
     const payload = Buffer.from(buffer.subarray(offset + head + 4, offset + head + 4 + length));
     for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
-    frames.push({ opcode: a & 15, payload }); offset += head + 4 + length;
+    if (opcode === 8 && payload.length === 1) throw new Error('Invalid WebSocket close payload');
+    if (opcode === 8 && payload.length >= 2) {
+      const code = payload.readUInt16BE(0);
+      if ((code < 1000 || code >= 5000) || [1004, 1005, 1006, 1015].includes(code) || (code > 1014 && code < 3000)) throw new Error('Invalid WebSocket close status code');
+      try { new TextDecoder('utf-8', { fatal: true }).decode(payload.subarray(2)); }
+      catch { throw new Error('Invalid UTF-8 in WebSocket close reason'); }
+    }
+    frames.push({ opcode, fin, payload }); offset += head + 4 + length;
   }
   return { frames, rest: buffer.subarray(offset) };
 }
@@ -103,8 +128,8 @@ export function inspectDmxPacket(data) {
   if (p.length >= 18 && p.subarray(0, 8).toString('ascii') === 'Art-Net\0' && p.readUInt16LE(8) === 0x5000) {
     const length = p.readUInt16BE(16), version = p.readUInt16BE(10);
     const portAddress = ((p[15] & 0x7f) << 8) | p[14];
-    if (version < 14 || portAddress < 1 || length < 2 || length > 512 || length % 2 !== 0 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet header, Port-Address or length');
-    return { protocol: 'ART-NET', universe: portAddress };
+    if (version < 14 || portAddress > 0x7fff || length < 2 || length > 512 || length % 2 !== 0 || p.length !== 18 + length) throw new Error('Invalid ArtDmx packet header, Port-Address or length');
+    return { protocol: 'ART-NET', universe: artNetPortAddressToLumenUniverse(portAddress), portAddress };
   }
   if (p.length >= 126 && p.subarray(4, 16).toString('ascii') === 'ASC-E1.17\0\0\0') {
     const universe = p.readUInt16BE(113), count = p.readUInt16BE(123);
@@ -122,6 +147,11 @@ export function resolveDmxDestination(route, protocol, universe) {
   }
   return '239.255.' + ((universe >> 8) & 255) + '.' + (universe & 255);
 }
+export function resolveDmxPort(_route, protocol, defaults = { artnet: 6454, sacn: 5568 }) {
+  // Art-Net and sACN use their registered destination ports. The route's
+  // `port` field is a legacy UI/output-port label, not a UDP destination port.
+  return String(protocol).toUpperCase() === 'ART-NET' ? defaults.artnet : defaults.sacn;
+}
 function sendDmx(state, universe, slots, onError = null) {
   const route = state.routes.find(item => item.enabled && Number(item.universe) === universe);
   if (!route) throw new Error('Universe ' + universe + ' is not enabled');
@@ -130,7 +160,7 @@ function sendDmx(state, universe, slots, onError = null) {
   const packet = state.protocol === 'ART-NET'
     ? buildArtDmxPacket({ universe, slots, sequence })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
-  const port = state.protocol === 'ART-NET' ? destinationArtNetPort : destinationSacnPort;
+  const port = resolveDmxPort(route, state.protocol, { artnet: destinationArtNetPort, sacn: destinationSacnPort });
   (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe), error => { if (error) onError?.(error); });
 }
 function listUsbSerialPorts(socket) {
@@ -202,7 +232,7 @@ function handle(socket, state, opcode, payload) {
     if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null }); return; }
     if (message.type === 'usb-list') { listUsbSerialPorts(socket); return; }
     if (message.type === 'artnet-discover') { const broadcast = String(message.broadcast || ''); if (!isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'artnet-discovery', ok: false, message: 'Enter the directed broadcast address for one of this computer’s active IPv4 interfaces' }); return; } artnetUdp.send(buildArtPollPacket(), 6454, broadcast, error => sendJson(socket, { type: 'artnet-discovery', ok: !error, broadcast, message: error?.message || 'ArtPoll sent · waiting up to 2 seconds for node replies' })); return; }
-    if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32767 || !isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter an Art-Net universe and a directed broadcast address for an active local IPv4 interface' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
+    if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32768 || !isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter an Art-Net universe and a directed broadcast address for an active local IPv4 interface' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
     if (message.type === 'arm') {
       if (String(message.protocol).toUpperCase() === 'DMX-USB') { openUsbOutput(socket, state, message); return; }
       const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
@@ -247,11 +277,31 @@ server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'], origin = req.headers.origin, token = url.searchParams.get('token');
   const supplied = Buffer.from(token || ''), expected = Buffer.from(activeToken);
   const tokenOk = activeToken.length > 0 && supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
-  if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
+  const connectionTokens = String(req.headers.connection || '').toLowerCase().split(',').map(value => value.trim());
+  let validKey = false;
+  try { validKey = typeof key === 'string' && Buffer.from(key, 'base64').length === 16 && Buffer.from(key, 'base64').toString('base64') === key; } catch {}
+  const validUpgrade = req.method === 'GET' && req.headers.upgrade?.toLowerCase() === 'websocket' && connectionTokens.includes('upgrade') && req.headers['sec-websocket-version'] === '13' && validKey;
+  if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !validUpgrade) { socket.write('HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
-  const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null }; let pending = Buffer.alloc(0);
-  socket.on('data', chunk => { try { const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest; for (const item of parsed.frames) handle(socket, state, item.opcode, item.payload); } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
+  const state = { armed: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null }; let pending = Buffer.alloc(0); let fragmented = null;
+  socket.on('data', chunk => { try {
+    if (pending.length + chunk.length > 131100) throw new Error('WebSocket receive buffer limit exceeded');
+    const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest;
+    for (const item of parsed.frames) {
+      if (item.opcode >= 8) { handle(socket, state, item.opcode, item.payload); continue; }
+      if (item.opcode === 0) {
+        if (!fragmented) throw new Error('Unexpected WebSocket continuation frame');
+        if (fragmented.payload.length + item.payload.length > 65536) throw new Error('WebSocket message too large');
+        fragmented.payload = Buffer.concat([fragmented.payload, item.payload]);
+        if (item.fin) { handle(socket, state, fragmented.opcode, fragmented.payload); fragmented = null; }
+      } else {
+        if (fragmented) throw new Error('New WebSocket data frame before fragmented message completed');
+        if (item.fin) handle(socket, state, item.opcode, item.payload);
+        else fragmented = { opcode: item.opcode, payload: Buffer.from(item.payload) };
+      }
+    }
+  } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
   clients.add(socket); clientStates.set(socket, state);
   socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { blackout(state); } finally { state.armed = false; state.latestFrames?.clear(); if (state.usbWorker?.stdin?.writable) { try { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); } catch {} state.usbWorker = null; } } });
   sendJson(socket, { type: 'connected', host: HOST, port: PORT });

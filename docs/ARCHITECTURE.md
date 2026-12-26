@@ -14,7 +14,7 @@ The local output service is an internal LUMEN component. It is not a second cons
 
 A browser page cannot open arbitrary UDP sockets or directly drive a local USB serial adapter. The browser therefore composes the final 512-slot universe frames and sends them to the local service over an authenticated WebSocket bound to loopback.
 
-The local service validates control messages and output routes, owns the network output clock, and transmits Art-Net or sACN datagrams. The one-command launcher in `local/server.mjs` starts the Vite console and local output service together, injects a per-session secret into the local console, and coordinates shutdown.
+The local service validates control messages and output routes, owns the network output clock, and transmits Art-Net or sACN datagrams. LUMEN fixture universes are one-based; Art-Net Port-Addresses are zero-based, so LUMEN Universe 1 is encoded as Port-Address 0. sACN universes remain one-based. The one-command launcher in `local/server.mjs` starts the Vite console and local output service together, injects a per-session secret into the local console, and coordinates shutdown.
 
 The hosted Vercel front end is a preview/deployment of the browser UI. It does not run on the visitor's computer and cannot provide that visitor's local UDP or USB hardware access.
 
@@ -52,7 +52,11 @@ Fixture Profiles ---> Programmer Buffer ---> Playback Resolver
 
 | Path | Responsibility |
 |---|---|
-| `src/App.jsx` | Main console application and workspace interactions |
+| `src/App.jsx` | Main console application and workspace interactions (being decomposed into focused modules) |
+| `src/data/showDefaults.js` | Default fixture patch and starter show data |
+| `src/components/SceneGlyph.jsx` | Reusable scene-pool icon renderer |
+| `src/styles/app.css` | Console workspace styling |
+| `src/core/engine.js` | Framework-independent engine facade for programmer, playback, state snapshots and DMX composition |
 | `src/core/fixtureProfiles.js` | Fixture personality schema, built-in profiles and validation |
 | `src/core/programmer.js` | Attribute-level programmer buffer and undo/redo primitives |
 | `src/core/dmxEngine.js` | Fixture channel encoding, 512-slot universe composition and Grand Master |

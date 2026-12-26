@@ -19,6 +19,7 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Timeline cue insertion, selection, editing, duplication and deletion.
 - [x] Multiple timeline tracks, clip movement, duration editing and playhead navigation.
 - [ ] Replace remaining prompt/confirm-based scene and cue editing with consistent in-app dialogs.
+- [ ] Finish decomposing the React entry workspace into focused feature modules (initial extraction of defaults, scene icon and styles completed).
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
@@ -27,12 +28,13 @@ This document tracks implementation status and release gates. A checked item mea
 ## Timeline and playback engine
 
 - [x] Cue snapshots with per-fixture attribute values.
-- [x] HTP dimmer and LTP non-intensity resolution.
+- [x] HTP dimmer and LTP attribute resolution, including explicit simultaneous-playback merge behaviour.
 - [x] Cue fade/release interpolation and tracking snapshots.
 - [x] Phaser waveform, step, rate and phase-spread primitives.
+- [x] Framework-independent engine facade with immutable snapshots and subscriptions.
 - [ ] Add snap/grid settings, zoom, loop regions and range markers.
 - [ ] Add track rename, colour, mute/solo and reorder.
-- [ ] Add robust overlap/priority behaviour for simultaneous cues on the same fixtures.
+- [x] Add deterministic HTP/LTP overlap resolution for simultaneous cues on the same fixtures.
 - [ ] Add full cue-part support, per-executor priorities and multiple independent playback stacks.
 - [ ] Add timeline keyboard navigation and a complete undo history.
 
@@ -52,8 +54,11 @@ This document tracks implementation status and release gates. A checked item mea
 ## Output and hardware
 
 - [x] Art-Net 4 ArtDmx packet encoder and local UDP forwarding.
+- [x] Explicit one-based LUMEN universe to zero-based Art-Net Port-Address conversion.
 - [x] sACN / E1.31 packet encoder and local UDP forwarding.
 - [x] Authenticated loopback WebSocket between browser and local service.
+- [x] Validate WebSocket upgrade headers, masking, control frames, payload limits and fragmented-message assembly.
+- [x] Bound outbound WebSocket buffering for slow clients.
 - [x] Explicit output arming, route validation, blackout, disarm and stale-frame watchdog.
 - [x] Art-Net node discovery and read-only RDM Table-of-Devices discovery.
 - [ ] Prove Art-Net output with a DMX monitor and one non-critical fixture.
