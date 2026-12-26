@@ -1,19 +1,28 @@
-# LUMEN desktop migration
+# LUMEN desktop migration status
 
-## Implemented foundation
-- Electron main process and isolated preload bridge.
-- Main process starts the existing local DMX bridge with a fresh session token.
-- Safe shutdown delegates to the existing bridge blackout/disarm lifecycle.
-- Sandboxed renderer with context isolation and no Node integration.
-- Native open/save dialogs exposed through constrained IPC.
-- Windows x64 NSIS installer configuration.
+The desktop shell is implemented on `feature/electron-standalone-desktop`. The target operator workflow is one installed Windows application: launch LUMEN from its shortcut and let Electron start the local engine automatically.
 
-## Remaining release work
-1. Add Electron and electron-builder dependencies and regenerate package-lock.
-2. Add desktop development/build/package scripts and configure renderer bridge authentication for packaged file origins.
-3. Connect existing show import/export controls to native dialogs, retaining web fallback.
-4. Add application icon, versioning, signing and installer smoke tests.
-5. Verify USB enumeration and FTDI transport on real hardware; the serial worker remains experimental.
-6. Test Art-Net/sACN, blackout, crash, sleep/resume, multi-instance prevention and shutdown on Windows.
+For the detailed architecture, security review, audit fixes, test coverage and commissioning limitations, see [DESKTOP_CODE_AUDIT.md](./DESKTOP_CODE_AUDIT.md).
 
-A successful build is not hardware certification. Do not arm a live rig until output is validated with a DMX monitor and the actual node/interface.
+## Current implementation
+
+- Electron main process owns the application and bridge lifecycle.
+- The local bridge starts before the renderer and owns authenticated WebSocket, Art-Net, sACN and OSC services.
+- The renderer is sandboxed and uses a narrow preload API.
+- Development mode starts its own Vite process; packaged mode loads the built renderer directly.
+- Native show import/export dialogs are integrated, with browser fallbacks.
+- The Windows USB worker is packaged and starts only after explicit USB output arming.
+- Windows x64 NSIS packaging is configured.
+- CI runs install, lint, tests, production build and Windows installer packaging.
+
+## Commands
+
+Development: `npm install` once, then `npm run desktop`.
+
+Installer: `npm ci`, then `npm run desktop:dist`.
+
+The installed operator does not run npm, Vite, bridge scripts or PowerShell manually.
+
+## Release status
+
+Automated packaging is not hardware certification. The installed app still needs a manual Windows launch/exit test and commissioning of network output and the FT232R serial path with a DMX analyzer. Code signing, publisher identity and branded icon assets are separate distribution tasks.
