@@ -16,6 +16,8 @@ const pixelRgbChannels = Array.from({ length: 8 }, (_, pixel) => [
   { channel: pixel * 3 + 3, function: `Pixel ${pixel + 1} Blue` },
 ]).flat();
 
+const pixelRgbSegments = [{ id: 'pixels', count: 8, startOffset: 0, stride: 3, attributes: { red: 0, green: 1, blue: 2 } }];
+
 const localProfile = (profile) => ({ ...profile, verified: false, source: 'QLC+ show reference · LUMI DUMINICA.qxw' });
 
 export const LOCAL_SHOW_PROFILES = [
@@ -65,7 +67,7 @@ export const LOCAL_SHOW_PROFILES = [
   }),
   localProfile({
     id: 'local-tobe-front-26ch', manufacturer: 'Unknown · LUMI DUMINICA', name: 'TOBE Front Light', mode: '26CH', channels: 26,
-    attributes: { dim: { offset: 24 }, red: { offset: 25 } },
+    attributes: { dim: { offset: 24 }, red: { offset: 25 } },\n    segments: pixelRgbSegments,
     channelMap: [
       ...pixelRgbChannels,
       { channel: 25, function: 'Dimmer / Strobe / Control' },
@@ -75,7 +77,7 @@ export const LOCAL_SHOW_PROFILES = [
   }),
   localProfile({
     id: 'local-wall-wash-26ch', manufacturer: 'Unknown · LUMI DUMINICA', name: 'Wall Wash', mode: '26CH', channels: 26,
-    attributes: { dim: { offset: 24 } },
+    attributes: { dim: { offset: 24 } },\n    segments: pixelRgbSegments,
     channelMap: [
       ...pixelRgbChannels,
       { channel: 25, function: 'Master Dimmer / Strobe / Control' },
@@ -85,7 +87,7 @@ export const LOCAL_SHOW_PROFILES = [
   }),
   localProfile({
     id: 'local-pian-backlight-26ch', manufacturer: 'Unknown · LUMI DUMINICA', name: 'Pian Backlight', mode: '26CH', channels: 26,
-    attributes: { dim: { offset: 24 }, blue: { offset: 25 } },
+    attributes: { dim: { offset: 24 }, blue: { offset: 25 } },\n    segments: pixelRgbSegments,
     channelMap: [
       ...pixelRgbChannels,
       { channel: 25, function: 'Master Dimmer / Strobe / Control' },
@@ -119,7 +121,7 @@ export const LOCAL_SHOW_PROFILES = [
   }),
 ];
 
-export const PROFILE_ATTRIBUTES = new Set(['dim', 'pan', 'tilt', 'red', 'green', 'blue', 'white', 'amber', 'uv', 'shutter', 'strobe', 'zoom', 'focus', 'gobo', 'prism']);
+export const PROFILE_ATTRIBUTES = new Set(['dim', 'pan', 'tilt', 'red', 'green', 'blue', 'white', 'amber', 'uv', 'shutter', 'strobe', 'zoom', 'focus', 'gobo', 'prism']);\nconst isProfileAttribute = name => PROFILE_ATTRIBUTES.has(name) || /^pixel\\d+(Red|Green|Blue|White|Amber|Uv)$/.test(name);
 
 export function validateProfile(profile) {
   const errors = [];
@@ -131,7 +133,7 @@ export function validateProfile(profile) {
   if (profile.defaults !== undefined && !Array.isArray(profile.defaults)) errors.push('Profile defaults must be an array');
   const occupied = new Set();
   for (const [name, mapping] of Object.entries(profile.attributes || {})) {
-    if (!PROFILE_ATTRIBUTES.has(name)) errors.push(`Unsupported attribute: ${name}`);
+    if (!isProfileAttribute(name)) errors.push(`Unsupported attribute: ${name}`);
     if (!mapping || typeof mapping !== 'object') { errors.push(`${name}: mapping must be an object`); continue; }
     if (!Number.isInteger(mapping.offset) || mapping.offset < 0 || mapping.offset >= profile.channels) errors.push(`${name}: offset must be an integer inside the channel footprint`);
     for (const key of ['offset', 'fineOffset']) {
@@ -146,6 +148,27 @@ export function validateProfile(profile) {
     if (mapping.resolution !== undefined && mapping.resolution !== 16 && mapping.fineOffset !== undefined) errors.push(`${name}: fineOffset is only valid for 16-bit attributes`);
     if (mapping.defaultValue !== undefined && (!Number.isFinite(Number(mapping.defaultValue)) || Number(mapping.defaultValue) < 0 || Number(mapping.defaultValue) > (mapping.resolution === 16 ? 65535 : 255))) errors.push(`${name}: defaultValue is outside its resolution`);
     for (const range of Array.isArray(mapping.valueMap) ? mapping.valueMap : []) if (!range || typeof range.value !== 'string' || !range.value.trim() || !Number.isInteger(range.from) || !Number.isInteger(range.to) || range.from < 0 || range.to < range.from || range.to > (mapping.resolution === 16 ? 65535 : 255)) errors.push(`${name}: valueMap entries need a label and valid DMX range`);
+  }
+  if (profile.segments !== undefined && !Array.isArray(profile.segments)) errors.push('Profile segments must be an array');
+  const segmentIds = new Set();
+  for (const segment of Array.isArray(profile.segments) ? profile.segments : []) {
+    if (!segment || typeof segment !== 'object' || Array.isArray(segment)) { errors.push('A repeated segment definition must be an object'); continue; }
+    if (typeof segment.id !== 'string' || !/^[a-z][a-z0-9_-]{0,31}$/i.test(segment.id) || segmentIds.has(segment.id)) errors.push('Repeated segment IDs must be unique safe names');
+    segmentIds.add(segment.id);
+    if (!Number.isInteger(segment.count) || segment.count < 1 || segment.count > 64) errors.push(`Segment ${segment.id || ''}: count must be 1–64`);
+    if (!Number.isInteger(segment.startOffset) || segment.startOffset < 0 || segment.startOffset >= profile.channels) errors.push(`Segment ${segment.id || ''}: startOffset is outside the profile`);
+    if (!Number.isInteger(segment.stride) || segment.stride < 1 || segment.stride > 512) errors.push(`Segment ${segment.id || ''}: stride must be 1–512`);
+    if (!segment.attributes || typeof segment.attributes !== 'object' || Array.isArray(segment.attributes) || !Object.keys(segment.attributes).length) { errors.push(`Segment ${segment.id || ''}: at least one attribute offset is required`); continue; }
+    for (const [attribute, relativeOffset] of Object.entries(segment.attributes)) {
+      if (!['red', 'green', 'blue', 'white', 'amber', 'uv'].includes(attribute)) errors.push(`Segment ${segment.id}: unsupported repeated attribute ${attribute}`);
+      if (!Number.isInteger(relativeOffset) || relativeOffset < 0 || relativeOffset >= segment.stride) { errors.push(`Segment ${segment.id}: ${attribute} offset must be inside its stride`); continue; }
+      for (let index = 0; index < segment.count; index++) {
+        const offset = segment.startOffset + index * segment.stride + relativeOffset;
+        if (offset < 0 || offset >= profile.channels) errors.push(`Segment ${segment.id}: repeated channel exceeds profile footprint`);
+        else if (occupied.has(offset)) errors.push(`Segment ${segment.id}: channel offset ${offset} is assigned more than once`);
+        else occupied.add(offset);
+      }
+    }
   }
   const defaultOffsets = new Set();
   for (const item of Array.isArray(profile.defaults) ? profile.defaults : []) {
