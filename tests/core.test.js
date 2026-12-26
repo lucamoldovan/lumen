@@ -272,6 +272,11 @@ test('show validation rejects cues that reference missing fixtures or scenes', (
   assert.equal(validateShowSnapshot({ ...base, cues: [{ ...base.cues[0], fixtureValues: { '2': { dim: 80 } } }] }).valid, false);
 });
 
+test('show validation rejects cue scene references when the show has no scenes', () => {
+  const base = createShowSnapshot({ fixtures: [], scenes: [], cues: [{ n: '01', sceneId: 99 }] });
+  assert.equal(validateShowSnapshot(base).valid, false);
+});
+
 test('show validation checks saved output routes and stage layout without enabling output', () => {
   const base = createShowSnapshot({
     fixtures: [], scenes: [],
