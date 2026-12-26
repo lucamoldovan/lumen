@@ -87,6 +87,19 @@ export class LumenEngine {
     return this.commit({ playback: recallCue(this.state.playback, cue, this.now()), resolvedFixtures: undefined });
   }
 
+  setPlaybackMaster(cueId, value) {
+    const current = this.state.playback.playbacks?.[cueId];
+    if (!current) return this.getSnapshot();
+    const master = Math.max(0, Math.min(100, Number(value) || 0));
+    return this.commit({
+      playback: {
+        ...this.state.playback,
+        playbacks: { ...this.state.playback.playbacks, [cueId]: { ...current, master } },
+      },
+      resolvedFixtures: undefined,
+    });
+  }
+
   release(cueId) {
     return this.commit({ playback: beginReleaseCue(this.state.playback, cueId, this.now()), resolvedFixtures: undefined });
   }
