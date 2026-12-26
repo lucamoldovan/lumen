@@ -89,3 +89,24 @@ test('desktop scripts and lockfile describe a reproducible Electron toolchain', 
   assert.equal(lock.packages[''].devDependencies.electron, pkg.devDependencies.electron);
   assert.equal(lock.packages[''].devDependencies['electron-builder'], pkg.devDependencies['electron-builder']);
 });
+
+test('release updater compares semantic versions and only accepts the official release asset pattern', async () => {
+  const { isNewerVersion } = await import('../desktop/updater.mjs');
+  assert.equal(isNewerVersion('v1.2.0', '1.1.9'), true);
+  assert.equal(isNewerVersion('1.2.0', '1.2.0'), false);
+  assert.equal(isNewerVersion('1.2.0-beta.2', '1.2.0-beta.1'), true);
+  assert.equal(isNewerVersion('1.2.0', '1.2.0-beta.2'), true);
+  assert.equal(isNewerVersion('not-a-version', '1.0.0'), false);
+});
+
+test('desktop updater is exposed only through narrow trusted preload operations', async () => {
+  const main = await read('desktop/main.mjs');
+  const preload = await read('desktop/preload.mjs');
+  const updater = await read('desktop/updater.mjs');
+  for (const channel of ['lumen:update-status', 'lumen:update-check', 'lumen:update-download', 'lumen:update-install']) assert.match(main, new RegExp(channel));
+  for (const method of ['getUpdateStatus', 'checkForUpdates', 'downloadUpdate', 'installUpdate', 'onUpdateStatus']) assert.match(preload, new RegExp(method));
+  assert.match(main, /assertTrustedRenderer\(event\)/);
+  assert.match(updater, /github\\.com\\/lucamoldovan\\/lumen\\/releases\\/download/);
+  assert.match(updater, /SHA-256/);
+  assert.match(main, /app\.isPackaged/);
+});
