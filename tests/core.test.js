@@ -6,7 +6,7 @@ import { LumenEngine } from '../src/core/engine.js';
 import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
 import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback, setPlaybackMaster, trackCueSnapshots, mergeCueValues } from '../src/core/playback.js';
-import { validateProfile, normalizeProfile } from '../src/core/fixtureProfiles.js';
+import { validateProfile, normalizeProfile, LOCAL_SHOW_PROFILES } from '../src/core/fixtureProfiles.js';
 import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames, hasActiveOutputLease } from '../src/core/outputSafety.js';
@@ -246,7 +246,7 @@ test('repeated pixel segments validate their footprint and encode independent RG
   assert.equal(encoded.bytes[1], 0);
 });
 test('repeated segment profiles reject overlaps, out-of-range slots and malformed stride', () => {
-  const base = { id: 'pixel-invalid', name: 'Invalid Pixel', channels: 8, attributes: { dim: { offset: 0 } }, segments: [{ id: 'pixels', count: 3, startOffset: 1, stride: 3, attributes: { red: 0, green: 1, blue: 2 } }] };
+  const base = { id: 'pixel-invalid', name: 'Invalid Pixel', channels: 8, attributes: { dim: { offset: 0 } }, segments: [{ id: 'pixels', count: 3, startOffset: 0, stride: 3, attributes: { red: 0, green: 1, blue: 2 } }] };
   assert.ok(validateProfile(base).some(message => message.includes('assigned more than once')));
   assert.ok(validateProfile({ ...base, attributes: {}, segments: [{ ...base.segments[0], startOffset: 2 }] }).some(message => message.includes('exceeds profile footprint')));
   assert.ok(validateProfile({ ...base, attributes: {}, segments: [{ ...base.segments[0], stride: 0 }] }).some(message => message.includes('stride must be')));
