@@ -96,3 +96,12 @@ Keep physical output disarmed until the output path has been checked with a DMX 
 - [Desktop runtime and code audit](DESKTOP_CODE_AUDIT.md)
 - [Desktop migration status](DESKTOP_MIGRATION.md)
 - [Hardware commissioning](HARDWARE_COMMISSIONING.md)
+
+
+## Updating from inside LUMEN
+
+Click the **LUMEN** mark at the far left of the top bar to open the application menu. The menu shows the installed version and contains Software updates, Project & source, and Release history. Open Software updates to see the latest stable version and release notes.
+
+Choose **CHECK FOR UPDATES** to query the official LUMEN GitHub Releases feed. When a newer stable release is available, choose **DOWNLOAD UPDATE**. LUMEN downloads the Windows x64 installer and checks its SHA-256 hash against the checksum file published with that release. Once the download is verified, choose **INSTALL & RESTART** and confirm the Windows installer prompt. Save your show before installing. LUMEN closes its local bridge and stops output services as it exits.
+
+Development builds do not install updates. If the in-app check is unavailable, download the latest installer from the Releases page linked above and run it manually.
