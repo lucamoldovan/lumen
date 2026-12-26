@@ -263,6 +263,30 @@ test('LUMEN engine composition uses its authoritative programmer, master and cur
   assert.ok(engine.compose({ requireOperatorConfirmation: true }).warnings.some(warning => warning.includes('invalid profile')));
 });
 
+test('LumenEngine drives cue fades, per-cue masters and releases through its playback state', () => {
+  let clock = 0;
+  const engine = new LumenEngine({
+    now: () => clock,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'cue-1', fixtureValues: { '1': { dim: 100 } }, fadeIn: 2, fadeOut: 1, priority: 'LTP' });
+  clock = 1000;
+  let frame = engine.tick();
+  assert.equal(frame.resolvedFixtures[0].dim, 50);
+  engine.setPlaybackMaster('cue-1', 50);
+  clock = 1500;
+  frame = engine.tick();
+  assert.equal(frame.resolvedFixtures[0].dim, 37.5);
+  engine.release('cue-1');
+  clock = 2000;
+  frame = engine.tick();
+  assert.equal(frame.resolvedFixtures[0].dim, 18.75);
+  clock = 2500;
+  frame = engine.tick();
+  assert.equal(frame.resolvedFixtures[0].dim, 0);
+  assert.equal(Object.keys(frame.playback.playbacks).length, 0);
+});
+
 test('framework-independent LUMEN engine owns programmer, playback and DMX composition state', () => {
   let clock = 0;
   const engine = new LumenEngine({
