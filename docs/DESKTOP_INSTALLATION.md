@@ -4,7 +4,11 @@ This guide covers the standalone Electron build on Windows 10/11 x64. The deskto
 
 > **Build status matters:** use an installer artifact only from a completed, successful GitHub Actions run for the desktop branch. A successful Linux verification job by itself is not enough; the Windows installer job must also succeed.
 
-## Option A — install the prebuilt Windows installer (recommended)
+## Verified installation
+
+The project owner has downloaded the Windows installer produced by GitHub Actions, extracted it, installed LUMEN, and confirmed that the installed application launches and works on the laptop. This confirms the Windows installer and basic desktop startup path on that machine. It does **not** certify physical Art-Net/sACN/USB DMX output or fixture personalities.
+
+## Install the prebuilt Windows installer (recommended)
 
 1. Open the [latest LUMEN desktop workflow runs](https://github.com/lucamoldovan/lumen/actions/workflows/ci.yml).
 2. Open the latest completed **LUMEN checks** run for the desktop branch. Confirm the overall run is successful and that both `verify` and `windows-installer` completed successfully.
