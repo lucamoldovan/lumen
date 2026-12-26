@@ -104,6 +104,10 @@ export class LumenEngine {
     return this.commit({ playback: beginReleaseCue(this.state.playback, cueId, this.now()), resolvedFixtures: undefined });
   }
 
+  stopAllPlayback() {
+    return this.commit({ playback: createPlaybackState(), resolvedFixtures: undefined });
+  }
+
   tick(now = this.now()) {
     const frame = advancePlayback(this.state.fixtures, this.state.playback, now);
     const resolvedFixtures = mergeProgrammerIntoFixtures(frame.fixtures, this.state.programmer);
