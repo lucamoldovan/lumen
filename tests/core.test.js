@@ -307,6 +307,23 @@ test('overlapping cue fade-in starts from the currently active live look', () =>
   assert.equal(engine.tick().resolvedFixtures[0].dim, 50);
 });
 
+test('releasing a cue fades back to another still-active playback instead of base look', () => {
+  let clock = 0;
+  const engine = new LumenEngine({
+    now: () => clock,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'underlay', fixtureValues: { '1': { dim: 40 } } });
+  engine.tick();
+  engine.recall({ id: 'top', fixtureValues: { '1': { dim: 100 } }, fadeOut: 2 });
+  engine.tick();
+  engine.release('top');
+  clock = 1000;
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 70);
+  clock = 2000;
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 40);
+});
+
 test('LumenEngine drives cue fades, per-cue masters and releases through its playback state', () => {
   let clock = 0;
   const engine = new LumenEngine({
