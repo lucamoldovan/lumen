@@ -31,7 +31,7 @@ jobs:
         run: |
           $tag = "${{ github.event.inputs.tag || github.ref_name }}"
           if ($tag -notmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)([-+][0-9A-Za-z.-]+)?$') { throw "Invalid semantic version tag: $tag" }
-          npm version $tag.Substring(1) --no-git-tag-version --allow-same-version
+          npm version ($tag.Substring(1)) --no-git-tag-version --allow-same-version
       - run: npm run lint
       - run: npm test
       - run: npm run build
