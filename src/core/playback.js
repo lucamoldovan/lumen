@@ -78,8 +78,8 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
       for (const [attribute, target] of Object.entries(values || {})) {
         const previous = item.lastResolved?.[fixtureId]?.[attribute];
         const from = item.status === 'RELEASING'
-          ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? previous ?? target)
-          : (base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? target);
+          ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? previous ?? item.cue.startValues?.[fixtureId]?.[attribute] ?? target)
+          : (item.cue.startValues?.[fixtureId]?.[attribute] ?? base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? target);
         const destination = item.status === 'RELEASING' ? (base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? 0) : target;
         const progress = item.status === 'RELEASING' ? releaseProgress : fadeProgress;
         let value = interpolateValue(from, destination, progress);
