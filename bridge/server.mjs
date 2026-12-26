@@ -213,8 +213,22 @@ function openUsbOutput(socket, state, message) {
     }
   });
   worker.stderr.on('data', chunk => console.warn('[LUMEN Open TX]', String(chunk).trim()));
-  worker.on('error', error => { state.armed = false; sendJson(socket, { type: 'armed', ok: false, errors: ['Could not start the Windows serial worker: ' + error.message] }); });
-  worker.on('exit', code => { state.armed = false; state.usbWorker = null; if (code && code !== 0) sendJson(socket, { type: 'error', message: 'Open TX worker exited (' + code + ')' }); });
+  worker.on('error', error => {
+    state.armed = false;
+    state.latestFrames?.clear();
+    if (state.usbWorker === worker) state.usbWorker = null;
+    sendJson(socket, { type: 'armed', ok: false, disarmed: true, errors: ['Could not start the Windows serial worker: ' + error.message] });
+  });
+  worker.on('exit', (code, signal) => {
+    if (state.usbWorker !== worker) return; // A deliberate disarm already detached this worker.
+    state.armed = false;
+    state.blackout = true;
+    state.latestFrames?.clear();
+    state.usbWorker = null;
+    const reason = code !== 0 ? 'Open TX worker exited unexpectedly (' + (code ?? 'unknown') + (signal ? ', signal ' + signal : '') + ')' : 'Open TX worker stopped unexpectedly';
+    sendJson(socket, { type: 'armed', ok: false, disarmed: true, errors: [reason] });
+    sendJson(socket, { type: 'error', message: reason });
+  });
   worker.stdin.write(JSON.stringify({ type: 'open', port }) + '\n');
 }
 function blackout(state) {
