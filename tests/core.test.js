@@ -60,6 +60,14 @@ test('fixture profiles reject overlapping channels and normalize 16-bit mappings
   assert.equal(normalizeProfile({ ...profile, verified: true }).verified, false);
   assert.ok(validateProfile({ ...profile, attributes: { pan: { offset: 0 }, tilt: { offset: 0 } } }).length);
 });
+test('fixture profiles require valid coarse offsets and reject invalid fine offsets', () => {
+  const valid = { id: 'offset-check', name: 'Offset Check', channels: 2, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 } } };
+  assert.deepEqual(validateProfile(valid), []);
+  assert.ok(validateProfile({ ...valid, attributes: { pan: { fineOffset: 1, resolution: 16 } } }).some(error => error.includes('offset must be an integer')));
+  assert.ok(validateProfile({ ...valid, attributes: { pan: { offset: 0, fineOffset: 2, resolution: 16 } } }).some(error => error.includes('fineOffset')));
+  assert.ok(validateProfile({ ...valid, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 8 } } }).some(error => error.includes('fineOffset is only valid')));
+  assert.ok(validateProfile({ ...valid, attributes: { pan: { offset: 0, fineOffset: 0, resolution: 16 } } }).some(error => error.includes('assigned more than once')));
+});
 test('physical DMX composition requires explicit fixture personality confirmation when requested', () => {
   const fixture = { id: 1, name: 'Test Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 50 };
   const blocked = buildDmxUniverses([fixture], [], { requireOperatorConfirmation: true });
