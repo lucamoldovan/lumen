@@ -115,7 +115,14 @@ export class LumenEngine {
   }
 
   compose({ requireOperatorConfirmation = false } = {}) {
-    const fixtures = this.state.resolvedFixtures || mergeProgrammerIntoFixtures(this.state.fixtures, this.state.programmer);
+    let fixtures = this.state.resolvedFixtures;
+    if (!fixtures) {
+      const activePlayback = Object.keys(this.state.playback.playbacks || {}).length > 0;
+      const playbackFixtures = activePlayback
+        ? advancePlayback(this.state.fixtures, this.state.playback, this.now()).fixtures
+        : this.state.fixtures;
+      fixtures = mergeProgrammerIntoFixtures(playbackFixtures, this.state.programmer);
+    }
     const result = buildDmxUniverses(fixtures, this.state.profiles, { requireOperatorConfirmation });
     return { ...result, universes: applyGrandMaster(result.universes, this.state.master) };
   }
