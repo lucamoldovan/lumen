@@ -52,7 +52,7 @@ export class LumenEngine {
 
   setProfiles(profiles) {
     if (!Array.isArray(profiles)) throw new TypeError('Profiles must be an array');
-    return this.commit({ profiles: structuredClone(profiles) });
+    return this.commit({ profiles: structuredClone(profiles), resolvedFixtures: undefined });
   }
 
   setProgrammer(programmer) {
