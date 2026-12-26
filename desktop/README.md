@@ -1,5 +1,7 @@
 # LUMEN Desktop
 
+For the code map, lifecycle, security decisions, audit fixes and hardware commissioning checklist, see [the desktop code audit](../docs/DESKTOP_CODE_AUDIT.md).
+
 The installed LUMEN application is self-starting. The Electron main process starts the local DMX/Art-Net/sACN/OSC bridge before opening the console, and shuts it down when the application exits. The operator does not need to launch a terminal, local web server, bridge script, PowerShell worker, or other helper manually.
 
 ## Developer workflow
