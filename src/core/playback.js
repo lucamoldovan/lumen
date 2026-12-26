@@ -36,7 +36,7 @@ export function releaseCue(playback, cueId) {
 }
 
 const clamp01 = value => Math.max(0, Math.min(1, value));
-const RELEASE_DEFAULTS = { color: '#ffffff', gobo: 'Open', beam: 'Open', shutter: 'Open', prism: 'Open', strobe: 0 };
+const RELEASE_DEFAULTS = { dim: 0, pan: 128, tilt: 128, color: '#ffffff', red: 0, green: 0, blue: 0, white: 0, amber: 0, uv: 0, gobo: 'Open', beam: 'Open', shutter: 'Open', prism: 'Open', strobe: 0, zoom: 0, focus: 0 };
 const lerp = (a, b, t) => Number(a) + (Number(b) - Number(a)) * t;
 const hexToRgb = hex => {
   const match = /^#?([a-f0-9]{6})$/i.exec(String(hex || ''));
@@ -79,7 +79,7 @@ export function resolvePlaybackFrame(baseFixtures, playbackState, now = Date.now
         const previous = item.lastResolved?.[fixtureId]?.[attribute];
         const from = item.status === 'RELEASING'
           ? (item.releaseFrom?.[fixtureId]?.[attribute] ?? previous ?? target)
-          : (base[attribute] ?? target);
+          : (base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? target);
         const destination = item.status === 'RELEASING' ? (base[attribute] ?? RELEASE_DEFAULTS[attribute] ?? 0) : target;
         const progress = item.status === 'RELEASING' ? releaseProgress : fadeProgress;
         let value = interpolateValue(from, destination, progress);
