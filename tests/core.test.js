@@ -299,6 +299,19 @@ test('LumenEngine drives cue fades, per-cue masters and releases through its pla
   assert.equal(Object.keys(frame.playback.playbacks).length, 0);
 });
 
+test('LumenEngine can stop every active playback before replacing a show', () => {
+  const engine = new LumenEngine({
+    now: () => 10,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.recall({ id: 'one', fixtureValues: { '1': { dim: 80 } } });
+  engine.recall({ id: 'two', fixtureValues: { '1': { dim: 40 } } });
+  engine.stopAllPlayback();
+  const frame = engine.tick();
+  assert.equal(Object.keys(frame.playback.playbacks).length, 0);
+  assert.equal(frame.resolvedFixtures[0].dim, 0);
+});
+
 test('framework-independent LUMEN engine owns programmer, playback and DMX composition state', () => {
   let clock = 0;
   const engine = new LumenEngine({
