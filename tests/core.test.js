@@ -263,6 +263,18 @@ test('LUMEN engine composition uses its authoritative programmer, master and cur
   assert.ok(engine.compose({ requireOperatorConfirmation: true }).warnings.some(warning => warning.includes('invalid profile')));
 });
 
+test('LumenEngine keeps programmer values above cue playback in the live merge', () => {
+  const engine = new LumenEngine({
+    now: () => 10,
+    fixtures: [{ id: 1, name: 'Dimmer', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 0, personalityConfirmed: true }]
+  });
+  engine.setProgrammerValue([1], 'dim', 20);
+  engine.recall({ id: 'cue-priority', fixtureValues: { '1': { dim: 80 } } });
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 20);
+  engine.clearProgrammer();
+  assert.equal(engine.tick().resolvedFixtures[0].dim, 80);
+});
+
 test('LumenEngine drives cue fades, per-cue masters and releases through its playback state', () => {
   let clock = 0;
   const engine = new LumenEngine({
