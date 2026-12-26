@@ -269,7 +269,7 @@ function handle(socket, state, opcode, payload) {
   }
 }
 const server = http.createServer((req, res) => {
-  if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ service: 'LUMEN local DMX bridge', host: HOST, port: PORT })); return; }
+  if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ service: 'LUMEN local DMX bridge', host: HOST, port: server.address()?.port ?? PORT })); return; }
   res.writeHead(404); res.end('Not found');
 });
 server.on('upgrade', (req, socket) => {
