@@ -1,11 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge, lumenUniverseToArtNetPortAddress, artNetPortAddressToLumenUniverse } from '../src/core/protocols.js';
-import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort, listNetworkInterfaces } from '../bridge/server.mjs';
+import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort, listNetworkInterfaces, normalizeUsbSerialInventory } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
 import net from 'node:net';
 import { buildArtTodRequest } from '../src/core/rdm.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
+
+test('USB inventory identifies FT232R candidates by USB identity, not a hardcoded COM port', () => {
+  const devices = normalizeUsbSerialInventory([
+    { name: 'USB Serial Port (COM7)', port: 'COM7', pnpId: 'FTDIBUS\\\\VID_0403+PID_6001+AL00DG31A\\\\0000', manufacturer: 'FTDI' },
+    { name: 'USB Serial Device (COM9)', port: 'COM9', pnpId: 'USB\\\\VID_1234&PID_5678\\\\SERIAL99' },
+  ]);
+  assert.equal(devices.length, 2);
+  assert.equal(devices[0].id, '0403:6001:AL00DG31A');
+  assert.equal(devices[0].serial, 'AL00DG31A');
+  assert.equal(devices[0].candidate, 'FTDI FT232R · Open TX candidate');
+  assert.equal(devices[1].id, '1234:5678:SERIAL99');
+  assert.equal(devices[1].candidate, 'USB serial adapter · protocol not identified');
+  assert.notEqual(devices[0].port, 'COM3');
+});
+
+test('USB inventory retains a stable PnP identity when serial metadata is absent', () => {
+  const [device] = normalizeUsbSerialInventory([{ name: 'USB Serial Port (COM4)', port: 'COM4', pnpId: 'USB\\\\VID_0403&PID_6001\\\\' }]);
+  assert.equal(device.id, 'USB\\\\VID_0403&PID_6001\\\\');
+  assert.equal(device.serial, '');
+});
 
 test('network interface inventory exposes selectable active IPv4 addresses', () => {
   const interfaces = listNetworkInterfaces();
