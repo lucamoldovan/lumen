@@ -152,7 +152,7 @@ The software inventory and fake-device tests prove metadata matching and identit
 - Art-Net node discovery is read-only and currently shows basic node names, IPs, port counts and Port-Addresses; node configuration and a full persistent output-node inventory are not implemented.
 - sACN per-universe priority, synchronization, source termination, and source-loss behavior need a dedicated review.
 - Art-Net and sACN packet parsing should be hardened against malformed or hostile local network traffic.
-- WebSocket transport still needs a dedicated heartbeat/connection-loss test and a formal bounded input/backpressure strategy.
+- WebSocket heartbeat eviction and controller-loss cleanup have automated integration coverage; a formal bounded input/backpressure strategy remains outstanding.
 - UDP send callback and output-socket errors are surfaced as structured transport-health events; physical delivery still requires node/DMX monitor verification.
 - The 1-second watchdog is an initial safety policy and must be tested with actual network conditions and fixtures.
 - A production build should package the local agent and dashboard as one installable LUMEN application, with a clear startup/stop flow and no manually copied token.
