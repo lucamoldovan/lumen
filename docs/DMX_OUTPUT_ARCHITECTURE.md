@@ -117,7 +117,9 @@ Start with one computer, one isolated wired Ethernet lighting network, one Art-N
 - Only then add additional universes or test sACN multicast.
 - Do not connect a large rig or high-risk fixtures until the route, patch, and blackout behavior are verified.
 
-The current network-interface selector in the UI is informational. The operating system chooses the outgoing interface based on its routing table. The status label reports UDP streaming, not an acknowledged physical DMX signal; Art-Net and sACN data transmission has no generic per-frame delivery acknowledgement. Explicit NIC binding and multi-NIC output are not yet implemented. A later network adapter layer should enumerate interfaces, allow an explicit bind, and report the actual selected source address.
+The Output workspace enumerates active, non-internal IPv4 interfaces from the local machine. The operator can leave the interface on **Automatic OS route** or select a specific interface/address. When selected, the bridge binds a dedicated UDP output socket to that local IPv4 address before it acknowledges arming; if the address disappears or binding fails, arming is rejected. The selected interface is locked while output is armed. Automatic mode binds a wildcard local address and leaves route selection to the operating system.
+
+The output agent reports the selected source address and structured transport-health events. A successful UDP send callback means only that the operating system accepted the datagram; it does not prove that the node received it or that a fixture emitted light. A socket/send error transitions the session to a transport fault, clears cached looks, stops normal output and reports the failure to the console. The operator must explicitly re-arm after correcting the network fault.
 
 ## Current implementation state
 
@@ -135,12 +137,12 @@ The current network-interface selector in the UI is informational. The operating
 
 - No physical DMX hardware has been commissioned from this repository's automated tests.
 - No USB-DMX interface driver is implemented.
-- Explicit network-interface binding is not implemented; OS routing is used.
+- Automatic OS routing remains available; explicit IPv4 interface binding is implemented for Art-Net and sACN output. Interface failover while armed is intentionally not automatic.
 - Art-Net node discovery is read-only and currently shows basic node names, IPs, port counts and Port-Addresses; node configuration and a full persistent output-node inventory are not implemented.
 - sACN per-universe priority, synchronization, source termination, and source-loss behavior need a dedicated review.
 - Art-Net and sACN packet parsing should be hardened against malformed or hostile local network traffic.
-- WebSocket transport needs a formal heartbeat/connection-loss test and a bounded queue/backpressure strategy.
-- UDP send callback errors and socket errors need to be surfaced as structured agent status, not only console logs.
+- WebSocket transport still needs a dedicated heartbeat/connection-loss test and a formal bounded input/backpressure strategy.
+- UDP send callback and output-socket errors are surfaced as structured transport-health events; physical delivery still requires node/DMX monitor verification.
 - The 1-second watchdog is an initial safety policy and must be tested with actual network conditions and fixtures.
 - A production build should package the local agent and dashboard as one installable LUMEN application, with a clear startup/stop flow and no manually copied token.
 
