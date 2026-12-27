@@ -126,7 +126,7 @@ The target is a professional lighting console: dense but legible, task-oriented,
 
 - Replaced the static shared toolbar label with an active-workspace title and plain-language purpose.
 - Added a dedicated phaser waveform/value preview component and separated quick actions from modulation settings.
-- Added labels for phaser controls and responsive layout styling.
+- Added plain-language purpose captions to the major fixture, programmer, cue, output, patch and inspector panels, plus labels for phaser controls and responsive layout styling.
 - The phaser preview is UI feedback only; it is not a hardware signal monitor.
 
 ## Next implementation order
