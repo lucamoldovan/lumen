@@ -1002,3 +1002,47 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   letter-spacing:.35px;
   font-variant-numeric:tabular-nums;
 }
+
+
+/* Consistent active-state language across all console workspaces. */
+.tab.active,
+.viewtabs button.active,
+.btn.active,
+.group.sel,
+.group.sel:hover {
+  color:#fff;
+  border-color:var(--lumen-blue);
+  background:var(--lumen-blue-soft);
+}
+.tab.active { border-bottom-color:var(--lumen-blue); }
+.btn.primary {
+  color:#fff;
+  background:var(--lumen-blue-strong);
+  border-color:var(--lumen-blue);
+}
+.btn.primary:hover { background:var(--lumen-blue); }
+.fixturetable tr.selected td {
+  color:#f5f8ff;
+  background:#15345a;
+}
+.fixturetable tr.selected td:first-child { box-shadow:inset 2px 0 var(--lumen-blue); }
+.selected .checkbox {
+  color:#fff;
+  background:var(--lumen-blue);
+  border-color:var(--lumen-blue);
+}
+.pal.chosen,
+.preset.active,
+.patchFixtureTile.selected {
+  color:#fff;
+  border-color:var(--lumen-blue);
+  background:var(--lumen-blue-soft);
+}
+.exec.playing {
+  border-color:var(--lumen-blue);
+  background:#102744;
+}
+:where(button,input,select,textarea,[tabindex]):focus-visible {
+  outline:2px solid var(--lumen-blue);
+  outline-offset:2px;
+}
