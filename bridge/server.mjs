@@ -410,6 +410,7 @@ server.on('upgrade', (req, socket) => {
   if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !validUpgrade) { socket.write('HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+  socket.on('error', error => console.warn('[LUMEN bridge client]', error.message));
   const state = { armed: false, arming: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null, outputSocket: null, transportFault: false, lastTransmitAt: null, lastPongAt: Date.now(), armRequestId: 0 }; let pending = Buffer.alloc(0); let fragmented = null;
   socket.on('data', chunk => { try {
     if (pending.length + chunk.length > 131100) throw new Error('WebSocket receive buffer limit exceeded');
