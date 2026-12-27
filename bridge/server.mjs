@@ -63,6 +63,7 @@ function openOutputSocket(localAddress = '') {
             state.blackout = true;
             state.armed = false;
             state.latestFrames?.clear();
+            closeOutputSocket(state);
             sendJson(client, { type: 'transport-health', ok: false, state: 'fault', sourceAddress: localAddress || null, message: error.message });
           }
         }
@@ -224,6 +225,7 @@ function sendDmx(state, universe, slots, onError = null) {
       state.blackout = true;
       state.armed = false;
       state.latestFrames?.clear();
+      closeOutputSocket(state);
       onError?.(error);
     } else {
       state.lastTransmitAt = Date.now();
@@ -332,8 +334,10 @@ function handle(socket, state, opcode, payload) {
       if (requestedAddress && !selectedInterface) { sendJson(socket, { type: 'armed', ok: false, errors: ['Selected network interface is no longer available; refresh the interface list'] }); return; }
       if (message.confirmed !== true || !check.valid || anotherController || state.arming) { sendJson(socket, { type: 'armed', ok: false, errors: anotherController ? ['Another LUMEN client already owns physical output; disarm it first'] : state.arming ? ['Output is already arming'] : message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
       state.arming = true;
+      const armRequestId = (state.armRequestId || 0) + 1;
+      state.armRequestId = armRequestId;
       openOutputSocket(requestedAddress).then(outputSocket => {
-        if (socket.destroyed || !clients.has(socket)) { outputSockets.delete(outputSocket); try { outputSocket.close(); } catch {} return; }
+        if (state.armRequestId !== armRequestId || socket.destroyed || !clients.has(socket)) { outputSockets.delete(outputSocket); try { outputSocket.close(); } catch {} return; }
         state.outputSocket = outputSocket;
         state.transportFault = false;
         state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.arming = false; state.blackout = false; state.sequences = new Map(); state.lastSent = new Map(); state.latestFrames = new Map(); state.lastTransmitAt = null;
@@ -349,7 +353,7 @@ function handle(socket, state, opcode, payload) {
     }
     if (message.type === 'blackout') { state.blackout = true; blackout(state); sendJson(socket, { type: 'blackout', ok: true }); return; }
     if (message.type === 'resume') { if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; } state.blackout = false; sendJson(socket, { type: 'resumed', ok: true }); return; }
-    if (message.type === 'disarm') { blackout(state); state.arming = false; state.armed = false; state.latestFrames?.clear(); closeOutputSocket(state); if (state.usbWorker?.stdin?.writable) { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); state.usbWorker = null; } sendJson(socket, { type: 'armed', ok: false, disarmed: true }); return; }
+    if (message.type === 'disarm') { state.armRequestId = (state.armRequestId || 0) + 1; blackout(state); state.arming = false; state.armed = false; state.latestFrames?.clear(); closeOutputSocket(state); if (state.usbWorker?.stdin?.writable) { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); state.usbWorker = null; } sendJson(socket, { type: 'armed', ok: false, disarmed: true }); return; }
     sendJson(socket, { type: 'error', message: 'Unknown command' }); return;
   }
   if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
@@ -405,7 +409,7 @@ server.on('upgrade', (req, socket) => {
     }
   } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
   clients.add(socket); clientStates.set(socket, state);
-  socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { blackout(state); } finally { state.armed = false; state.latestFrames?.clear(); closeOutputSocket(state); if (state.usbWorker?.stdin?.writable) { try { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); } catch {} state.usbWorker = null; } } });
+  socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { state.armRequestId = (state.armRequestId || 0) + 1; blackout(state); } finally { state.armed = false; state.latestFrames?.clear(); closeOutputSocket(state); if (state.usbWorker?.stdin?.writable) { try { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); } catch {} state.usbWorker = null; } } });
   sendJson(socket, { type: 'connected', host: HOST, port: PORT });
 });
 
