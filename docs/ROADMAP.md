@@ -19,7 +19,7 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Timeline cue insertion, selection, editing, duplication and deletion.
 - [x] Multiple timeline tracks, clip movement, duration editing and playhead navigation.
 - [ ] Replace remaining prompt/confirm-based scene and cue editing with consistent in-app dialogs.
-- [ ] Finish decomposing the React entry workspace into focused feature modules (initial extraction of defaults, scene icon and styles completed).
+- [ ] Finish decomposing the React entry workspace into focused feature modules (desktop updater lifecycle extracted in Phase 5; defaults, scene icon and styles already separated).
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
