@@ -257,7 +257,7 @@ export function normalizeUsbSerialInventory(items) {
     const pnpId = String(item.pnpId || item.PNPDeviceID || '');
     const vendorId = String(item.vendorId || (pnpId.match(/VID_([0-9A-F]{4})/i) || [])[1] || '').toUpperCase();
     const productId = String(item.productId || (pnpId.match(/PID_([0-9A-F]{4})/i) || [])[1] || '').toUpperCase();
-    const serial = String(item.serial || item.serialNumber || (pnpId.match(/(?:\\+|&)([A-Za-z0-9]{4,})\\\\/i) || [])[1] || '');
+    const descriptor = pnpId.split('\\\\').find(part => /VID_[0-9A-F]{4}/i.test(part)) || '';\n    const serial = String(item.serial || item.serialNumber || (descriptor.match(/(?:\\+|&)([A-Za-z0-9]{4,})$/i) || [])[1] || '');
     const port = String(item.port).toUpperCase();
     const id = vendorId && productId && serial ? vendorId + ':' + productId + ':' + serial : pnpId || (vendorId + ':' + productId + ':' + port);
     const ftdi232r = vendorId === '0403' && productId === '6001';
@@ -299,7 +299,7 @@ async function openUsbOutput(socket, state, message) {
   if (state.arming) { sendJson(socket, { type: 'armed', ok: false, errors: ['Output is already arming'] }); return; }
   if (message.driverMode !== 'OPEN_TX') { sendJson(socket, { type: 'armed', ok: false, errors: ['Select the Open TX protocol for this adapter before arming'] }); return; }
   const anotherController = [...clientStates.entries()].some(([otherSocket, otherState]) => otherSocket !== socket && hasActiveOutputLease(otherState));
-  if (message.confirmed !== true || anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: [anotherController ? 'Another LUMEN client already owns physical output; disarm it first' : 'Explicit operator confirmation required'] }); return; }
+  if (anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: ['Another LUMEN client already owns physical output; disarm it first'] }); return; }
   state.arming = true;
   const inventory = await new Promise(resolve => {
     const command = "$items = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\\\\(COM[0-9]+\\\\)' } | ForEach-Object { $pnp = [string]$_.PNPDeviceID; [PSCustomObject]@{ name = $_.Name; port = [regex]::Match([string]$_.Name, 'COM[0-9]+').Value; serial = if ($pnp -match '(?:\\\\+|&)([A-Za-z0-9]{4,})\\\\') { $Matches[1] } else { '' }; vendorId = [regex]::Match($pnp, 'VID_([0-9A-F]{4})', 'IgnoreCase').Groups[1].Value; productId = [regex]::Match($pnp, 'PID_([0-9A-F]{4})', 'IgnoreCase').Groups[1].Value; pnpId = $pnp } }); ConvertTo-Json -InputObject $items -Compress";
@@ -372,7 +372,7 @@ function handle(socket, state, opcode, payload) {
     if (message.type === 'artnet-discover') { const broadcast = String(message.broadcast || ''); if (!isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'artnet-discovery', ok: false, message: 'Enter the directed broadcast address for one of this computer’s active IPv4 interfaces' }); return; } artnetUdp.send(buildArtPollPacket(), 6454, broadcast, error => sendJson(socket, { type: 'artnet-discovery', ok: !error, broadcast, message: error?.message || 'ArtPoll sent · waiting up to 2 seconds for node replies' })); return; }
     if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32768 || !isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter an Art-Net universe and a directed broadcast address for an active local IPv4 interface' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
     if (message.type === 'arm') {
-      if (String(message.protocol).toUpperCase() === 'DMX-USB') { openUsbOutput(socket, state, message); return; }
+      if (String(message.protocol).toUpperCase() === 'DMX-USB') { openUsbOutput(socket, state, message).catch(error => { state.arming = false; state.armed = false; state.blackout = true; sendJson(socket, { type: 'armed', ok: false, disarmed: true, errors: ['USB output could not start: ' + error.message] }); }); return; }
       const config = { protocol: message.protocol, routes: message.routes }; const check = validateOutputConfig(config);
       const invalidBroadcast = (message.routes || []).find(route => route?.enabled && String(message.protocol).toUpperCase() === 'ART-NET' && route.mode === 'Broadcast' && !isDirectedBroadcast(String(route.destination || '')));
       if (invalidBroadcast) { sendJson(socket, { type: 'armed', ok: false, errors: ['Universe ' + invalidBroadcast.universe + ': broadcast address is not a directed broadcast for any active local IPv4 interface'] }); return; }
