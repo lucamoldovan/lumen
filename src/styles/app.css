@@ -1856,3 +1856,28 @@ button:active, .btn:active {
   box-shadow:0 0 14px #1677ffaa !important;
 }
 .tab.active { border-bottom:2px solid #3987f7 !important; }
+
+
+/* The colour wheel is a functional colour selector, not a UI action button.
+   Keep its spectrum visible while the rest of the console remains monochrome. */
+button.colorWheel {
+  background: conic-gradient(#ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000) !important;
+  border: 0 !important;
+  box-shadow: 0 0 0 5px #252525, 0 0 0 6px #3987f7 !important;
+  touch-action: none;
+  overflow: hidden;
+}
+button.colorWheel::before {
+  background: radial-gradient(circle, #fff 0%, transparent 72%) !important;
+  pointer-events: none;
+}
+button.colorWheel::after {
+  background: #000 !important;
+  border-color: #3987f7 !important;
+  pointer-events: none;
+}
+button.colorWheel:hover,
+button.colorWheel:focus-visible,
+button.colorWheel:active {
+  background: conic-gradient(#ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000) !important;
+}
