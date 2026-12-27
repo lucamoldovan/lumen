@@ -124,6 +124,14 @@ The Output workspace enumerates active, non-internal IPv4 interfaces from the lo
 
 The output agent reports the selected source address and structured transport-health events. A successful UDP send callback means only that the operating system accepted the datagram; it does not prove that the node received it or that a fixture emitted light. A socket/send error transitions the session to a transport fault, clears cached looks, stops normal output and reports the failure to the console. The operator must explicitly re-arm after correcting the network fault.
 
+## USB adapter discovery and current driver boundary
+
+The bridge inventories Windows USB serial devices through Plug and Play metadata. It reports the friendly device name, VID/PID, serial identity, and internal serial-port path. The Output workspace selects a detected adapter by stable USB identity; the COM port is an internal transport detail and is not entered by the operator. A single FTDI VID/PID 0403:6001 device can be preselected as an **Open TX candidate**, and the chosen identity is remembered locally. Inventory refreshes automatically while USB output is selected. Before arming, the bridge re-enumerates devices and resolves the selected identity to the currently assigned COM port, so a COM-number change does not change the device identity. A missing device is rejected and output is never auto-armed.
+
+VID/PID 0403:6001 identifies an FT232R-family USB serial interface, not proof that the attached adapter is a compatible DMX interface. LUMEN therefore labels it as an Open TX candidate and requires the operator to choose the Open TX driver mode and confirm real output. The current Open TX worker uses the FTDI Virtual COM Port (VCP) driver and 250000 baud, 8N2 serial framing with generated break/mark timing. It does not yet provide the direct FTDI D2XX backend used by some QLC+ configurations. If a device is configured for D2XX and does not expose a COM port, it will not appear in this serial inventory. D2XX support requires a separate backend and driver availability check; no proprietary FTDI DLL is bundled by this implementation.
+
+The software inventory and fake-device tests prove metadata matching and identity resolution only. They do not prove Open TX timing, DMX waveform quality, adapter compatibility, or fixture response. Commission the exact adapter with a DMX monitor before connecting fixtures. Unplugging a selected device must result in worker failure/disarm; reconnecting only refreshes discovery and never auto-arms output.
+
 ## Current implementation state
 
 - ArtDmx and sACN packet encoders exist in `src/core/protocols.js`.
@@ -139,7 +147,7 @@ The output agent reports the selected source address and structured transport-he
 ## Known gaps before calling this production-ready
 
 - No physical DMX hardware has been commissioned from this repository's automated tests.
-- No USB-DMX interface driver is implemented.
+- USB serial discovery and a Windows FT232R/Open TX candidate path are implemented, but no physical USB-DMX adapter has been commissioned. The current backend uses the Windows FTDI Virtual COM Port (VCP) interface; FTDI D2XX-only devices that do not expose a COM port are not supported by this backend.
 - Automatic OS routing remains available; explicit IPv4 interface binding is implemented for Art-Net and sACN output. Interface failover while armed is intentionally not automatic.
 - Art-Net node discovery is read-only and currently shows basic node names, IPs, port counts and Port-Addresses; node configuration and a full persistent output-node inventory are not implemented.
 - sACN per-universe priority, synchronization, source termination, and source-loss behavior need a dedicated review.
