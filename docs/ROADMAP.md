@@ -37,6 +37,10 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Preserve LIVE preset and executor banks at narrower desktop and mobile widths by reflowing them instead of hiding them.
 - [x] Apply black-native styling to selects, form controls, dropdown menus and contextual menus across the console.
 - [x] Compact the PATCH audit panel while retaining a scrollable list of all warnings and errors.
+- [x] Standardise black form controls, native select option palettes, dialogs and context menus across the six workspaces.
+- [x] Refine PATCH, LIVE, VISUALIZER, BUSKING, CUES and OUTPUT panel surfaces and active-state styling.
+- [x] Reflow LIVE side panels and cue inspectors at narrower desktop and mobile widths without intentionally hiding their controls.
+- [ ] Add automated UI workflow and visual regression coverage for the refined workspace layouts.
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
