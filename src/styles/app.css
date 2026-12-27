@@ -802,3 +802,14 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 .brandMenuDivider{height:1px;background:#242424;margin:2px 0}
 .brandMenuFooter{padding:7px 3px 1px;color:#565656;font-size:7px;letter-spacing:1.1px}
 @media(max-width:760px){.brandMenu{position:fixed;top:42px;left:7px;width:min(300px,calc(100vw - 14px))}.brandMenuDismiss{top:38px}}
+
+
+/* Phase 3 patch audit */
+.patchAuditPanel{margin-top:14px}
+.patchAuditSummary{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.patchAuditSummary b{font-size:11px;letter-spacing:.08em}
+.patchAuditSummary span{font-size:10px;color:var(--muted,#9299a5)}
+.patchAuditIssues{display:grid;gap:6px;max-height:220px;overflow:auto}
+.patchAuditIssue{display:flex;gap:10px;align-items:flex-start;padding:7px 9px;border:1px solid var(--line,#30343b);border-radius:7px;font-size:10px}
+.patchAuditIssue b{flex:0 0 58px;font-size:9px;letter-spacing:.08em}
+.patchAuditIssue span{color:var(--muted,#a0a6b0);line-height:1.45}
