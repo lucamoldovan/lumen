@@ -813,3 +813,371 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 .patchAuditIssue{display:flex;gap:10px;align-items:flex-start;padding:7px 9px;border:1px solid var(--line,#30343b);border-radius:7px;font-size:10px}
 .patchAuditIssue b{flex:0 0 58px;font-size:9px;letter-spacing:.08em}
 .patchAuditIssue span{color:var(--muted,#a0a6b0);line-height:1.45}
+
+/* LUMEN interface foundation — black / white / blue */
+:root {
+  --lumen-bg: #080a0d;
+  --lumen-surface: #11151b;
+  --lumen-surface-raised: #171d25;
+  --lumen-border: #29313c;
+  --lumen-text: #f3f6fa;
+  --lumen-muted: #929cab;
+  --lumen-blue: #3987f7;
+  --lumen-blue-strong: #2472e8;
+  --lumen-blue-soft: #3987f71a;
+  color-scheme: dark;
+}
+.app { background: var(--lumen-bg); color: var(--lumen-text); }
+.top { background: #0d1117; border-bottom-color: var(--lumen-border); }
+.brand i { background: var(--lumen-blue); box-shadow: none; }
+.tab { transition: color .14s ease, background .14s ease, border-color .14s ease; }
+.tab:hover { color: #e8f1ff; background: #3987f710; }
+.tab.active {
+  color: #fff;
+  border-bottom-color: var(--lumen-blue);
+  background: var(--lumen-blue-soft);
+}
+.btn.primary {
+  background: var(--lumen-blue-strong);
+  border-color: var(--lumen-blue-strong);
+  color: #fff;
+}
+.btn.primary:hover { background: #3987f7; border-color: #3987f7; }
+.btn.active { border-color: var(--lumen-blue); background: var(--lumen-blue-soft); color: #fff; }
+.toolbar { background: #0d1117; border-bottom-color: var(--lumen-border); }
+.toolbar strong { color: #f3f6fa; }
+.toolbar .crumb { color: #8491a2; }
+.panel { border-color: var(--lumen-border); }
+.ph { border-bottom-color: var(--lumen-border); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--lumen-blue);
+  outline-offset: 2px;
+}
+.tab:focus-visible { outline-offset: -3px; }
+@media (max-width: 1120px) {
+  .brand { width: 132px; padding-inline: 12px; }
+  .tab { padding-inline: 10px; }
+  .topright { gap: 5px; padding-inline: 8px; }
+}
+@media (max-width: 820px) {
+  .top { overflow-x: auto; }
+  .tabs { flex: 0 0 auto; }
+  .topright { flex: 0 0 auto; }
+}
+
+
+/* Shared in-app action dialogs */
+.actionDialogBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: #000b;
+  backdrop-filter: blur(4px);
+}
+.actionDialog {
+  width: min(440px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  color: var(--lumen-text);
+  background: #10151c;
+  border: 1px solid #354151;
+  border-radius: 8px;
+  box-shadow: 0 24px 80px #000d;
+}
+.actionDialogHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--lumen-border);
+}
+.actionDialogHead > div { display: flex; flex-direction: column; gap: 5px; }
+.actionDialogHead small {
+  color: var(--lumen-muted);
+  font-size: 8px;
+  letter-spacing: 1.1px;
+}
+.actionDialogHead b { color: #fff; font-size: 12px; letter-spacing: .7px; }
+.actionDialogHead > button {
+  width: 27px;
+  height: 27px;
+  border: 1px solid var(--lumen-border);
+  border-radius: 5px;
+  background: #171d25;
+  color: #c4ccd6;
+  cursor: pointer;
+}
+.actionDialog p {
+  margin: 0;
+  color: #b7c0cc;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.actionDialogField { display: flex; flex-direction: column; gap: 7px; }
+.actionDialogField span {
+  color: var(--lumen-muted);
+  font-size: 9px;
+  letter-spacing: .8px;
+}
+.actionDialogField input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  color: #fff;
+  background: #080b10;
+  border: 1px solid #354151;
+  border-radius: 5px;
+}
+.actionDialogField input:focus { border-color: var(--lumen-blue); outline: 1px solid var(--lumen-blue); }
+.actionDialogActions { display: flex; justify-content: flex-end; gap: 7px; padding-top: 3px; }
+.actionDialog .btn.danger { color: #fff; background: #a8323c; border-color: #c0444e; }
+.actionDialog .btn.danger:hover { background: #c13d48; border-color: #d34b56; }
+@media (max-width: 520px) {
+  .actionDialog { padding: 13px; }
+  .actionDialogActions { flex-wrap: wrap; }
+}
+
+
+/* LIVE beam controls are connected to the programmer; unmapped channels stay explicit. */
+.liveBeamControls { display: flex; flex-direction: column; gap: 8px; }
+.liveAttributeNote {
+  padding: 7px 8px;
+  color: #a7b2c1;
+  background: #0a0e13;
+  border-left: 2px solid #536274;
+  font-size: 8px;
+  line-height: 1.5;
+  letter-spacing: .45px;
+}
+.liveBeamControls .range { accent-color: var(--lumen-blue); }
+.liveBeamControls .range:disabled { opacity: .35; cursor: not-allowed; }
+
+
+/* LIVE attribute controls: real programmer values, never decorative encoder readouts. */
+.liveRawChannel { display:flex; flex-direction:column; gap:5px; }
+.liveRawChannel .range { accent-color:var(--lumen-blue); }
+.liveRawChannel .range:disabled,
+.livePositionFields input:disabled { opacity:.38; cursor:not-allowed; }
+.liveRawChannel small,
+.livePositionReadout small {
+  color:var(--lumen-muted);
+  font-size:9px;
+  line-height:1.45;
+}
+.livePositionReadout { display:flex; flex-direction:column; gap:8px; }
+.livePositionFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.livePositionFields label { display:flex; flex-direction:column; gap:5px; color:var(--lumen-muted); font-size:9px; }
+.livePositionFields input {
+  width:100%;
+  min-width:0;
+  min-height:32px;
+  padding:5px 8px;
+  color:var(--lumen-text);
+  background:#090d12;
+  border:1px solid var(--lumen-border);
+  border-radius:3px;
+  font-variant-numeric:tabular-nums;
+}
+.livePositionFields input:focus-visible { outline:1px solid var(--lumen-blue); border-color:var(--lumen-blue); }
+
+
+/* PATCH personality mode is descriptive metadata owned by the selected profile. */
+.patchModeValue {
+  display:flex;
+  align-items:center;
+  min-height:32px;
+  padding:6px 9px;
+  color:#e7edf5;
+  background:#0b1017;
+  border:1px solid var(--lumen-border);
+  border-radius:3px;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.35px;
+  font-variant-numeric:tabular-nums;
+}
+
+
+/* Consistent active-state language across all console workspaces. */
+.tab.active,
+.viewtabs button.active,
+.btn.active,
+.group.sel,
+.group.sel:hover {
+  color:#fff;
+  border-color:var(--lumen-blue);
+  background:var(--lumen-blue-soft);
+}
+.tab.active { border-bottom-color:var(--lumen-blue); }
+.btn.primary {
+  color:#fff;
+  background:var(--lumen-blue-strong);
+  border-color:var(--lumen-blue);
+}
+.btn.primary:hover { background:var(--lumen-blue); }
+.fixturetable tr.selected td {
+  color:#f5f8ff;
+  background:#15345a;
+}
+.fixturetable tr.selected td:first-child { box-shadow:inset 2px 0 var(--lumen-blue); }
+.selected .checkbox {
+  color:#fff;
+  background:var(--lumen-blue);
+  border-color:var(--lumen-blue);
+}
+.pal.chosen,
+.preset.active,
+.patchFixtureTile.selected {
+  color:#fff;
+  border-color:var(--lumen-blue);
+  background:var(--lumen-blue-soft);
+}
+.exec.playing {
+  border-color:var(--lumen-blue);
+  background:#102744;
+}
+:where(button,input,select,textarea,[tabindex]):focus-visible {
+  outline:2px solid var(--lumen-blue);
+  outline-offset:2px;
+}
+
+
+/* Compact, state-connected quick controls in the LIVE attribute bank. */
+.liveQuickControls { display:flex; flex-direction:column; gap:11px; }
+.liveQuickControls > label {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:5px 10px;
+  color:#b9c3cf;
+  font-size:9px;
+  letter-spacing:.45px;
+}
+.liveQuickControls > label b {
+  color:#f4f7fb;
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+}
+.liveQuickControls .range { grid-column:1/-1; width:100%; accent-color:var(--lumen-blue); }
+.liveQuickControls .range:disabled,
+.liveQuickControls input:disabled { opacity:.35; cursor:not-allowed; }
+.liveQuickControls .liveQuickColor { grid-template-columns:1fr auto; }
+.liveQuickColor input[type="color"] {
+  width:42px;
+  height:30px;
+  padding:2px;
+  border:1px solid var(--lumen-border);
+  border-radius:3px;
+  background:#090d12;
+}
+.liveQuickColor small { grid-column:1/-1; color:var(--lumen-muted); line-height:1.45; }
+
+
+/* Phaser preview mirrors evaluateWaveform and the engine's step quantisation. */
+.phaserPreview {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin-top:10px;
+  padding:9px;
+  background:#090e14;
+  border:1px solid var(--lumen-border);
+  border-radius:3px;
+}
+.phaserPreview > div:first-child {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:5px 12px;
+}
+.phaserPreview b { color:#eaf1fa; font-size:9px; letter-spacing:.6px; }
+.phaserPreview span,
+.phaserPreview small { color:var(--lumen-muted); font-size:8px; line-height:1.45; }
+.phaserPreview svg {
+  display:block;
+  width:100%;
+  height:62px;
+  overflow:visible;
+  color:var(--lumen-blue);
+  background:linear-gradient(180deg,#3987f70a,#3987f703);
+  border:1px solid #283343;
+}
+.phaserPreview svg line { stroke:#526071; stroke-width:.45; stroke-dasharray:2 2; }
+.phaserPreview svg polyline { fill:none; stroke:currentColor; stroke-width:1.8; vector-effect:non-scaling-stroke; }
+
+
+/* BUSKING group position controls operate on the whole group using mapped DMX attributes. */
+.buskPositionControls {
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  padding:9px;
+  border-top:1px solid #29313c;
+  background:#0b1016;
+}
+.buskPositionControls > b {
+  color:#dce6f3;
+  font-size:8px;
+  letter-spacing:.7px;
+}
+.buskPositionControls label {
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:4px 8px;
+  color:#aab5c3;
+  font-size:8px;
+}
+.buskPositionControls label span {
+  color:#fff;
+  font-variant-numeric:tabular-nums;
+}
+.buskPositionControls input { grid-column:1/-1; width:100%; accent-color:var(--lumen-blue); }
+.buskPositionControls input:disabled { opacity:.35; cursor:not-allowed; }
+.buskPositionControls small { color:var(--lumen-muted); font-size:8px; line-height:1.4; }
+
+
+/* Selected objects are consistently blue in the stage and cue workspaces. */
+.stageFixture.selected {
+  border-color:var(--lumen-blue);
+  background:#102744;
+  box-shadow:0 0 0 2px #3987f744,0 0 14px #3987f733;
+}
+.stageRotateRing { border-color:#3987f799; box-shadow:0 0 0 1px #0008,inset 0 0 12px #3987f722; }
+.stageRotateHandle { box-shadow:0 0 0 2px var(--lumen-blue),0 0 10px #3987f766; }
+.cueRow.active { background:#102744; box-shadow:inset 2px 0 var(--lumen-blue); }
+.cueClip.selected { border-color:var(--lumen-blue); background:#15345a; box-shadow:0 0 0 1px #3987f744,0 3px 8px #000a; }
+.patchFixtureTile.selected { background:#15345a; border-color:var(--lumen-blue); }
+
+
+/* Keep LIVE preset and executor banks available instead of hiding them at narrower widths. */
+@media (max-width:1100px) and (min-width:761px) {
+  .workspace {
+    grid-template-columns:155px minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) 205px;
+  }
+  .rightcol {
+    display:flex;
+    grid-column:1 / -1;
+    grid-row:2;
+    flex-direction:row;
+    min-height:0;
+    max-height:205px;
+  }
+  .rightcol > .panel { flex:1; min-width:0; min-height:0; }
+  .presetpanel,.executors { min-height:0; }
+  .rightcol .pbody { overflow:auto; }
+}
+@media (max-width:760px) {
+  html,body,#root { height:auto; min-height:100%; overflow-x:hidden; overflow-y:auto; }
+  .app { width:100%; height:auto; min-height:100dvh; overflow:visible; }
+  .workspace { display:flex; flex-direction:column; min-height:0; overflow:visible; }
+  .rightcol { display:flex; flex-direction:column; min-height:480px; }
+  .rightcol > .panel { min-height:220px; }
+}
