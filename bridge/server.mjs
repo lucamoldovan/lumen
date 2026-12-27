@@ -23,6 +23,62 @@ const sacnUdp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
 const oscSocket = dgram.createSocket('udp4');
 const clients = new Set();
 const clientStates = new Map();
+const outputSockets = new Set();
+
+export function listNetworkInterfaces() {
+  const result = [];
+  for (const [name, entries] of Object.entries(os.networkInterfaces())) {
+    for (const entry of entries || []) {
+      if (entry.internal || (entry.family !== 'IPv4' && entry.family !== 4)) continue;
+      if (ipv4Number(entry.address) === null || ipv4Number(entry.netmask) === null) continue;
+      const local = ipv4Number(entry.address), mask = ipv4Number(entry.netmask);
+      const broadcast = ((local & mask) | (~mask >>> 0)) >>> 0;
+      result.push({ name, address: entry.address, netmask: entry.netmask, broadcast: [broadcast >>> 24, (broadcast >>> 16) & 255, (broadcast >>> 8) & 255, broadcast & 255].join('.'), mac: entry.mac || '' });
+    }
+  }
+  return result.sort((a, b) => a.name.localeCompare(b.name) || a.address.localeCompare(b.address));
+}
+
+function openOutputSocket(localAddress = '') {
+  return new Promise((resolve, reject) => {
+    const socket = dgram.createSocket('udp4');
+    let settled = false;
+    const fail = error => {
+      if (settled) return;
+      settled = true;
+      try { socket.close(); } catch {}
+      reject(error);
+    };
+    socket.once('error', fail);
+    socket.bind(0, localAddress || '0.0.0.0', () => {
+      if (settled) return;
+      settled = true;
+      socket.off('error', fail);
+      socket.setBroadcast(true);
+      outputSockets.add(socket);
+      socket.on('error', error => {
+        for (const [client, state] of clientStates) {
+          if (state.outputSocket === socket) {
+            state.transportFault = true;
+            state.blackout = true;
+            state.armed = false;
+            state.latestFrames?.clear();
+            sendJson(client, { type: 'transport-health', ok: false, state: 'fault', sourceAddress: localAddress || null, message: error.message });
+          }
+        }
+      });
+      resolve(socket);
+    });
+  });
+}
+
+function closeOutputSocket(state) {
+  const socket = state.outputSocket;
+  state.outputSocket = null;
+  if (!socket) return;
+  outputSockets.delete(socket);
+  try { socket.close(); } catch {}
+}
 const OUTPUT_REFRESH_MS = 25; // 40 Hz network output cadence
 const FRAME_WATCHDOG_MS = 1000; // fail-safe when the browser stops supplying frames
 const refreshTimer = setInterval(() => {
@@ -161,7 +217,18 @@ function sendDmx(state, universe, slots, onError = null) {
     ? buildArtDmxPacket({ universe, slots, sequence })
     : buildSacnDataPacket({ universe, slots, cid: CID, sourceName: 'LUMEN', sequence });
   const port = resolveDmxPort(route, state.protocol, { artnet: destinationArtNetPort, sacn: destinationSacnPort });
-  (state.protocol === 'ART-NET' ? artnetUdp : sacnUdp).send(packet, port, resolveDmxDestination(route, state.protocol, universe), error => { if (error) onError?.(error); });
+  if (!state.outputSocket) throw new Error('No bound network output socket is available');
+  state.outputSocket.send(packet, port, resolveDmxDestination(route, state.protocol, universe), error => {
+    if (error) {
+      state.transportFault = true;
+      state.blackout = true;
+      state.armed = false;
+      state.latestFrames?.clear();
+      onError?.(error);
+    } else {
+      state.lastTransmitAt = Date.now();
+    }
+  });
 }
 function listUsbSerialPorts(socket) {
   if (process.platform !== 'win32') { sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: 'USB serial discovery is available on Windows only' }); return; }
@@ -248,7 +315,8 @@ function handle(socket, state, opcode, payload) {
   if (opcode === 10) return;
   if (opcode === 1) {
     let message; try { message = JSON.parse(payload.toString('utf8')); } catch { sendJson(socket, { type: 'error', message: 'Invalid JSON control message' }); return; }
-    if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null }); return; }
+    if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null, transportFault: Boolean(state.transportFault), lastTransmitAt: state.lastTransmitAt || null }); return; }
+    if (message.type === 'network-interfaces') { sendJson(socket, { type: 'network-interfaces', interfaces: listNetworkInterfaces() }); return; }
     if (message.type === 'usb-list') { listUsbSerialPorts(socket); return; }
     if (message.type === 'artnet-discover') { const broadcast = String(message.broadcast || ''); if (!isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'artnet-discovery', ok: false, message: 'Enter the directed broadcast address for one of this computer’s active IPv4 interfaces' }); return; } artnetUdp.send(buildArtPollPacket(), 6454, broadcast, error => sendJson(socket, { type: 'artnet-discovery', ok: !error, broadcast, message: error?.message || 'ArtPoll sent · waiting up to 2 seconds for node replies' })); return; }
     if (message.type === 'rdm-discover') { const universe = Number(message.universe), broadcast = String(message.broadcast || ''); if (!Number.isInteger(universe) || universe < 1 || universe > 32768 || !isDirectedBroadcast(broadcast)) { sendJson(socket, { type: 'rdm-discovery', ok: false, message: 'Enter an Art-Net universe and a directed broadcast address for an active local IPv4 interface' }); return; } const packet = buildArtTodRequest(universe); artnetUdp.send(packet, 6454, broadcast, error => sendJson(socket, { type: 'rdm-discovery', ok: !error, universe, broadcast, message: error?.message || 'ArtTodRequest sent · waiting for RDM gateway responses' })); return; }
@@ -258,15 +326,30 @@ function handle(socket, state, opcode, payload) {
       const invalidBroadcast = (message.routes || []).find(route => route?.enabled && String(message.protocol).toUpperCase() === 'ART-NET' && route.mode === 'Broadcast' && !isDirectedBroadcast(String(route.destination || '')));
       if (invalidBroadcast) { sendJson(socket, { type: 'armed', ok: false, errors: ['Universe ' + invalidBroadcast.universe + ': broadcast address is not a directed broadcast for any active local IPv4 interface'] }); return; }
       const anotherController = [...clientStates.entries()].some(([otherSocket, otherState]) => otherSocket !== socket && hasActiveOutputLease(otherState));
-      if (message.confirmed !== true || !check.valid || anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: anotherController ? ['Another LUMEN client already owns physical output; disarm it first'] : message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
-      state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.blackout = false; state.sequences = new Map(); state.lastSent = new Map(); state.latestFrames = new Map();
-      // Establish a known zero state before the console begins streaming its first look.
-      for (const route of state.routes.filter(item => item.enabled)) sendDmx(state, Number(route.universe), new Uint8Array(512), error => sendJson(socket, { type: 'error', message: error.message }));
-      sendJson(socket, { type: 'armed', ok: true, protocol: state.protocol, routes: state.routes.filter(x => x.enabled).length }); return;
+      const interfaces = listNetworkInterfaces();
+      const requestedAddress = String(message.interfaceAddress || '').trim();
+      const selectedInterface = requestedAddress ? interfaces.find(item => item.address === requestedAddress) : null;
+      if (requestedAddress && !selectedInterface) { sendJson(socket, { type: 'armed', ok: false, errors: ['Selected network interface is no longer available; refresh the interface list'] }); return; }
+      if (message.confirmed !== true || !check.valid || anotherController || state.arming) { sendJson(socket, { type: 'armed', ok: false, errors: anotherController ? ['Another LUMEN client already owns physical output; disarm it first'] : state.arming ? ['Output is already arming'] : message.confirmed !== true ? ['Explicit operator confirmation required'] : check.errors }); return; }
+      state.arming = true;
+      openOutputSocket(requestedAddress).then(outputSocket => {
+        if (socket.destroyed || !clients.has(socket)) { outputSockets.delete(outputSocket); try { outputSocket.close(); } catch {} return; }
+        state.outputSocket = outputSocket;
+        state.transportFault = false;
+        state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.arming = false; state.blackout = false; state.sequences = new Map(); state.lastSent = new Map(); state.latestFrames = new Map(); state.lastTransmitAt = null;
+        for (const route of state.routes.filter(item => item.enabled)) sendDmx(state, Number(route.universe), new Uint8Array(512), error => sendJson(socket, { type: 'transport-health', ok: false, state: 'fault', message: error.message }));
+        sendJson(socket, { type: 'armed', ok: true, protocol: state.protocol, routes: state.routes.filter(x => x.enabled).length, interface: selectedInterface || null, sourceAddress: requestedAddress || outputSocket.address().address, message: 'Network socket bound; zero frame queued before live output' });
+        sendJson(socket, { type: 'transport-health', ok: true, state: 'ready', interface: selectedInterface || null, sourceAddress: requestedAddress || null });
+      }).catch(error => {
+        state.arming = false; state.armed = false; state.blackout = true;
+        sendJson(socket, { type: 'armed', ok: false, errors: ['Could not bind the selected network interface: ' + error.message] });
+        sendJson(socket, { type: 'transport-health', ok: false, state: 'fault', message: error.message });
+      });
+      return;
     }
     if (message.type === 'blackout') { state.blackout = true; blackout(state); sendJson(socket, { type: 'blackout', ok: true }); return; }
     if (message.type === 'resume') { if (!state.armed) { sendJson(socket, { type: 'error', message: 'Output is disarmed' }); return; } state.blackout = false; sendJson(socket, { type: 'resumed', ok: true }); return; }
-    if (message.type === 'disarm') { blackout(state); state.arming = false; state.armed = false; if (state.usbWorker?.stdin?.writable) { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); state.usbWorker = null; } sendJson(socket, { type: 'armed', ok: false, disarmed: true }); return; }
+    if (message.type === 'disarm') { blackout(state); state.arming = false; state.armed = false; state.latestFrames?.clear(); closeOutputSocket(state); if (state.usbWorker?.stdin?.writable) { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); state.usbWorker = null; } sendJson(socket, { type: 'armed', ok: false, disarmed: true }); return; }
     sendJson(socket, { type: 'error', message: 'Unknown command' }); return;
   }
   if (opcode !== 2) { sendJson(socket, { type: 'error', message: 'Unsupported frame opcode' }); return; }
@@ -303,7 +386,7 @@ server.on('upgrade', (req, socket) => {
   if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !validUpgrade) { socket.write('HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
-  const state = { armed: false, arming: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null }; let pending = Buffer.alloc(0); let fragmented = null;
+  const state = { armed: false, arming: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null, outputSocket: null, transportFault: false, lastTransmitAt: null }; let pending = Buffer.alloc(0); let fragmented = null;
   socket.on('data', chunk => { try {
     if (pending.length + chunk.length > 131100) throw new Error('WebSocket receive buffer limit exceeded');
     const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest;
@@ -322,7 +405,7 @@ server.on('upgrade', (req, socket) => {
     }
   } catch (error) { sendJson(socket, { type: 'error', message: error.message }); socket.destroy(); } });
   clients.add(socket); clientStates.set(socket, state);
-  socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { blackout(state); } finally { state.armed = false; state.latestFrames?.clear(); if (state.usbWorker?.stdin?.writable) { try { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); } catch {} state.usbWorker = null; } } });
+  socket.on('close', () => { clients.delete(socket); clientStates.delete(socket); try { blackout(state); } finally { state.armed = false; state.latestFrames?.clear(); closeOutputSocket(state); if (state.usbWorker?.stdin?.writable) { try { state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); } catch {} state.usbWorker = null; } } });
   sendJson(socket, { type: 'connected', host: HOST, port: PORT });
 });
 
@@ -356,6 +439,8 @@ export async function stopBridge() {
   const closing = [];
   for (const client of clients) { const state = clientStates.get(client); if (state?.armed) { try { blackout(state); } catch {} state.armed = false; } try { if (state?.usbWorker?.stdin?.writable) state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); else state?.usbWorker?.kill(); } catch {} try { client.destroy(); } catch {} }
   clients.clear(); clientStates.clear();
+  for (const socket of outputSockets) { try { socket.close(); } catch {} }
+  outputSockets.clear();
   await new Promise(resolve => setTimeout(resolve, 50));
   if (server.listening) {
     server.closeAllConnections?.();
