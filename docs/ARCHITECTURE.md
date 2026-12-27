@@ -56,7 +56,8 @@ Fixture Profiles ---> Programmer Buffer ---> Playback Resolver
 | `src/hooks/useDesktopUpdater.js` | Electron updater status subscription, action lifecycle and UI-facing state |
 | `src/data/showDefaults.js` | Default fixture patch and starter show data |
 | `src/components/SceneGlyph.jsx` | Reusable scene-pool icon renderer |
-| `src/styles/app.css` | Console workspace styling |
+| `src/components/PhaserWaveform.jsx` | Engine-matched waveform and value preview for LIVE phaser modulation |
+| `src/styles/app.css` | Console workspace styling and shared visual system |
 | `src/core/engine.js` | Framework-independent engine facade for programmer, playback, state snapshots and DMX composition |
 | `src/core/fixtureProfiles.js` | Fixture personality schema, built-in profiles and validation |
 | `src/core/programmer.js` | Attribute-level programmer buffer and undo/redo primitives |
