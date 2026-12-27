@@ -1111,3 +1111,33 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .phaserPreview svg line { stroke:#526071; stroke-width:.45; stroke-dasharray:2 2; }
 .phaserPreview svg polyline { fill:none; stroke:currentColor; stroke-width:1.8; vector-effect:non-scaling-stroke; }
+
+
+/* BUSKING group position controls operate on the whole group using mapped DMX attributes. */
+.buskPositionControls {
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  padding:9px;
+  border-top:1px solid #29313c;
+  background:#0b1016;
+}
+.buskPositionControls > b {
+  color:#dce6f3;
+  font-size:8px;
+  letter-spacing:.7px;
+}
+.buskPositionControls label {
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:4px 8px;
+  color:#aab5c3;
+  font-size:8px;
+}
+.buskPositionControls label span {
+  color:#fff;
+  font-variant-numeric:tabular-nums;
+}
+.buskPositionControls input { grid-column:1/-1; width:100%; accent-color:var(--lumen-blue); }
+.buskPositionControls input:disabled { opacity:.35; cursor:not-allowed; }
+.buskPositionControls small { color:var(--lumen-muted); font-size:8px; line-height:1.4; }
