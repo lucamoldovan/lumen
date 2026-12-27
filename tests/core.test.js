@@ -8,7 +8,7 @@ import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
 import { createCue, createPlaybackState, recallCue, releaseCue, beginReleaseCue, resolvePlayback, advancePlayback, setPlaybackMaster, trackCueSnapshots, mergeCueValues } from '../src/core/playback.js';
 import { validateProfile, normalizeProfile, LOCAL_SHOW_PROFILES } from '../src/core/fixtureProfiles.js';
-import { createPhaser, evaluatePhaser, validatePhaser } from '../src/core/phaser.js';
+import { createPhaser, evaluatePhaser, evaluateWaveform, validatePhaser } from '../src/core/phaser.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 import { createOutputSafetyState, armOutput, disarmOutput, gateOutputFrames, hasActiveOutputLease } from '../src/core/outputSafety.js';
 
@@ -170,6 +170,17 @@ test('recalling a cue snapshots its data rather than retaining caller-owned obje
   cue.fixtureValues['1'].dim = 99;
   assert.equal(state.playbacks.snapshot.cue.fixtureValues['1'].dim, 40);
 });
+test('phaser waveform preview math covers sine, ramp, triangle and square', () => {
+  assert.equal(evaluateWaveform('sine', 0), 0);
+  assert.equal(evaluateWaveform('sine', 0.25), 0.5);
+  assert.equal(evaluateWaveform('sine', 0.5), 1);
+  assert.equal(evaluateWaveform('ramp', 0.25), 0.25);
+  assert.equal(evaluateWaveform('triangle', 0.25), 0.5);
+  assert.equal(evaluateWaveform('triangle', 0.5), 1);
+  assert.equal(evaluateWaveform('square', 0.25), 1);
+  assert.equal(evaluateWaveform('square', 0.75), 0);
+});
+
 test('phaser generates repeatable waveform values and fixture phase spread', () => {
   const phaser = createPhaser({ low: 0, high: 100, rate: 1, waveform: 'square', steps: 1 });
   assert.equal(evaluatePhaser(phaser, 0.1), 100);
