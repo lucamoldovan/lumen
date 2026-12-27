@@ -23,6 +23,7 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Replace browser-native prompt/confirm interactions with consistent in-app dialogs for scene, cue, group, busking, fixture-personality and physical-output confirmation workflows.
 - [ ] Finish decomposing the React entry workspace into focused feature modules (initial extraction of defaults, scene icon and styles completed).
 - [x] Replace inert LIVE beam demo buttons with programmer-connected zoom/focus controls and explicit personality-mapping guidance for gobo/prism channels.
+- [x] Render the active cue sequence as non-interactive status rather than a button with no action.
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
