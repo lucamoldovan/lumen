@@ -171,7 +171,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   // A silent local controller must be evicted when it stops answering ping frames.
   silentSocket = net.connect(port, '127.0.0.1');
   await new Promise((resolve, reject) => { silentSocket.once('connect', resolve); silentSocket.once('error', reject); });
-  const silentKey = Buffer.from('lumen-heartbeat').toString('base64');
+  const silentKey = Buffer.from('lumen-heartbeat!').toString('base64');
   let handshake = '';
   await new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('Silent WebSocket handshake timed out')), 1000);
