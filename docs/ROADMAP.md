@@ -85,6 +85,9 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Node.js automated test suite for core logic and protocol/output integration.
 - [x] GitHub Actions checks for install, lint, test and production build.
 - [ ] Break the large `src/App.jsx` component into tested workspace components and hooks without changing the established console layout.
+- [x] Complete a source-level UX audit of PATCH, LIVE, VISUALIZER, BUSKING, CUES and OUTPUT; record page-specific redesign requirements.
+- [x] Add active-workspace context to the shared toolbar and an engine-matched waveform/value preview for the LIVE phaser controls.
+- [ ] Redesign and verify each workspace against `docs/PHASE_5_INTERFACE_AUDIT.md`; reduce decorative panel/card density and resolve overlap at supported desktop sizes.
 - [ ] Add UI end-to-end tests for scene editing, group operations, timeline workflows and show import/export.
 - [ ] Add Windows-specific automated tests for the serial worker where practical.
 - [ ] Add hardware-in-the-loop tests with a DMX monitor or protocol test fixture.
