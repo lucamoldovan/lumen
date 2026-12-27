@@ -48,7 +48,7 @@ The browser must never assume a visual fixture has a valid physical channel map.
 - Bind Art-Net and sACN UDP sockets to the host's network interfaces.
 - Expose a local health endpoint for diagnostics, not remote control.
 
-The agent is not a second console and does not store show state. It is the trusted local I/O boundary for the LUMEN application.
+The agent is not a second console and does not store show state. It is the trusted local I/O boundary for the LUMEN application. The local WebSocket controller is pinged periodically; a controller that stops answering is closed, which invokes the same blackout/disarm cleanup path as an ordinary disconnect.
 
 ## Protocol decisions
 
@@ -113,7 +113,10 @@ Start with one computer, one isolated wired Ethernet lighting network, one Art-N
 - Configure the node to receive the same Art-Net universe that LUMEN is transmitting.
 - Prefer unicast to the node's exact IP address for the first test.
 - Confirm the node reports incoming DMX and that the DMX monitor sees the expected channel values.
-- Test blackout, disarm, closing LUMEN, unplugging the network cable, and stopping the browser tab.
+- Select the wired NIC explicitly in LUMEN and verify the displayed local IPv4 address before arming.
+- Arm one unicast universe and verify the node's input/status indicators and the DMX monitor's 512-slot data.
+- Test blackout, resume (which must wait for a fresh frame), disarm, closing LUMEN, unplugging the network cable, and stopping the browser tab.
+- Confirm the node's own loss-of-source behavior when the cable is removed. UDP send callbacks cannot reliably detect a disconnected Ethernet cable, so a local "send succeeded" status must never be treated as proof of link or DMX output.
 - Only then add additional universes or test sACN multicast.
 - Do not connect a large rig or high-risk fixtures until the route, patch, and blackout behavior are verified.
 
