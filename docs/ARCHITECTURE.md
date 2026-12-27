@@ -116,6 +116,8 @@ MVR patch import/export handles fixture identities, group hierarchy, addresses a
 
 MIDI input uses the browser Web MIDI API. OSC input is received by the local service and forwarded to the browser; remote sources must be explicitly allowlisted. Art-Net RDM Table-of-Devices discovery is read-only. RDM GET/SET and RDMnet are not implemented.
 
+- [Product vision and UX guidelines](PRODUCT_VISION_AND_UX_GUIDELINES.md) — mandatory design reference; read before every product/interface change.
+
 ## Further reading
 
 - [DMX output architecture](DMX_OUTPUT_ARCHITECTURE.md)
