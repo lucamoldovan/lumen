@@ -957,3 +957,31 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .liveBeamControls .range { accent-color: var(--lumen-blue); }
 .liveBeamControls .range:disabled { opacity: .35; cursor: not-allowed; }
+
+
+/* LIVE attribute controls: real programmer values, never decorative encoder readouts. */
+.liveRawChannel { display:flex; flex-direction:column; gap:5px; }
+.liveRawChannel .range { accent-color:var(--lumen-blue); }
+.liveRawChannel .range:disabled,
+.livePositionFields input:disabled { opacity:.38; cursor:not-allowed; }
+.liveRawChannel small,
+.livePositionReadout small {
+  color:var(--lumen-muted);
+  font-size:9px;
+  line-height:1.45;
+}
+.livePositionReadout { display:flex; flex-direction:column; gap:8px; }
+.livePositionFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.livePositionFields label { display:flex; flex-direction:column; gap:5px; color:var(--lumen-muted); font-size:9px; }
+.livePositionFields input {
+  width:100%;
+  min-width:0;
+  min-height:32px;
+  padding:5px 8px;
+  color:var(--lumen-text);
+  background:#090d12;
+  border:1px solid var(--lumen-border);
+  border-radius:3px;
+  font-variant-numeric:tabular-nums;
+}
+.livePositionFields input:focus-visible { outline:1px solid var(--lumen-blue); border-color:var(--lumen-blue); }
