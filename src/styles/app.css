@@ -985,3 +985,20 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   font-variant-numeric:tabular-nums;
 }
 .livePositionFields input:focus-visible { outline:1px solid var(--lumen-blue); border-color:var(--lumen-blue); }
+
+
+/* PATCH personality mode is descriptive metadata owned by the selected profile. */
+.patchModeValue {
+  display:flex;
+  align-items:center;
+  min-height:32px;
+  padding:6px 9px;
+  color:#e7edf5;
+  background:#0b1017;
+  border:1px solid var(--lumen-border);
+  border-radius:3px;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.35px;
+  font-variant-numeric:tabular-nums;
+}
