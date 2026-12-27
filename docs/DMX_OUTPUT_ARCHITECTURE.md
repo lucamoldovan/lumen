@@ -48,7 +48,7 @@ The browser must never assume a visual fixture has a valid physical channel map.
 - Bind Art-Net and sACN UDP sockets to the host's network interfaces.
 - Expose a local health endpoint for diagnostics, not remote control.
 
-The agent is not a second console and does not store show state. It is the trusted local I/O boundary for the LUMEN application.
+The agent is not a second console and does not store show state. It is the trusted local I/O boundary for the LUMEN application. The local WebSocket controller is pinged periodically; a controller that stops answering is closed, which invokes the same blackout/disarm cleanup path as an ordinary disconnect.
 
 ## Protocol decisions
 
@@ -113,11 +113,24 @@ Start with one computer, one isolated wired Ethernet lighting network, one Art-N
 - Configure the node to receive the same Art-Net universe that LUMEN is transmitting.
 - Prefer unicast to the node's exact IP address for the first test.
 - Confirm the node reports incoming DMX and that the DMX monitor sees the expected channel values.
-- Test blackout, disarm, closing LUMEN, unplugging the network cable, and stopping the browser tab.
+- Select the wired NIC explicitly in LUMEN and verify the displayed local IPv4 address before arming.
+- Arm one unicast universe and verify the node's input/status indicators and the DMX monitor's 512-slot data.
+- Test blackout, resume (which must wait for a fresh frame), disarm, closing LUMEN, unplugging the network cable, and stopping the browser tab.
+- Confirm the node's own loss-of-source behavior when the cable is removed. UDP send callbacks cannot reliably detect a disconnected Ethernet cable, so a local "send succeeded" status must never be treated as proof of link or DMX output.
 - Only then add additional universes or test sACN multicast.
 - Do not connect a large rig or high-risk fixtures until the route, patch, and blackout behavior are verified.
 
-The current network-interface selector in the UI is informational. The operating system chooses the outgoing interface based on its routing table. The status label reports UDP streaming, not an acknowledged physical DMX signal; Art-Net and sACN data transmission has no generic per-frame delivery acknowledgement. Explicit NIC binding and multi-NIC output are not yet implemented. A later network adapter layer should enumerate interfaces, allow an explicit bind, and report the actual selected source address.
+The Output workspace enumerates active, non-internal IPv4 interfaces from the local machine. The operator can leave the interface on **Automatic OS route** or select a specific interface/address. When selected, the bridge binds a dedicated UDP output socket to that local IPv4 address before it acknowledges arming; if the address disappears or binding fails, arming is rejected. The selected interface is locked while output is armed. Automatic mode binds a wildcard local address and leaves route selection to the operating system.
+
+The output agent reports the selected source address and structured transport-health events. A successful UDP send callback means only that the operating system accepted the datagram; it does not prove that the node received it or that a fixture emitted light. A socket/send error transitions the session to a transport fault, clears cached looks, stops normal output and reports the failure to the console. The operator must explicitly re-arm after correcting the network fault.
+
+## USB adapter discovery and current driver boundary
+
+The bridge inventories Windows USB serial devices through Plug and Play metadata. It reports the friendly device name, VID/PID, serial identity, and internal serial-port path. The Output workspace selects a detected adapter by stable USB identity; the COM port is an internal transport detail and is not entered by the operator. A single FTDI VID/PID 0403:6001 device can be preselected as an **Open TX candidate**, and the chosen identity is remembered locally. Inventory refreshes automatically while USB output is selected. Before arming, the bridge re-enumerates devices and resolves the selected identity to the currently assigned COM port, so a COM-number change does not change the device identity. A missing device is rejected and output is never auto-armed.
+
+VID/PID 0403:6001 identifies an FT232R-family USB serial interface, not proof that the attached adapter is a compatible DMX interface. LUMEN therefore labels it as an Open TX candidate and requires the operator to choose the Open TX driver mode and confirm real output. The current Open TX worker uses the FTDI Virtual COM Port (VCP) driver and 250000 baud, 8N2 serial framing with generated break/mark timing. It does not yet provide the direct FTDI D2XX backend used by some QLC+ configurations. If a device is configured for D2XX and does not expose a COM port, it will not appear in this serial inventory. D2XX support requires a separate backend and driver availability check; no proprietary FTDI DLL is bundled by this implementation.
+
+The software inventory and fake-device tests prove metadata matching and identity resolution only. They do not prove Open TX timing, DMX waveform quality, adapter compatibility, or fixture response. Commission the exact adapter with a DMX monitor before connecting fixtures. Unplugging a selected device must result in worker failure/disarm; reconnecting only refreshes discovery and never auto-arms output.
 
 ## Current implementation state
 
@@ -134,13 +147,13 @@ The current network-interface selector in the UI is informational. The operating
 ## Known gaps before calling this production-ready
 
 - No physical DMX hardware has been commissioned from this repository's automated tests.
-- No USB-DMX interface driver is implemented.
-- Explicit network-interface binding is not implemented; OS routing is used.
+- USB serial discovery and a Windows FT232R/Open TX candidate path are implemented, but no physical USB-DMX adapter has been commissioned. The current backend uses the Windows FTDI Virtual COM Port (VCP) interface; FTDI D2XX-only devices that do not expose a COM port are not supported by this backend.
+- Automatic OS routing remains available; explicit IPv4 interface binding is implemented for Art-Net and sACN output. Interface failover while armed is intentionally not automatic.
 - Art-Net node discovery is read-only and currently shows basic node names, IPs, port counts and Port-Addresses; node configuration and a full persistent output-node inventory are not implemented.
 - sACN per-universe priority, synchronization, source termination, and source-loss behavior need a dedicated review.
 - Art-Net and sACN packet parsing should be hardened against malformed or hostile local network traffic.
-- WebSocket transport needs a formal heartbeat/connection-loss test and a bounded queue/backpressure strategy.
-- UDP send callback errors and socket errors need to be surfaced as structured agent status, not only console logs.
+- WebSocket heartbeat eviction and controller-loss cleanup have automated integration coverage; a formal bounded input/backpressure strategy remains outstanding.
+- UDP send callback and output-socket errors are surfaced as structured transport-health events; physical delivery still requires node/DMX monitor verification.
 - The 1-second watchdog is an initial safety policy and must be tested with actual network conditions and fixtures.
 - A production build should package the local agent and dashboard as one installable LUMEN application, with a clear startup/stop flow and no manually copied token.
 

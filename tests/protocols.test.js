@@ -1,10 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge, lumenUniverseToArtNetPortAddress, artNetPortAddressToLumenUniverse } from '../src/core/protocols.js';
-import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort } from '../bridge/server.mjs';
+import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort, listNetworkInterfaces, normalizeUsbSerialInventory, isUsbArmCurrent } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
+import net from 'node:net';
 import { buildArtTodRequest } from '../src/core/rdm.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
+
+test('USB inventory identifies FT232R candidates by USB identity, not a hardcoded COM port', () => {
+  const devices = normalizeUsbSerialInventory([
+    { name: 'USB Serial Port (COM7)', port: 'COM7', pnpId: 'FTDIBUS\\VID_0403+PID_6001+AL00DG31A\\0000', manufacturer: 'FTDI' },
+    { name: 'USB Serial Device (COM9)', port: 'COM9', pnpId: 'USB\\VID_1234&PID_5678\\SERIAL99' },
+  ]);
+  assert.equal(devices.length, 2);
+  assert.equal(devices[0].id, '0403:6001:AL00DG31');
+  assert.equal(devices[0].serial, 'AL00DG31');
+  assert.equal(devices[0].candidate, 'FTDI FT232R · Open TX candidate');
+  assert.equal(devices[1].id, '1234:5678:SERIAL99');
+  assert.equal(devices[1].candidate, 'USB serial adapter · protocol not identified');
+  assert.notEqual(devices[0].port, 'COM3');
+});
+
+test('USB worker callbacks cannot revive a disarmed or disconnected output lease', () => {
+  const socket = { destroyed: false };
+  const worker = {};
+  const clients = new Set([socket]);
+  const state = { armRequestId: 7, usbWorker: worker };
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), true);
+  state.armRequestId += 1;
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), false);
+  state.armRequestId = 7;
+  state.usbWorker = null;
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), false);
+  state.usbWorker = worker;
+  clients.delete(socket);
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), false);
+  socket.destroyed = true;
+  clients.add(socket);
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), false);
+});
+
+test('USB inventory retains a stable PnP identity when serial metadata is absent', () => {
+  const [device] = normalizeUsbSerialInventory([{ name: 'USB Serial Port (COM4)', port: 'COM4', pnpId: 'USB\\VID_0403&PID_6001\\\\' }]);
+  assert.equal(device.id, 'USB\\VID_0403&PID_6001\\\\');
+  assert.equal(device.serial, '');
+});
+
+test('network interface inventory exposes selectable active IPv4 addresses', () => {
+  const interfaces = listNetworkInterfaces();
+  assert.ok(Array.isArray(interfaces));
+  assert.ok(interfaces.every(item => item.name && item.address && item.netmask && item.broadcast));
+  assert.ok(interfaces.every(item => !item.address.startsWith('127.') || item.name));
+});
 
 test('ArtDmx packet encodes Port-Address zero and even slot length', () => {
   const first = buildArtDmxPacket({ universe: 1, slots: Uint8Array.from([9, 8]) });
@@ -141,12 +188,14 @@ test('WebSocket parser validates client framing and preserves fragmentation meta
   assert.throws(() => parseClientFrames(encode(8, Buffer.from([0x03, 0xe8, 0xff]))), /UTF-8/);
 });
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
-  let socket, osc, rdmUdp, dmxReceiver, sacnReceiver;
+  let socket, silentSocket, osc, rdmUdp, dmxReceiver, sacnReceiver;
   dmxReceiver = dgram.createSocket('udp4');
   sacnReceiver = dgram.createSocket('udp4');
-  await Promise.all([new Promise((resolve, reject) => { dmxReceiver.once('error', reject); dmxReceiver.bind(0, '127.0.0.1', resolve); }), new Promise((resolve, reject) => { sacnReceiver.once('error', reject); sacnReceiver.bind(0, '127.0.0.1', resolve); })]);
-  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0, artnetDestinationPort: dmxReceiver.address().port, sacnDestinationPort: sacnReceiver.address().port });
-  t.after(async () => { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} try { if (dmxReceiver) dmxReceiver.close(); } catch {} try { if (sacnReceiver) sacnReceiver.close(); } catch {} await stopBridge(); });
+  await Promise.all([new Promise((resolve, reject) => { dmxReceiver.once('error', reject); dmxReceiver.bind(0, '0.0.0.0', resolve); }), new Promise((resolve, reject) => { sacnReceiver.once('error', reject); sacnReceiver.bind(0, '0.0.0.0', resolve); })]);
+  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0, artnetDestinationPort: dmxReceiver.address().port, sacnDestinationPort: sacnReceiver.address().port, heartbeatIntervalMs: 50, heartbeatTimeoutMs: 180 });
+  t.after(async () => { if (silentSocket && !silentSocket.destroyed) silentSocket.destroy(); if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} try { if (dmxReceiver) dmxReceiver.close(); } catch {} try { if (sacnReceiver) sacnReceiver.close(); } catch {} await stopBridge(); });
+  const testInterface = listNetworkInterfaces()[0];
+  assert.ok(testInterface, 'CI runner must expose an active IPv4 interface');
   const port = server.address().port;
   const health = await fetch('http://127.0.0.1:' + port + '/health');
   assert.equal(health.status, 200);
@@ -160,12 +209,32 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   socket = new WebSocket('ws://127.0.0.1:' + port + '/ws?token=test-secret-token-1234567890');
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   assert.equal(socket.readyState, WebSocket.OPEN);
+  // A silent local controller must be evicted when it stops answering ping frames.
+  silentSocket = net.connect(port, '127.0.0.1');
+  await new Promise((resolve, reject) => { silentSocket.once('connect', resolve); silentSocket.once('error', reject); });
+  const silentKey = Buffer.from('lumen-heartbeat!').toString('base64');
+  let handshake = '';
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Silent WebSocket handshake timed out')), 1000);
+    silentSocket.on('data', chunk => {
+      handshake += chunk.toString('latin1');
+      if (handshake.includes('\r\n\r\n')) { clearTimeout(timeout); resolve(); }
+    });
+    silentSocket.once('error', reject);
+    silentSocket.write('GET /ws?token=test-secret-token-1234567890 HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ' + silentKey + '\r\nSec-WebSocket-Version: 13\r\nOrigin: http://localhost:5173\r\n\r\n');
+  });
+  assert.match(handshake, /101 Switching Protocols/);
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Silent controller was not evicted by heartbeat')), 1000);
+    silentSocket.once('close', () => { clearTimeout(timeout); resolve(); });
+    silentSocket.once('error', error => { if (error.code !== 'ECONNRESET') reject(error); });
+  });
   const waitFor = type => new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('Bridge ' + type + ' response timed out')), 1500);
     const handler = event => { const message = JSON.parse(event.data); if (message.type === type) { clearTimeout(timeout); socket.removeEventListener('message', handler); resolve(message); } };
     socket.addEventListener('message', handler);
   });
-  socket.send(JSON.stringify({ type: 'arm', protocol: 'ART-NET', confirmed: true, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }));
+  socket.send(JSON.stringify({ type: 'arm', protocol: 'ART-NET', confirmed: true, interfaceAddress: testInterface.address, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: testInterface.address }] }));
   assert.equal((await waitFor('armed')).ok, true);
   const waitForDmx = (receiver = dmxReceiver, predicate = () => true) => new Promise((resolve, reject) => {
     const timeout = setTimeout(() => { receiver.off('message', handler); reject(new Error('DMX UDP frame timed out')); }, 1500);
@@ -200,7 +269,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   socket.send(JSON.stringify({ type: 'disarm' }));
   assert.equal((await waitFor('armed')).disarmed, true);
   const sacnArm = waitFor('armed');
-  socket.send(JSON.stringify({ type: 'arm', protocol: 'sACN', confirmed: true, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }));
+  socket.send(JSON.stringify({ type: 'arm', protocol: 'sACN', confirmed: true, interfaceAddress: testInterface.address, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: testInterface.address }] }));
   assert.equal((await sacnArm).ok, true);
   const sacnFrame = waitForDmx(sacnReceiver, packet => packet.length >= 128 && packet[126] === 12 && packet[127] === 34);
   socket.send(Buffer.from(buildSacnDataPacket({ universe: 1, slots: Uint8Array.from([12, 34]), cid: new Uint8Array(16), sourceName: 'LUMEN TEST' })));
