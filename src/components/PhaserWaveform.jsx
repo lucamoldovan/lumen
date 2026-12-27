@@ -33,7 +33,7 @@ export default function PhaserWaveform({ waveform = 'sine', low = 0, high = 100,
           <path className="phaserGridLine" d="M12 18H288 M12 47H288 M12 76H288 M81 10V82 M150 10V82 M219 10V82" />
           <path className="phaserWavePath" d={path} />
           <circle className="phaserWaveCursor" r="4" cx={values[0].x} cy={values[0].y}>
-            {running && <animateMotion dur={`${duration}s`} repeatCount="indefinite" path={path.replace(/^M [^ ]+ [^ ]+ /, '')} />}
+            {running && <animateMotion dur={`${duration}s`} repeatCount="indefinite" path={path} />}
           </circle>
         </svg>
         <div className="phaserWaveLegend"><span>{waveform.toUpperCase()}</span><span>{Number(rate).toFixed(2)} CYCLE/S</span><span>{Math.round(low)} — {Math.round(high)}</span></div>
