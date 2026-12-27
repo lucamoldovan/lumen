@@ -1660,3 +1660,33 @@ input::placeholder, textarea::placeholder { color: #737f8e; opacity: 1; }
   background:#1768ce;
   border-color:#3987f7;
 }
+
+
+/* EFFECTS workspace: dedicated home for the existing state-connected phaser controls. */
+.effectsWorkspace { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:8px; overflow:auto; background:#000; }
+.effectsHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:58px; padding:7px 10px; background:#030405; border:1px solid #252c35; border-radius:8px; }
+.effectsHeader > div:first-child { display:flex; flex-direction:column; gap:3px; }
+.effectsHeader b { color:#fff; font-size:14px; letter-spacing:.04em; }
+.effectsHeader small,.effectsSelection span { color:#929ba8; font-size:10px; }
+.effectsSelection { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+.effectsSelection b { color:#8dbbff; font-size:10px; }
+.effectsPhaserPanel { max-width:1100px; width:100%; border:1px solid #252c35; border-radius:8px; background:#030405; }
+.effectsPhaserPanel .pbody { padding:12px; }
+.effectsPhaserControls { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+.effectsPhaserControls > select,.effectsPhaserControls > input,.effectsPhaserControls > button { min-height:32px; border-radius:6px; }
+.effectsPhaserControls .phaserPreview { flex:1 0 100%; margin-top:5px; }
+.effectsWorkspace .btn.primary { color:#fff; background:#1768ce; border-color:#3987f7; }
+
+/* Restore restrained rounded corners while preserving the black/white/blue palette. */
+.panel,.patchDrawer,.brandMenu,.brandUpdatePanel,.sceneContextMenu,.cueContextMenu,.buskContextMenu,.groupDialog,.actionDialog,
+.commandDock,.preset,.fixtureTile,.sceneSquare,.buskColumn,.buskPreset,.outputProtocol,.visualizerInspector,.stageCanvas,
+.patchWorkspace input,.patchWorkspace select,.patchWorkspace textarea,.workspace input,.workspace select,.workspace textarea,
+.btn,.tab,.viewtabs button,.commandKeys button,.commandInput input,.commandInput button { border-radius:6px; }
+.panel,.commandDock,.effectsPhaserPanel { border-radius:8px; }
+.btn.small,.tab { border-radius:5px; }
+.fixtureTile,.sceneSquare { border-radius:7px; }
+@media (max-width:700px) {
+  .effectsHeader { align-items:flex-start; flex-direction:column; }
+  .effectsSelection { align-items:flex-start; }
+  .effectsPhaserPanel { min-width:0; }
+}
