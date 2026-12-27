@@ -1046,3 +1046,34 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   outline:2px solid var(--lumen-blue);
   outline-offset:2px;
 }
+
+
+/* Compact, state-connected quick controls in the LIVE attribute bank. */
+.liveQuickControls { display:flex; flex-direction:column; gap:11px; }
+.liveQuickControls > label {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:5px 10px;
+  color:#b9c3cf;
+  font-size:9px;
+  letter-spacing:.45px;
+}
+.liveQuickControls > label b {
+  color:#f4f7fb;
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+}
+.liveQuickControls .range { grid-column:1/-1; width:100%; accent-color:var(--lumen-blue); }
+.liveQuickControls .range:disabled,
+.liveQuickControls input:disabled { opacity:.35; cursor:not-allowed; }
+.liveQuickControls .liveQuickColor { grid-template-columns:1fr auto; }
+.liveQuickColor input[type="color"] {
+  width:42px;
+  height:30px;
+  padding:2px;
+  border:1px solid var(--lumen-border);
+  border-radius:3px;
+  background:#090d12;
+}
+.liveQuickColor small { grid-column:1/-1; color:var(--lumen-muted); line-height:1.45; }
