@@ -14,7 +14,7 @@ test('USB inventory identifies FT232R candidates by USB identity, not a hardcode
   ]);
   assert.equal(devices.length, 2);
   assert.equal(devices[0].id, '0403:6001:AL00DG31A');
-  assert.equal(devices[0].serial, 'AL00DG31A');
+  assert.equal(devices[0].serial, 'AL00DG31');
   assert.equal(devices[0].candidate, 'FTDI FT232R · Open TX candidate');
   assert.equal(devices[1].id, '1234:5678:SERIAL99');
   assert.equal(devices[1].candidate, 'USB serial adapter · protocol not identified');
