@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useDesktopUpdater } from './hooks/useDesktopUpdater.js';
 import './styles/app.css';
 import SceneGlyph from './components/SceneGlyph.jsx';
 import { seed, hydrateShowFixtures, palette, initialCues, initialScenes, hslHex } from './data/showDefaults.js';
@@ -21,11 +22,12 @@ import { createOscBinding, matchOscBinding } from './core/osc.js';
 
 export default function App(){
  const [restoredShow]=useState(()=>loadShowFromBrowser());
- const [brandMenuOpen,setBrandMenuOpen]=useState(false),[updatePanelOpen,setUpdatePanelOpen]=useState(false),[updateStatus,setUpdateStatus]=useState({state:'checking',currentVersion:'—',message:'Checking update status…'}),[updateBusy,setUpdateBusy]=useState(false);
+ const [brandMenuOpen,setBrandMenuOpen]=useState(false),[updatePanelOpen,setUpdatePanelOpen]=useState(false);
+ const { updateStatus, updateBusy, runUpdateAction } = useDesktopUpdater();
  const bridgeRef=useRef(null),sacnCidRef=useRef(null),outputSequenceRef=useRef(new Map()),midiAccessRef=useRef(null),midiCommandRef=useRef(()=>{}),oscBindingsRef=useRef([]);const dmxPreviewRef=useRef([]);
  if(!bridgeRef.current)bridgeRef.current=new LocalDmxBridge();
- useEffect(()=>{if(!window.lumenDesktop?.isDesktop)return;let active=true;window.lumenDesktop.getUpdateStatus().then(status=>{if(active)setUpdateStatus(status)}).catch(()=>{});const unsubscribe=window.lumenDesktop.onUpdateStatus(status=>setUpdateStatus(status));return()=>{active=false;unsubscribe()}},[]);
- const runUpdateAction=async action=>{if(!window.lumenDesktop?.isDesktop)return;setUpdateBusy(true);try{const result=await action();if(result)setUpdateStatus(result)}catch(error){setUpdateStatus(status=>({...status,state:'error',message:error.message}))}finally{setUpdateBusy(false)}};
+
+
  const [bridgeToken]=useState(window.lumenDesktop?.bridgeToken||import.meta.env.VITE_LUMEN_BRIDGE_TOKEN||''),[bridgeConnected,setBridgeConnected]=useState(false),[outputArmed,setOutputArmed]=useState(false),[outputArming,setOutputArming]=useState(false),[outputBlackout,setOutputBlackout]=useState(false),[bridgeStatus,setBridgeStatus]=useState('BRIDGE DISCONNECTED'),[midiBindings,setMidiBindings]=useState(()=>restoredShow?.midiBindings||[]),[midiInputs,setMidiInputs]=useState([]),[midiInputId,setMidiInputId]=useState(''),[midiConnected,setMidiConnected]=useState(false),[midiLearning,setMidiLearning]=useState(false),[midiCommandDraft,setMidiCommandDraft]=useState(''),[midiLastMessage,setMidiLastMessage]=useState('NO MIDI INPUT'),[oscBindings,setOscBindings]=useState(()=>restoredShow?.oscBindings||[]),[oscAddressDraft,setOscAddressDraft]=useState('/lumen/go'),[oscCommandDraft,setOscCommandDraft]=useState('Go'),[oscLastMessage,setOscLastMessage]=useState('NO OSC INPUT'),[rdmDevices,setRdmDevices]=useState([]),[artnetNodes,setArtNetNodes]=useState([]),[rdmStatus,setRdmStatus]=useState('RDM NOT SCANNED'),[rdmUniverse,setRdmUniverse]=useState(1),[rdmBroadcast,setRdmBroadcast]=useState('2.255.255.255');
  const enginePlaybackFrameRef=useRef(null);
  const cueDelayTimerRef=useRef(new Map());
