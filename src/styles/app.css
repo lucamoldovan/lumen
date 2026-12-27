@@ -1327,3 +1327,314 @@ textarea:focus-visible {
   .patchAuditPanel { max-height:220px; min-height:160px; }
   .patchAuditIssues { max-height:112px; }
 }
+
+
+/* LUMEN console refinement — shared black console surfaces and operator-first layout. */
+:root {
+  color-scheme: dark;
+  --lumen-bg: #000000;
+  --lumen-panel: #030405;
+  --lumen-panel-raised: #080b10;
+  --lumen-control: #07090c;
+  --lumen-border: #252c35;
+  --lumen-text: #f3f6fa;
+  --lumen-muted: #929cab;
+  --lumen-blue: #3987f7;
+  --lumen-blue-soft: #102744;
+}
+html, body, #root, .app {
+  background: #000 !important;
+  color: var(--lumen-text);
+}
+.top, .toolbar, .bottom, .ph, .commandHead, .sheettools,
+.patchHeader, .visualizerHeader, .cueTop, .cueTimelineHead,
+.buskingHeader, .buskingInfo {
+  background: #030405 !important;
+}
+.panel, .panel .pbody, .patchWorkspace, .patchMain, .patchDrawer,
+.visualizerWorkspace, .visualizerBody, .buskingWorkspace,
+.cueWorkspace, .cueConsoleBody, .outputWorkspace, .outputContent {
+  background-color: #000 !important;
+}
+.panel { border-color: var(--lumen-border) !important; border-radius: 2px !important; }
+.ph { border-bottom-color: var(--lumen-border) !important; }
+.ph strong, .toolbar strong { color: #f4f7fb; }
+.crumb, .hint, .meta, .subhead, .ph .meta { color: #8a95a3 !important; }
+
+/* All native form controls and their popup option lists stay in the black theme. */
+:where(input, select, textarea) {
+  color-scheme: dark;
+  color: #edf2f8;
+  background-color: #050608;
+  border-color: #303844;
+}
+:where(select) {
+  accent-color: var(--lumen-blue);
+  color-scheme: dark;
+}
+:where(select option, select optgroup) {
+  color: #edf2f8;
+  background: #050608;
+}
+:where(input:not([type="range"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]), textarea) {
+  background: #050608;
+}
+:where(input::placeholder, textarea::placeholder) { color: #737f8e; opacity: 1; }
+:where(input:disabled, select:disabled, textarea:disabled) {
+  color: #727d8a;
+  background-color: #080a0d;
+  opacity: .58;
+}
+:where(input, select, textarea):focus-visible {
+  outline: 2px solid #3987f7aa;
+  outline-offset: 1px;
+  border-color: var(--lumen-blue);
+}
+.btn, .commandKeys button, .dockToggle, .trackAssign,
+.patchProfile, .buskColumn button, .cueWorkspace button,
+.outputWorkspace button, .visualizerWorkspace button {
+  color: #dce4ee;
+  background-color: #080a0d;
+  border-color: #2b333e;
+}
+.btn:hover, .commandKeys button:hover, .dockToggle:hover,
+.trackAssign:hover:not(:disabled) {
+  color: #fff;
+  background-color: #141a22;
+  border-color: #465365;
+}
+.btn.primary, .btn.primary:hover {
+  color: #fff;
+  background: #1768ce;
+  border-color: #3987f7;
+}
+.btn.active, .viewtabs button.active, .tab.active {
+  color: #fff;
+  background: #102744;
+  border-color: #3987f7;
+}
+:where(.brandMenu, .brandUpdatePanel, .brandMenuVersion, .brandMenuItem,
+.sceneContextMenu, .cueContextMenu, .buskContextMenu, .groupDialog,
+.actionDialog, .patchProfileDrawer, .patchContextMenu) {
+  color: #edf2f8;
+  background: #030405 !important;
+  border-color: #303844 !important;
+  box-shadow: 0 16px 42px #000e;
+}
+:where(.brandMenuItem, .sceneContextMenu button, .cueContextMenu button,
+.buskContextMenu button) { background: #080a0d; }
+:where(.brandMenuItem:hover, .sceneContextMenu button:hover,
+.cueContextMenu button:hover, .buskContextMenu button:hover) {
+  background: #151a22;
+  border-color: #465365;
+}
+
+/* PATCH: keep the setup controls compact and let the patch table own the available space. */
+.patchWorkspace { display:flex; flex:1; min-height:0; overflow:hidden; }
+.patchMain { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; gap:5px; }
+.patchHeader { min-height:58px; flex:0 0 auto; padding:5px 8px; }
+.patchSetup { flex:0 0 auto; }
+.patchForm {
+  display:grid;
+  grid-template-columns:minmax(150px,1.5fr) minmax(110px,.72fr) repeat(3,minmax(82px,.72fr)) minmax(145px,1fr) auto;
+  align-items:end;
+  gap:7px;
+  padding:7px 9px;
+}
+.patchForm label { min-width:0; }
+.patchForm input, .patchForm select, .patchForm .patchModeValue,
+.patchForm .patchProfileButton { width:100%; min-width:0; min-height:30px; }
+.patchAddButton { min-height:30px; white-space:nowrap; }
+.patchPool { flex:1 1 0; min-height:145px; }
+.patchPool .tablewrap { min-height:0; }
+.patchPool .fixturetable th { background:#090c11; }
+.patchPool .fixturetable td { background:#000; }
+.patchPool .fixturetable tr:hover td { background:#0b1119; }
+.patchPool .fixturetable tr.selected td { background:#102744; }
+.patchPool .fixturetable select,
+.patchPool .patchAddressInput {
+  color:#edf2f8;
+  background:#050608;
+  border:1px solid #303844;
+  border-radius:2px;
+}
+.patchPool .patchActions { background:#030405; }
+.patchStatus { min-height:18px; flex:0 0 auto; }
+.patchAuditPanel {
+  display:flex;
+  flex:0 0 clamp(112px, 16vh, 150px);
+  min-height:0;
+  max-height:none;
+  margin:0;
+  overflow:hidden;
+}
+.patchAuditPanel .ph { height:27px; min-height:27px; }
+.patchAuditPanel .pbody {
+  display:flex;
+  min-height:0;
+  flex:1;
+  flex-direction:column;
+  gap:5px;
+  padding:5px 7px;
+  overflow:hidden;
+}
+.patchAuditSummary { display:flex; flex:0 0 auto; align-items:center; gap:12px; margin:0; }
+.patchAuditSummary b { color:#f0f3f7; font-size:9px; }
+.patchAuditSummary span { color:#aab4c1; font-size:9px; }
+.patchAuditIssues {
+  display:flex;
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  flex-direction:column;
+  gap:3px;
+  overflow:auto;
+  scrollbar-color:#394554 #050608;
+}
+.patchAuditIssue {
+  display:flex;
+  flex:0 0 auto;
+  min-height:22px;
+  align-items:center;
+  gap:8px;
+  padding:3px 6px;
+  background:#050608;
+  border:1px solid #252c35;
+  border-radius:2px;
+  font-size:9px;
+}
+.patchAuditIssue b { flex:0 0 54px; font-size:8px; letter-spacing:.4px; }
+.patchAuditPanel .pbody>small { flex:0 0 auto; margin:0; color:#7f8a98; font-size:8px; line-height:1.3; }
+.patchWorkspace .workspaceCommand { margin:0; }
+
+/* LIVE: tighten panel gutters, improve control alignment and preserve all banks. */
+.workspace {
+  grid-template-columns:176px minmax(0,1fr) 250px;
+  gap:5px;
+  padding:5px;
+}
+.liveSplit, .lower { gap:5px; }
+.sheet, .scenePanel, .lower > .panel, .rightcol > .panel { border-radius:2px; }
+.sheettools { border-bottom-color:#252c35; }
+.fixtureTile.squareFixture, .sceneSquare { border-radius:3px; }
+.fixtureTile.squareFixture.selected, .sceneSquare.active {
+  outline:1px solid #3987f7;
+  outline-offset:-2px;
+}
+.lower { min-height:205px; }
+.lower .pbody { padding:7px; }
+.lower .attr { background:#050608; border-color:#252c35; border-radius:2px; }
+.lower .attrtop { color:#aab5c2; }
+.lower .range, .liveQuickControls .range, .buskPositionControls input,
+.master input { accent-color:var(--lumen-blue); }
+.liveQuickControls { gap:9px; }
+.liveQuickControls > label { font-size:9px; }
+.liveQuickControls > label b, .value { font-variant-numeric:tabular-nums; }
+.liveQuickControls .range { min-height:18px; }
+.phaserPreview { background:#050608; border-radius:2px; }
+.presetpanel .pbody { background:#000; }
+.preset { background:#050608; border-radius:2px; }
+.preset.active { border-color:var(--lumen-blue); background:#102744; }
+.commandDock { background:#000; border-color:#303844; border-radius:2px; }
+.commandHead { background:#050608; border-color:#252c35; }
+.commandInput input { background:#050608; border-color:#303844; }
+.commandKeys button { background:#080a0d; }
+.commandKeys button.keyFn { background:#102744; border-color:#3987f7; }
+
+/* VISUALIZER: keep the stage dominant and make its inspector read as part of the console. */
+.visualizerWorkspace { min-height:0; flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.visualizerHeader { min-height:48px; padding:5px 9px; border-bottom:1px solid #252c35; }
+.visualizerTools { gap:5px; }
+.visualizerBody { flex:1; min-height:0; }
+.visualizerInspector, .visualizerInspector .pbody { background:#030405; }
+.stageCanvas { border-color:#252c35; }
+
+/* BUSKING: horizontal performance columns remain independently scrollable. */
+.buskingWorkspace { flex:1; min-height:0; overflow:hidden; background:#000; }
+.buskingHeader { min-height:54px; padding:6px 9px; border-bottom:1px solid #252c35; }
+.buskingInfo { min-height:28px; padding:4px 9px; border-bottom:1px solid #252c35; }
+.buskingColumns { min-height:0; flex:1; overflow:auto; background:#000; }
+.buskColumn { background:#030405; border-color:#252c35; }
+.buskColumnHead { background:#050608; border-color:#252c35; }
+.buskPresetList, .buskStore, .buskPositionControls { background:#030405; border-color:#252c35; }
+.buskColumn button { border-radius:2px; }
+
+/* CUES: timeline and inspector share the same neutral-black console surfaces. */
+.cueWorkspace { background:#000; }
+.cueTop { min-height:54px; padding:6px 10px; background:#030405; border-color:#252c35; }
+.cueTop b { font-size:13px; }
+.cueConsoleBody { min-height:0; background:#000; }
+.cueTimeline, .cueSidePanel, .cueSide, .cueEditorBody { background:#000; border-color:#252c35; }
+.cueTimelineHead, .cueRuler, .cueTrackName { background:#050608; border-color:#252c35; }
+.cueTrackLane { background:#000; border-color:#252c35; }
+.cueClip { border-radius:2px; }
+.cueClip.selected, .cueRow.active { border-color:#3987f7; background:#102744; }
+.cueContextMenu { background:#030405 !important; }
+.cueSideAttributes .cueTimingGrid input,
+.cueSideAttributes input, .cueSideAttributes select { background:#050608; }
+
+/* OUTPUT: maintain clear status hierarchy without grey/native light controls. */
+.outputWorkspace { flex:1; min-height:0; background:#000; }
+.outputHeader { background:#030405; border-color:#252c35; }
+.outputContent { min-height:0; background:#000; }
+.outputWorkspace .panel, .outputWorkspace .ph, .outputWorkspace .pbody { background:#000; }
+.outputWorkspace input, .outputWorkspace select, .outputWorkspace textarea {
+  color:#edf2f8 !important;
+  background:#050608 !important;
+  border-color:#303844 !important;
+}
+.outputWorkspace select option { color:#edf2f8; background:#050608; }
+.outputWorkspace .outputProtocol { background:#050608 !important; }
+.outputWorkspace .outputProtocol.selected { background:#102744 !important; border-color:#3987f7 !important; }
+.outputWorkspace .outputStatusRow, .outputWorkspace .outputBigStatus { background:#050608 !important; }
+
+/* Width and height breakpoints reorganise rather than hide important operator panels. */
+@media (max-width:1280px) and (min-width:901px) {
+  .workspace { grid-template-columns:145px minmax(0,1fr); grid-template-rows:minmax(0,1fr) 190px; }
+  .workspace > .rightcol {
+    display:flex !important;
+    grid-column:1 / -1;
+    grid-row:2;
+    flex-direction:row;
+    min-height:0;
+    max-height:190px;
+  }
+  .workspace > .rightcol > .panel { flex:1; min-width:0; min-height:0; }
+  .workspace > .rightcol > .commandDock { flex:1.1; min-width:300px; }
+}
+@media (max-width:900px) {
+  .app { min-width:0; }
+  .top { overflow-x:auto; }
+  .brand { flex:0 0 130px; }
+  .tabs { flex:0 0 auto; }
+  .tab { padding:0 9px; }
+  .workspace { display:flex; flex-direction:column; overflow:auto; }
+  .workspace > aside.panel { flex:0 0 auto; min-height:105px; max-height:155px; }
+  .center { flex:0 0 auto; min-height:680px; }
+  .liveSplit { min-height:390px; }
+  .lower { min-height:260px; }
+  .rightcol { display:flex !important; flex-direction:row; min-height:250px; }
+  .rightcol > .panel { flex:1; min-width:0; }
+  .patchWorkspace, .visualizerWorkspace, .buskingWorkspace, .cueWorkspace, .outputWorkspace {
+    overflow:auto;
+  }
+  .patchWorkspace { min-height:0; }
+  .patchMain { min-width:760px; }
+  .patchForm { grid-template-columns:repeat(4,minmax(120px,1fr)); }
+  .patchAuditPanel { flex-basis:160px; }
+  .visualizerHeader, .buskingHeader, .cueTop, .outputHeader { flex-wrap:wrap; }
+  .visualizerTools, .buskingActions, .cueTransport { flex-wrap:wrap; }
+  .cueConsoleBody { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(360px,1fr) auto; }
+  .cueSidePanel { min-height:260px; }
+}
+@media (max-width:600px) {
+  .topright { display:none; }
+  .rightcol { flex-direction:column; min-height:480px; }
+  .rightcol > .panel { min-height:220px; }
+  .patchMain { min-width:700px; }
+  .patchForm { grid-template-columns:repeat(2,minmax(130px,1fr)); }
+  .patchAddButton { grid-column:1/-1; }
+  .buskingColumns { min-height:420px; }
+  .cueTransport { justify-content:flex-start; }
+  .outputContent { overflow:auto; }
+}
