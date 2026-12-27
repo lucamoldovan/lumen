@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge, lumenUniverseToArtNetPortAddress, artNetPortAddressToLumenUniverse } from '../src/core/protocols.js';
 import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort, listNetworkInterfaces } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
+import net from 'node:net';
 import { buildArtTodRequest } from '../src/core/rdm.js';
 import { validateOutputConfig } from '../src/core/outputSafety.js';
 
@@ -148,12 +149,12 @@ test('WebSocket parser validates client framing and preserves fragmentation meta
   assert.throws(() => parseClientFrames(encode(8, Buffer.from([0x03, 0xe8, 0xff]))), /UTF-8/);
 });
 test('local bridge starts on loopback and authenticates its WebSocket upgrade', async t => {
-  let socket, osc, rdmUdp, dmxReceiver, sacnReceiver;
+  let socket, silentSocket, osc, rdmUdp, dmxReceiver, sacnReceiver;
   dmxReceiver = dgram.createSocket('udp4');
   sacnReceiver = dgram.createSocket('udp4');
   await Promise.all([new Promise((resolve, reject) => { dmxReceiver.once('error', reject); dmxReceiver.bind(0, '127.0.0.1', resolve); }), new Promise((resolve, reject) => { sacnReceiver.once('error', reject); sacnReceiver.bind(0, '127.0.0.1', resolve); })]);
-  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0, artnetDestinationPort: dmxReceiver.address().port, sacnDestinationPort: sacnReceiver.address().port });
-  t.after(async () => { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} try { if (dmxReceiver) dmxReceiver.close(); } catch {} try { if (sacnReceiver) sacnReceiver.close(); } catch {} await stopBridge(); });
+  const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0, artnetDestinationPort: dmxReceiver.address().port, sacnDestinationPort: sacnReceiver.address().port, heartbeatIntervalMs: 50, heartbeatTimeoutMs: 180 });
+  t.after(async () => { if (silentSocket && !silentSocket.destroyed) silentSocket.destroy(); if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} try { if (dmxReceiver) dmxReceiver.close(); } catch {} try { if (sacnReceiver) sacnReceiver.close(); } catch {} await stopBridge(); });
   const port = server.address().port;
   const health = await fetch('http://127.0.0.1:' + port + '/health');
   assert.equal(health.status, 200);
@@ -167,6 +168,26 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   socket = new WebSocket('ws://127.0.0.1:' + port + '/ws?token=test-secret-token-1234567890');
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   assert.equal(socket.readyState, WebSocket.OPEN);
+  // A silent local controller must be evicted when it stops answering ping frames.
+  silentSocket = net.connect(port, '127.0.0.1');
+  await new Promise((resolve, reject) => { silentSocket.once('connect', resolve); silentSocket.once('error', reject); });
+  const silentKey = Buffer.from('lumen-heartbeat').toString('base64');
+  let handshake = '';
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Silent WebSocket handshake timed out')), 1000);
+    silentSocket.on('data', chunk => {
+      handshake += chunk.toString('latin1');
+      if (handshake.includes('\\r\\n\\r\\n')) { clearTimeout(timeout); resolve(); }
+    });
+    silentSocket.once('error', reject);
+    silentSocket.write('GET /ws?token=test-secret-token-1234567890 HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Key: ' + silentKey + '\\r\\nSec-WebSocket-Version: 13\\r\\nOrigin: http://localhost:5173\\r\\n\\r\\n');
+  });
+  assert.match(handshake, /101 Switching Protocols/);
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Silent controller was not evicted by heartbeat')), 1000);
+    silentSocket.once('close', () => { clearTimeout(timeout); resolve(); });
+    silentSocket.once('error', error => { if (error.code !== 'ECONNRESET') reject(error); });
+  });
   const waitFor = type => new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('Bridge ' + type + ' response timed out')), 1500);
     const handler = event => { const message = JSON.parse(event.data); if (message.type === type) { clearTimeout(timeout); socket.removeEventListener('message', handler); resolve(message); } };
