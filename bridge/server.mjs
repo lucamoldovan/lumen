@@ -366,9 +366,9 @@ async function openUsbOutput(socket, state, message) {
       } else if (result.type === 'error') {
         if (!isUsbArmCurrent(state, socket, clients, worker, armRequestId)) return;
         state.arming = false; state.armed = false; state.blackout = true; state.latestFrames?.clear(); worker.busy = false;
-        state.usbWorker = null;
+        state.usbWorkerClosing = worker;
         sendJson(socket, { type: 'error', message: 'Open TX: ' + result.message });
-        try { worker.stdin.end(); } catch {}
+        try { worker.stdin.end(); } catch { try { worker.kill(); } catch {} }
       }
     }
   });
