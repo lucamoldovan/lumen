@@ -291,7 +291,7 @@ function sendUsbFrame(state, slots) {
   worker.busy = true;
   worker.stdin.write(JSON.stringify({ type: 'frame', data: data.toString('base64') }) + '\n');
 }
-function openUsbOutput(socket, state, message) {
+async function openUsbOutput(socket, state, message) {
   if (hasActiveOutputLease(state)) { sendJson(socket, { type: 'armed', ok: false, errors: ['This LUMEN client already has an active or pending output session'] }); return; }
   if (process.platform !== 'win32') { sendJson(socket, { type: 'armed', ok: false, errors: ['Open TX currently requires Windows with the FTDI VCP driver installed'] }); return; }
   if (message.confirmed !== true) { sendJson(socket, { type: 'armed', ok: false, errors: ['Explicit operator confirmation required'] }); return; }
