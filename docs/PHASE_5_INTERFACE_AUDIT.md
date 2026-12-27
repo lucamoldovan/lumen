@@ -55,12 +55,12 @@ The target is a professional lighting console: dense but legible, task-oriented,
 **Observed structure:** Stage canvas, stage sizing/tools, fixture and stage-element inspector, fixture groups, fixture sheet, scenes, programmer controls, preset pools and command dock.
 
 **Issues to address:**
-- This page currently reuses large parts of the LIVE workspace below the stage editor. The result is competing workspaces and duplicated controls. The visualizer should focus on the stage canvas and a contextual inspector; programmer controls belong in LIVE.
-- Stage tools (grid, labels, beams, truss/riser/screen) need clear grouping and concise explanations.
+- The stage canvas and contextual inspector are already a distinct workspace from LIVE; preserve that separation. Keep programmer encoders, preset pools and playback controls in LIVE rather than allowing them to migrate into the visualizer.
+- Stage tools (grid, labels, beams, truss/riser/screen) need clear grouping and concise explanations. The header currently places dimensions, element creation, visibility toggles and reset in one tool row.
 - The inspector should show only the selected fixture or stage element, with a stable empty state when nothing is selected.
 - Keep stage dimensions and coordinate units visible; make drag/rotate handles large enough and prevent accidental selection of the canvas background.
 - Beam display needs a legend and a clear visual distinction between fixture position, orientation and beam footprint.
-- Layout reset must be clearly separated from ordinary editing and should confirm before destructive reset when user-authored stage elements would be discarded.
+- Layout reset must be clearly separated from ordinary editing and should confirm before destructive reset when user-authored stage elements would be discarded. The current reset path clears fixture coordinates and replaces stage elements, so it deserves a deliberate destructive-action treatment.
 - Verify that the stage canvas scales without clipping and that fixture labels/handles do not overlap excessively at dense patch sizes.
 
 ### 4. BUSKING — live look building
