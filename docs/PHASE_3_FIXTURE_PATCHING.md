@@ -42,3 +42,9 @@ The encoder accepts per-element values as `pixel1Red`, `pixel1Green`, `pixel1Blu
 ## Starter patch
 
 The built-in show patch retains the agreed single-universe fixture order and addresses: five Stage Wash fixtures, four LS90 moving heads, ten 26-channel LED bars, two front-light spots, and seven generic front dimmers. The patch is not marked physically verified.
+
+## Patch audit and channel test data
+
+`auditFixturePatch(fixtures, customProfiles)` reports missing or invalid personalities, invalid addresses and universes, universe-boundary overflow, overlapping footprints, duplicate fixture IDs, unconfirmed personalities, unverified profiles, and unresolved channel labels. Structural errors block a patch from being considered review-ready. Warnings remain visible because software cannot prove that a fixture's physical DMX personality matches its profile.
+
+`createFixtureChannelTestSequence(fixture, profile, { operatorConfirmed: true })` creates a one-channel-at-a-time test sequence with an all-zero final frame. It returns frame data only; it does not arm output or transmit DMX. Any physical channel test must be initiated deliberately by the operator, with the fixture isolated as appropriate and a safe output path selected.
