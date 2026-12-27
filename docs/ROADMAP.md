@@ -2,6 +2,10 @@
 
 This document tracks implementation status and release gates. A checked item means the software capability is implemented; it does not imply physical hardware certification.
 
+## Mandatory design reference
+
+All product, interface, styling, layout and interaction work must follow [`docs/PRODUCT_VISION_AND_UX_GUIDELINES.md`](PRODUCT_VISION_AND_UX_GUIDELINES.md). Read the complete document before every change set; the requirement is also enforced in the repository-root `AGENTS.md`.
+
 ## Console and show workflow
 
 - [x] Browser-based console with a dark, console-first workspace layout.
@@ -19,7 +23,7 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Timeline cue insertion, selection, editing, duplication and deletion.
 - [x] Multiple timeline tracks, clip movement, duration editing and playhead navigation.
 - [ ] Replace remaining prompt/confirm-based scene and cue editing with consistent in-app dialogs.
-- [ ] Finish decomposing the React entry workspace into focused feature modules (initial extraction of defaults, scene icon and styles completed).
+- [ ] Finish decomposing the React entry workspace into focused feature modules (desktop updater lifecycle extracted in Phase 5; defaults, scene icon and styles already separated).
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
@@ -85,6 +89,9 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Node.js automated test suite for core logic and protocol/output integration.
 - [x] GitHub Actions checks for install, lint, test and production build.
 - [ ] Break the large `src/App.jsx` component into tested workspace components and hooks without changing the established console layout.
+- [x] Complete a source-level UX audit of PATCH, LIVE, VISUALIZER, BUSKING, CUES and OUTPUT; record page-specific redesign requirements.
+- [x] Add active-workspace context to the shared toolbar and an engine-matched waveform/value preview for the LIVE phaser controls.
+- [ ] Redesign and verify each workspace against `docs/PHASE_5_INTERFACE_AUDIT.md`; reduce decorative panel/card density and resolve overlap at supported desktop sizes.
 - [ ] Add UI end-to-end tests for scene editing, group operations, timeline workflows and show import/export.
 - [ ] Add Windows-specific automated tests for the serial worker where practical.
 - [ ] Add hardware-in-the-loop tests with a DMX monitor or protocol test fixture.

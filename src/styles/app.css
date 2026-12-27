@@ -813,3 +813,58 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
 .patchAuditIssue{display:flex;gap:10px;align-items:flex-start;padding:7px 9px;border:1px solid var(--line,#30343b);border-radius:7px;font-size:10px}
 .patchAuditIssue b{flex:0 0 58px;font-size:9px;letter-spacing:.08em}
 .patchAuditIssue span{color:var(--muted,#a0a6b0);line-height:1.45}
+
+
+/* Phase 5 visual system: clear hierarchy, restrained surfaces and readable control groups. */
+.pageToolbar { gap: 12px; }
+.pageToolbar strong { flex: 0 0 auto; }
+.pageToolbar small { color: #8993a0; font-size: 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.controlHint { color: #8993a0; font-size: 10px; line-height: 1.5; margin: -2px 0 9px; max-width: 72ch; }
+.quickActions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.phaserLab { border: 1px solid #303946; background: #0d1117; border-radius: 5px; padding: 10px; margin: 8px 0 10px; }
+.phaserLabHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.phaserLabHeading b { display: block; color: #e7ebf0; font-size: 10px; letter-spacing: .9px; }
+.phaserLabHeading small { display: block; color: #85909d; font-size: 10px; margin-top: 3px; }
+.phaserRunState { border: 1px solid #46515e; color: #aab4c0; padding: 3px 6px; border-radius: 3px; font-size: 9px; letter-spacing: .7px; }
+.phaserRunState.isRunning { border-color: #b7c5d6; color: #f0f4f8; }
+.phaserLabBody { display: grid; grid-template-columns: minmax(0, 1fr) 78px; gap: 14px; align-items: center; }
+.phaserWavePanel { min-width: 0; }
+.phaserWaveSvg { display: block; width: 100%; height: 100px; overflow: visible; }
+.phaserGridLine { fill: none; stroke: #28313c; stroke-width: 1; stroke-dasharray: 2 4; }
+.phaserWavePath { fill: none; stroke: #dce5ef; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.phaserWaveCursor { fill: #fff; stroke: #0d1117; stroke-width: 2; }
+.phaserWaveLegend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; color: #778391; font-size: 9px; letter-spacing: .5px; }
+.phaserFaderPreview { display: flex; align-items: center; gap: 10px; justify-content: center; min-height: 104px; }
+.phaserFaderTrack { position: relative; width: 10px; height: 86px; border: 1px solid #4a5664; border-radius: 6px; background: #202833; }
+.phaserFaderFill { position: absolute; bottom: 0; left: 0; width: 100%; background: #cbd6e3; border-radius: 0 0 5px 5px; transition: height .15s ease; }
+.phaserFaderThumb { position: absolute; left: -5px; width: 18px; height: 5px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #111820; transform: translateY(50%); }
+.phaserFaderPreview b { display: block; color: #f1f4f7; font-size: 15px; font-variant-numeric: tabular-nums; }
+.phaserFaderPreview small { display: block; color: #778391; font-size: 8px; margin-top: 2px; }
+.phaserControls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.phaserControls label { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: #8d98a5; font-size: 9px; letter-spacing: .5px; }
+.phaserControls input, .phaserControls select { width: 100%; min-width: 0; }
+.phaserActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
+.phaserActions small { color: #7e8996; margin-left: auto; font-size: 9px; }
+@media (max-width: 1100px) {
+  .phaserControls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pageToolbar small { display: none; }
+}
+@media (max-width: 680px) {
+  .phaserLabBody { grid-template-columns: minmax(0, 1fr) 62px; }
+  .phaserControls { grid-template-columns: 1fr 1fr; }
+}
+
+/* Purpose labels make dense console panels understandable without adding more cards. */
+.ph { height: auto; min-height: 44px; padding-top: 5px; padding-bottom: 5px; align-items: center; }
+.phTitle { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.phTitle strong { line-height: 1.15; }
+.panelPurpose { display: block; color: #788493; font-size: 9px; font-weight: 400; letter-spacing: 0; line-height: 1.25; max-width: 54ch; }
+.ph > .meta { white-space: nowrap; align-self: center; }
+@media (max-width: 900px) {
+  .panelPurpose { display: none; }
+  .ph { min-height: 36px; }
+}
+
+/* Flatten nested surfaces: work areas remain separated, but ordinary controls no longer read as a stack of rounded cards. */
+.panel { border-radius: 0; border-color: #252c35; background: #10141a; }
+.attr { border: 0; border-bottom: 1px solid #29313a; border-radius: 0; background: transparent; padding-left: 2px; padding-right: 2px; }

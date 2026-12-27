@@ -53,9 +53,11 @@ Fixture Profiles ---> Programmer Buffer ---> Playback Resolver
 | Path | Responsibility |
 |---|---|
 | `src/App.jsx` | Main console application and workspace interactions (being decomposed into focused modules) |
+| `src/hooks/useDesktopUpdater.js` | Electron updater status subscription, action lifecycle and UI-facing state |
 | `src/data/showDefaults.js` | Default fixture patch and starter show data |
 | `src/components/SceneGlyph.jsx` | Reusable scene-pool icon renderer |
-| `src/styles/app.css` | Console workspace styling |
+| `src/components/PhaserWaveform.jsx` | Engine-matched waveform and value preview for LIVE phaser modulation |
+| `src/styles/app.css` | Console workspace styling and shared visual system |
 | `src/core/engine.js` | Framework-independent engine facade for programmer, playback, state snapshots and DMX composition |
 | `src/core/fixtureProfiles.js` | Fixture personality schema, built-in profiles and validation |
 | `src/core/programmer.js` | Attribute-level programmer buffer and undo/redo primitives |
@@ -65,6 +67,7 @@ Fixture Profiles ---> Programmer Buffer ---> Playback Resolver
 | `src/core/showStorage.js` | Versioned show snapshots, validation and JSON import/export |
 | `src/core/protocols.js` | Art-Net/sACN packet encoders and authenticated local bridge client |
 | `src/core/outputSafety.js` | Output route validation and safety gates |
+| `src/core/desktopUpdater.js` | Framework-independent updater status defaults and error-state shaping |
 | `src/core/phaser.js` | Waveform, step, rate and phase-spread primitives |
 | `src/core/oflImport.js` | Open Fixture Library personality conversion |
 | `src/core/midi.js` | Web MIDI input parsing and command mappings |
@@ -112,6 +115,8 @@ A software blackout is not a replacement for venue emergency procedures or hardw
 MVR patch import/export handles fixture identities, group hierarchy, addresses and matrix-based placement. Embedded GDTF personalities, geometry and textures are not preserved. Fixture profiles must be assigned separately.
 
 MIDI input uses the browser Web MIDI API. OSC input is received by the local service and forwarded to the browser; remote sources must be explicitly allowlisted. Art-Net RDM Table-of-Devices discovery is read-only. RDM GET/SET and RDMnet are not implemented.
+
+- [Product vision and UX guidelines](PRODUCT_VISION_AND_UX_GUIDELINES.md) — mandatory design reference; read before every product/interface change.
 
 ## Further reading
 
