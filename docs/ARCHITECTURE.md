@@ -53,6 +53,7 @@ Fixture Profiles ---> Programmer Buffer ---> Playback Resolver
 | Path | Responsibility |
 |---|---|
 | `src/App.jsx` | Main console application and workspace interactions (being decomposed into focused modules) |
+| `src/hooks/useDesktopUpdater.js` | Electron updater status subscription, action lifecycle and UI-facing state |
 | `src/data/showDefaults.js` | Default fixture patch and starter show data |
 | `src/components/SceneGlyph.jsx` | Reusable scene-pool icon renderer |
 | `src/styles/app.css` | Console workspace styling |
@@ -65,6 +66,7 @@ Fixture Profiles ---> Programmer Buffer ---> Playback Resolver
 | `src/core/showStorage.js` | Versioned show snapshots, validation and JSON import/export |
 | `src/core/protocols.js` | Art-Net/sACN packet encoders and authenticated local bridge client |
 | `src/core/outputSafety.js` | Output route validation and safety gates |
+| `src/core/desktopUpdater.js` | Framework-independent updater status defaults and error-state shaping |
 | `src/core/phaser.js` | Waveform, step, rate and phase-spread primitives |
 | `src/core/oflImport.js` | Open Fixture Library personality conversion |
 | `src/core/midi.js` | Web MIDI input parsing and command mappings |
