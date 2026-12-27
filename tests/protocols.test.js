@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArtDmxPacket, buildSacnDataPacket, buildArtPollPacket, parseArtPollReply, LocalDmxBridge, lumenUniverseToArtNetPortAddress, artNetPortAddressToLumenUniverse } from '../src/core/protocols.js';
-import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort, listNetworkInterfaces, normalizeUsbSerialInventory } from '../bridge/server.mjs';
+import { inspectDmxPacket, parseClientFrames, startBridge, stopBridge, resolveDmxDestination, resolveDmxPort, listNetworkInterfaces, normalizeUsbSerialInventory, isUsbArmCurrent } from '../bridge/server.mjs';
 import dgram from 'node:dgram';
 import net from 'node:net';
 import { buildArtTodRequest } from '../src/core/rdm.js';
@@ -19,6 +19,25 @@ test('USB inventory identifies FT232R candidates by USB identity, not a hardcode
   assert.equal(devices[1].id, '1234:5678:SERIAL99');
   assert.equal(devices[1].candidate, 'USB serial adapter · protocol not identified');
   assert.notEqual(devices[0].port, 'COM3');
+});
+
+test('USB worker callbacks cannot revive a disarmed or disconnected output lease', () => {
+  const socket = { destroyed: false };
+  const worker = {};
+  const clients = new Set([socket]);
+  const state = { armRequestId: 7, usbWorker: worker };
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), true);
+  state.armRequestId += 1;
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), false);
+  state.armRequestId = 7;
+  state.usbWorker = null;
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), false);
+  state.usbWorker = worker;
+  clients.delete(socket);
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), false);
+  socket.destroyed = true;
+  clients.add(socket);
+  assert.equal(isUsbArmCurrent(state, socket, clients, worker, 7), false);
 });
 
 test('USB inventory retains a stable PnP identity when serial metadata is absent', () => {
