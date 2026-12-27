@@ -20,7 +20,7 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] In-app fixture-group creation dialog.
 - [x] Timeline cue insertion, selection, editing, duplication and deletion.
 - [x] Multiple timeline tracks, clip movement, duration editing and playhead navigation.
-- [ ] Replace remaining prompt/confirm-based scene and cue editing with consistent in-app dialogs.
+- [x] Replace browser-native prompt/confirm interactions with consistent in-app dialogs for scene, cue, group, busking, fixture-personality and physical-output confirmation workflows.
 - [ ] Finish decomposing the React entry workspace into focused feature modules (initial extraction of defaults, scene icon and styles completed).
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
