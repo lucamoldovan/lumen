@@ -179,10 +179,10 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
     const timeout = setTimeout(() => reject(new Error('Silent WebSocket handshake timed out')), 1000);
     silentSocket.on('data', chunk => {
       handshake += chunk.toString('latin1');
-      if (handshake.includes('\\r\\n\\r\\n')) { clearTimeout(timeout); resolve(); }
+      if (handshake.includes('\r\n\r\n')) { clearTimeout(timeout); resolve(); }
     });
     silentSocket.once('error', reject);
-    silentSocket.write('GET /ws?token=test-secret-token-1234567890 HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Key: ' + silentKey + '\\r\\nSec-WebSocket-Version: 13\\r\\nOrigin: http://localhost:5173\\r\\n\\r\\n');
+    silentSocket.write('GET /ws?token=test-secret-token-1234567890 HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ' + silentKey + '\r\nSec-WebSocket-Version: 13\r\nOrigin: http://localhost:5173\r\n\r\n');
   });
   assert.match(handshake, /101 Switching Protocols/);
   await new Promise((resolve, reject) => {
