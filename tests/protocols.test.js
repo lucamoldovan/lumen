@@ -152,9 +152,11 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   let socket, silentSocket, osc, rdmUdp, dmxReceiver, sacnReceiver;
   dmxReceiver = dgram.createSocket('udp4');
   sacnReceiver = dgram.createSocket('udp4');
-  await Promise.all([new Promise((resolve, reject) => { dmxReceiver.once('error', reject); dmxReceiver.bind(0, '127.0.0.1', resolve); }), new Promise((resolve, reject) => { sacnReceiver.once('error', reject); sacnReceiver.bind(0, '127.0.0.1', resolve); })]);
+  await Promise.all([new Promise((resolve, reject) => { dmxReceiver.once('error', reject); dmxReceiver.bind(0, '0.0.0.0', resolve); }), new Promise((resolve, reject) => { sacnReceiver.once('error', reject); sacnReceiver.bind(0, '0.0.0.0', resolve); })]);
   const server = await startBridge({ token: 'test-secret-token-1234567890', port: 0, artnetPort: 0, sacnPort: 0, oscPort: 0, artnetDestinationPort: dmxReceiver.address().port, sacnDestinationPort: sacnReceiver.address().port, heartbeatIntervalMs: 50, heartbeatTimeoutMs: 180 });
   t.after(async () => { if (silentSocket && !silentSocket.destroyed) silentSocket.destroy(); if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); try { if (osc) osc.close(); } catch {} try { if (rdmUdp) rdmUdp.close(); } catch {} try { if (dmxReceiver) dmxReceiver.close(); } catch {} try { if (sacnReceiver) sacnReceiver.close(); } catch {} await stopBridge(); });
+  const testInterface = listNetworkInterfaces()[0];
+  assert.ok(testInterface, 'CI runner must expose an active IPv4 interface');
   const port = server.address().port;
   const health = await fetch('http://127.0.0.1:' + port + '/health');
   assert.equal(health.status, 200);
@@ -193,7 +195,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
     const handler = event => { const message = JSON.parse(event.data); if (message.type === type) { clearTimeout(timeout); socket.removeEventListener('message', handler); resolve(message); } };
     socket.addEventListener('message', handler);
   });
-  socket.send(JSON.stringify({ type: 'arm', protocol: 'ART-NET', confirmed: true, interfaceAddress: '127.0.0.1', routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }));
+  socket.send(JSON.stringify({ type: 'arm', protocol: 'ART-NET', confirmed: true, interfaceAddress: testInterface.address, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: testInterface.address }] }));
   assert.equal((await waitFor('armed')).ok, true);
   const waitForDmx = (receiver = dmxReceiver, predicate = () => true) => new Promise((resolve, reject) => {
     const timeout = setTimeout(() => { receiver.off('message', handler); reject(new Error('DMX UDP frame timed out')); }, 1500);
@@ -228,7 +230,7 @@ test('local bridge starts on loopback and authenticates its WebSocket upgrade', 
   socket.send(JSON.stringify({ type: 'disarm' }));
   assert.equal((await waitFor('armed')).disarmed, true);
   const sacnArm = waitFor('armed');
-  socket.send(JSON.stringify({ type: 'arm', protocol: 'sACN', confirmed: true, interfaceAddress: '127.0.0.1', routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: '127.0.0.1' }] }));
+  socket.send(JSON.stringify({ type: 'arm', protocol: 'sACN', confirmed: true, interfaceAddress: testInterface.address, routes: [{ universe: 1, enabled: true, mode: 'Unicast', destination: testInterface.address }] }));
   assert.equal((await sacnArm).ok, true);
   const sacnFrame = waitForDmx(sacnReceiver, packet => packet.length >= 128 && packet[126] === 12 && packet[127] === 34);
   socket.send(Buffer.from(buildSacnDataPacket({ universe: 1, slots: Uint8Array.from([12, 34]), cid: new Uint8Array(16), sourceName: 'LUMEN TEST' })));
