@@ -31,6 +31,7 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Wire the CUES context-menu EDIT ATTRIBUTES action to focus the selected cue's attribute inspector.
 - [x] Replace static LIVE encoder illustrations with quick sliders and colour controls connected to mapped programmer attributes.
 - [x] Add an SVG phaser preview generated with the same waveform evaluation and step quantisation used by the playback engine.
+- [x] Add group-level BUSKING pan/tilt controls that write to fixture state and disable unless every fixture in the group has a mapped attribute.
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
