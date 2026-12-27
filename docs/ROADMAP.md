@@ -2,6 +2,10 @@
 
 This document tracks implementation status and release gates. A checked item means the software capability is implemented; it does not imply physical hardware certification.
 
+## Mandatory design reference
+
+All product, interface, styling, layout and interaction work must follow [`docs/PRODUCT_VISION_AND_UX_GUIDELINES.md`](PRODUCT_VISION_AND_UX_GUIDELINES.md). Read the complete document before every change set; the requirement is also enforced in the repository-root `AGENTS.md`.
+
 ## Console and show workflow
 
 - [x] Browser-based console with a dark, console-first workspace layout.
