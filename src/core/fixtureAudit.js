@@ -35,10 +35,8 @@ export function auditFixturePatch(fixtures = [], customProfiles = []) {
   for (const fixture of Array.isArray(fixtures) ? fixtures : []) {
     const name = String(fixture?.name || 'Unnamed fixture');
     const id = fixture?.id;
-    const fixtureIssues = [];
     const add = (severity, code, message, details = {}) => {
       const issue = { severity, code, fixtureId: id ?? null, fixtureName: name, message, ...details };
-      fixtureIssues.push(issue);
       issues.push(issue);
     };
 
@@ -66,9 +64,6 @@ export function auditFixturePatch(fixtures = [], customProfiles = []) {
         const unresolved = (profile.channelMap || []).filter(item => /unresolved|unknown|not visible|ambiguous/i.test(String(item.function || '')));
         if (unresolved.length) add('warning', 'unresolved-channels', 'Personality contains channel functions that are intentionally unresolved', { channels: unresolved.map(item => item.channel) });
       }
-    }
-    if (fixtureIssues.length === 0) {
-      // The fixture is structurally valid, but this does not certify its physical personality.
     }
   }
 
