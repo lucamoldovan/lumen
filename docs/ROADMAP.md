@@ -5,6 +5,8 @@ This document tracks implementation status and release gates. A checked item mea
 ## Console and show workflow
 
 - [x] Browser-based console with a dark, console-first workspace layout.
+- [x] Establish shared black/white/blue interface tokens and consistent active-workspace navigation styling.
+- [x] Show workspace-specific context in the console toolbar for PATCH, LIVE, VISUALIZER, BUSKING, CUES and OUTPUT.
 - [x] Patch and fixture selection workflows.
 - [x] Create, rename and delete fixture groups.
 - [x] Store fixture looks in the Live scene pool.
