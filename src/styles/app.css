@@ -864,3 +864,7 @@ html,body,#root{width:100%;height:100%;margin:0;overflow:hidden}.app{height:100d
   .panelPurpose { display: none; }
   .ph { min-height: 36px; }
 }
+
+/* Flatten nested surfaces: work areas remain separated, but ordinary controls no longer read as a stack of rounded cards. */
+.panel { border-radius: 0; border-color: #252c35; background: #10141a; }
+.attr { border: 0; border-bottom: 1px solid #29313a; border-radius: 0; background: transparent; padding-left: 2px; padding-right: 2px; }
