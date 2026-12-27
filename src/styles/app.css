@@ -1077,3 +1077,37 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   background:#090d12;
 }
 .liveQuickColor small { grid-column:1/-1; color:var(--lumen-muted); line-height:1.45; }
+
+
+/* Phaser preview mirrors evaluateWaveform and the engine's step quantisation. */
+.phaserPreview {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin-top:10px;
+  padding:9px;
+  background:#090e14;
+  border:1px solid var(--lumen-border);
+  border-radius:3px;
+}
+.phaserPreview > div:first-child {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:5px 12px;
+}
+.phaserPreview b { color:#eaf1fa; font-size:9px; letter-spacing:.6px; }
+.phaserPreview span,
+.phaserPreview small { color:var(--lumen-muted); font-size:8px; line-height:1.45; }
+.phaserPreview svg {
+  display:block;
+  width:100%;
+  height:62px;
+  overflow:visible;
+  color:var(--lumen-blue);
+  background:linear-gradient(180deg,#3987f70a,#3987f703);
+  border:1px solid #283343;
+}
+.phaserPreview svg line { stroke:#526071; stroke-width:.45; stroke-dasharray:2 2; }
+.phaserPreview svg polyline { fill:none; stroke:currentColor; stroke-width:1.8; vector-effect:non-scaling-stroke; }
