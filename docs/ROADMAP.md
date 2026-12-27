@@ -22,6 +22,7 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Multiple timeline tracks, clip movement, duration editing and playhead navigation.
 - [x] Replace browser-native prompt/confirm interactions with consistent in-app dialogs for scene, cue, group, busking, fixture-personality and physical-output confirmation workflows.
 - [ ] Finish decomposing the React entry workspace into focused feature modules (initial extraction of defaults, scene icon and styles completed).
+- [x] Replace inert LIVE beam demo buttons with programmer-connected zoom/focus controls and explicit personality-mapping guidance for gobo/prism channels.
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
