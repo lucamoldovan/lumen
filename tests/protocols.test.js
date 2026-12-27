@@ -9,8 +9,8 @@ import { validateOutputConfig } from '../src/core/outputSafety.js';
 
 test('USB inventory identifies FT232R candidates by USB identity, not a hardcoded COM port', () => {
   const devices = normalizeUsbSerialInventory([
-    { name: 'USB Serial Port (COM7)', port: 'COM7', pnpId: 'FTDIBUS\\\\VID_0403+PID_6001+AL00DG31A\\\\0000', manufacturer: 'FTDI' },
-    { name: 'USB Serial Device (COM9)', port: 'COM9', pnpId: 'USB\\\\VID_1234&PID_5678\\\\SERIAL99' },
+    { name: 'USB Serial Port (COM7)', port: 'COM7', pnpId: 'FTDIBUS\\VID_0403+PID_6001+AL00DG31A\\0000', manufacturer: 'FTDI' },
+    { name: 'USB Serial Device (COM9)', port: 'COM9', pnpId: 'USB\\VID_1234&PID_5678\\SERIAL99' },
   ]);
   assert.equal(devices.length, 2);
   assert.equal(devices[0].id, '0403:6001:AL00DG31A');
@@ -22,8 +22,8 @@ test('USB inventory identifies FT232R candidates by USB identity, not a hardcode
 });
 
 test('USB inventory retains a stable PnP identity when serial metadata is absent', () => {
-  const [device] = normalizeUsbSerialInventory([{ name: 'USB Serial Port (COM4)', port: 'COM4', pnpId: 'USB\\\\VID_0403&PID_6001\\\\' }]);
-  assert.equal(device.id, 'USB\\\\VID_0403&PID_6001\\\\');
+  const [device] = normalizeUsbSerialInventory([{ name: 'USB Serial Port (COM4)', port: 'COM4', pnpId: 'USB\\VID_0403&PID_6001\\\\' }]);
+  assert.equal(device.id, 'USB\\VID_0403&PID_6001\\\\');
   assert.equal(device.serial, '');
 });
 
