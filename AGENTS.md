@@ -1,5 +1,11 @@
 # LUMEN agent instructions
 
+## Mandatory product-design contract
+- **Before every code, UI, styling, layout, interaction, or documentation change that affects product behaviour/design, read `docs/PRODUCT_VISION_AND_UX_GUIDELINES.md` in full.** Re-read it at the start of every task/change set; do not rely on memory, summaries, or a previous turn.
+- Follow that brief strictly. Treat it as the authoritative product-design source of truth. If a proposed change conflicts with it, revise the change or explicitly ask the user before proceeding; do not silently override the brief.
+- Before implementation, identify the relevant principles and workspace requirements from the brief. After implementation, audit the result against them and record any justified exceptions.
+- Any future user-approved change to the design direction must be reflected in the brief and this instruction file before it is treated as authoritative.
+
 ## Product contract
 - Preserve the approved dark console interface. Do not redesign workspaces unless the task explicitly asks.
 - LUMEN is a lighting-control application, not a generic dashboard.
