@@ -1733,3 +1733,56 @@ input::placeholder, textarea::placeholder { color: #737f8e; opacity: 1; }
 :where(.tab, .viewtabs button, .btn, button):focus-visible {
   outline-offset: 2px;
 }
+
+
+/* Strong black console finish — visibly rounded surfaces across every workspace. */
+:root {
+  --lumen-bg: #000;
+  --lumen-panel: #000;
+  --lumen-panel-raised: #050505;
+  --lumen-control: #050505;
+}
+html, body, #root, .app,
+.workspace, .patchWorkspace, .visualizerWorkspace,
+.buskingWorkspace, .cueWorkspace, .outputWorkspace,
+.effectsWorkspace, .center, .rightcol {
+  background: #000 !important;
+}
+.panel, .panel .pbody,
+.patchMain, .patchDrawer, .patchPool, .patchSetup,
+.visualizerInspector, .buskColumn,
+.cueTimeline, .cueSidePanel, .cueSide, .cueEditorBody,
+.outputWorkspace .panel, .effectsPhaserPanel,
+.commandDock, .brandMenu, .brandUpdatePanel,
+.sceneContextMenu, .cueContextMenu, .buskContextMenu,
+.groupDialog, .actionDialog, .patchContextMenu {
+  background-color: #000 !important;
+  border-radius: 14px !important;
+  border-color: #252525 !important;
+}
+.ph, .top, .toolbar, .bottom, .commandHead,
+.patchHeader, .visualizerHeader, .buskingHeader,
+.buskingInfo, .cueTop, .cueTimelineHead, .outputHeader,
+.effectsHeader, .sheettools {
+  background-color: #030303 !important;
+  border-radius: 10px;
+}
+:where(
+  .attr, .encoder, .preset, .exec, .buskPreset, .buskStore,
+  .buskPositionControls, .patchAuditIssue, .outputProtocol,
+  .outputStatusRow, .outputBigStatus, .cueClip, .cueRow,
+  .stageCanvas, .stageElement, .fixtureTile, .sceneSquare,
+  .phaserPreview, .patchForm, .patchStatus, .commandInput,
+  .commandKeys button, .brandMenuItem, .sceneContextMenu button,
+  .cueContextMenu button, .buskContextMenu button
+) {
+  border-radius: 10px !important;
+}
+:where(
+  button, .btn, input:not([type="range"]):not([type="color"]),
+  select, textarea, .tab, .viewtabs button, .pill,
+  .trackAssign, .dockToggle, .patchProfileButton, .patchModeValue
+) {
+  border-radius: 8px !important;
+}
+:where(input[type="range"]) { border-radius: 999px !important; }
