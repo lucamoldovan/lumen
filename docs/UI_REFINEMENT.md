@@ -35,3 +35,11 @@ Automated lint, unit tests and production build must pass on this branch before 
 - [ ] CI lint, tests and production build pass on this exact branch head.
 - [ ] Operator review confirms no clipping, overlap or unreadable controls at target window sizes.
 - [ ] UI workflow automation is added in a follow-up test-focused change.
+
+
+## Effects workspace follow-up
+
+- Added a dedicated EFFECTS navigation workspace for Phaser creation, selection, preview and start/stop controls.
+- Removed the Phaser control bank from LIVE while retaining the existing Phaser engine state, persistence and animation loop.
+- Restored restrained rounded corners across panels, controls, fixture/scene tiles and menus without changing the black/white/blue palette.
+- Phaser controls remain connected to the existing selected-fixture state and shared lighting engine. Physical output still requires separate commissioning and hardware verification.
