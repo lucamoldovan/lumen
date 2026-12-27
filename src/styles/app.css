@@ -1154,3 +1154,30 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cueRow.active { background:#102744; box-shadow:inset 2px 0 var(--lumen-blue); }
 .cueClip.selected { border-color:var(--lumen-blue); background:#15345a; box-shadow:0 0 0 1px #3987f744,0 3px 8px #000a; }
 .patchFixtureTile.selected { background:#15345a; border-color:var(--lumen-blue); }
+
+
+/* Keep LIVE preset and executor banks available instead of hiding them at narrower widths. */
+@media (max-width:1100px) and (min-width:761px) {
+  .workspace {
+    grid-template-columns:155px minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) 205px;
+  }
+  .rightcol {
+    display:flex;
+    grid-column:1 / -1;
+    grid-row:2;
+    flex-direction:row;
+    min-height:0;
+    max-height:205px;
+  }
+  .rightcol > .panel { flex:1; min-width:0; min-height:0; }
+  .presetpanel,.executors { min-height:0; }
+  .rightcol .pbody { overflow:auto; }
+}
+@media (max-width:760px) {
+  html,body,#root { height:auto; min-height:100%; overflow-x:hidden; overflow-y:auto; }
+  .app { width:100%; height:auto; min-height:100dvh; overflow:visible; }
+  .workspace { display:flex; flex-direction:column; min-height:0; overflow:visible; }
+  .rightcol { display:flex; flex-direction:column; min-height:480px; }
+  .rightcol > .panel { min-height:220px; }
+}
