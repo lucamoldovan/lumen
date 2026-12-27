@@ -362,7 +362,7 @@ function handle(socket, state, opcode, payload) {
         state.transportFault = false;
         state.protocol = String(message.protocol).toUpperCase(); state.routes = message.routes; state.armed = true; state.arming = false; state.blackout = false; state.sequences = new Map(); state.lastSent = new Map(); state.latestFrames = new Map(); state.lastTransmitAt = null;
         for (const route of state.routes.filter(item => item.enabled)) sendDmx(state, Number(route.universe), new Uint8Array(512), error => sendJson(socket, { type: 'transport-health', ok: false, state: 'fault', message: error.message }));
-        sendJson(socket, { type: 'armed', ok: true, protocol: state.protocol, routes: state.routes.filter(x => x.enabled).length, interface: selectedInterface || null, sourceAddress: requestedAddress || outputSocket.address().address, message: 'Network socket bound; zero frame queued before live output' });
+        sendJson(socket, { type: 'armed', ok: true, protocol: state.protocol, routes: state.routes.filter(x => x.enabled).length, interface: selectedInterface || null, sourceAddress: requestedAddress || null, message: 'Network socket bound; zero frame queued before live output' });
         sendJson(socket, { type: 'transport-health', ok: true, state: 'ready', interface: selectedInterface || null, sourceAddress: requestedAddress || null });
       }).catch(error => {
         state.arming = false; state.armed = false; state.blackout = true;
