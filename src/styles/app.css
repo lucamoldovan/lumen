@@ -1181,3 +1181,149 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .rightcol { display:flex; flex-direction:column; min-height:480px; }
   .rightcol > .panel { min-height:220px; }
 }
+
+
+/* Console refinement: black-native controls and consistent dark menus. */
+:root {
+  color-scheme: dark;
+  --lumen-bg: #000;
+  --lumen-surface: #050505;
+  --lumen-surface-raised: #0b0d11;
+  --lumen-border: #292f38;
+  --lumen-text: #f3f6fa;
+  --lumen-muted: #929cab;
+}
+html, body, #root, .app { background:#000; }
+select,
+input:not([type="range"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]),
+textarea {
+  color-scheme:dark;
+  color:#edf2f8;
+  background-color:#050505;
+  border-color:#303741;
+}
+select {
+  min-height:28px;
+  padding:5px 26px 5px 8px;
+  border:1px solid #303741;
+  border-radius:2px;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23929cab' stroke-width='1.3'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 8px center;
+}
+select option,
+select optgroup {
+  color:#edf2f8;
+  background:#050505;
+}
+input::placeholder, textarea::placeholder { color:#687382; opacity:1; }
+input:disabled, select:disabled, textarea:disabled {
+  color:#687382;
+  background-color:#090b0e;
+  opacity:.55;
+}
+select:hover,
+input:not([type="range"]):not([type="color"]):hover,
+textarea:hover { border-color:#465365; }
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  border-color:var(--lumen-blue);
+  outline:2px solid #3987f766;
+  outline-offset:1px;
+}
+.brandMenu,
+.brandUpdatePanel,
+.brandMenuVersion,
+.brandMenuItem,
+.sceneContextMenu,
+.cueContextMenu,
+.groupDialog,
+.actionDialog,
+.patchProfileDrawer,
+.patchContextMenu {
+  color:#edf2f8;
+  background:#050505;
+  border-color:#303741;
+  box-shadow:0 16px 42px #000d;
+}
+.brandMenuItem,
+.sceneContextMenu>button,
+.cueContextMenu>button { background:#090909; }
+.brandMenuItem:hover,
+.sceneContextMenu>button:hover,
+.cueContextMenu>button:hover { background:#15191f; border-color:#465365; }
+.groupDialog>input,
+.actionDialogField input,
+.sceneContextMenu select,
+.sceneContextMenu input,
+.patchPool select,
+.patchPool input {
+  color:#edf2f8;
+  background-color:#050505;
+  border-color:#303741;
+}
+
+/* PATCH: keep the audit legible without letting it consume the patch workspace. */
+.patchAuditPanel {
+  max-height:190px;
+  min-height:145px;
+  flex:0 0 auto;
+  margin-top:8px;
+  background:#030303;
+}
+.patchAuditPanel .ph { min-height:29px; height:29px; }
+.patchAuditPanel .pbody { padding:6px 8px; overflow:hidden; }
+.patchAuditSummary { gap:10px; margin-bottom:6px; }
+.patchAuditSummary b { font-size:10px; }
+.patchAuditSummary span { font-size:9px; }
+.patchAuditIssues {
+  max-height:88px;
+  gap:4px;
+  overflow:auto;
+  scrollbar-color:#3a424d #050505;
+}
+.patchAuditIssue {
+  min-height:27px;
+  padding:5px 7px;
+  gap:8px;
+  border-color:#292f38;
+  border-radius:2px;
+  background:#070707;
+  font-size:9px;
+}
+.patchAuditIssue b { flex-basis:54px; color:#d5b66b; font-size:8px; }
+.patchAuditIssue span { color:#aeb7c3; line-height:1.35; }
+.patchAuditPanel .pbody>small {
+  display:block;
+  margin-top:5px;
+  color:#737e8b;
+  font-size:8px;
+  line-height:1.35;
+}
+.patchPool .fixturetable select {
+  min-width:155px;
+  max-width:220px;
+  min-height:27px;
+  font-size:10px;
+}
+.patchPool .patchAddressInput {
+  width:78px;
+  min-height:27px;
+  padding:4px 6px;
+  font-variant-numeric:tabular-nums;
+}
+.patchPool .patchActions {
+  min-height:30px;
+  background:#030303;
+  border-bottom:1px solid #292f38;
+}
+@media(max-height:820px) {
+  .patchAuditPanel { max-height:158px; min-height:125px; }
+  .patchAuditIssues { max-height:62px; }
+}
+@media(max-width:760px) {
+  .patchAuditPanel { max-height:220px; min-height:160px; }
+  .patchAuditIssues { max-height:112px; }
+}
