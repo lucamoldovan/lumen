@@ -74,7 +74,7 @@ export const LOCAL_SHOW_PROFILES = [
       { channel: 25, function: 'Dimmer / Strobe / Control' },
       { channel: 26, function: 'Red / Control (as listed in patch reference)' },
     ],
-    notes: 'Channels 1–24 are eight repeated RGB segments. Current encoder supports the master dimmer and final red/control slot; per-pixel RGB programming is not implemented by this profile format yet.',
+    notes: 'Channels 1–24 are eight repeated RGB segments. The repeated-segment encoder supports independent per-pixel RGB values. Channel 26 remains mapped only as the red/control slot shown in the source reference.',
   }),
   localProfile({
     id: 'local-wall-wash-26ch', manufacturer: 'Unknown · LUMI DUMINICA', name: 'Wall Wash', mode: '26CH', channels: 26,
@@ -85,7 +85,7 @@ export const LOCAL_SHOW_PROFILES = [
       { channel: 25, function: 'Master Dimmer / Strobe / Control' },
       { channel: 26, function: 'Additional color/dimmer channel (fixture-specific)' },
     ],
-    notes: 'Channels 1–24 are eight repeated RGB segments. Channel 26 differs in the supplied patch notes (red, blue or dimmer depending on fixture). Per-pixel RGB programming is not implemented by this profile format yet.',
+    notes: 'Channels 1–24 are eight repeated RGB segments. Channel 26 differs in the supplied patch notes (red, blue or dimmer depending on fixture) and remains deliberately unmapped until the exact fixture personality is confirmed. Per-pixel RGB is encoded by the repeated-segment profile.',
   }),
   localProfile({
     id: 'local-pian-backlight-26ch', manufacturer: 'Unknown · LUMI DUMINICA', name: 'Pian Backlight', mode: '26CH', channels: 26,
@@ -96,7 +96,7 @@ export const LOCAL_SHOW_PROFILES = [
       { channel: 25, function: 'Master Dimmer / Strobe / Control' },
       { channel: 26, function: 'Blue' },
     ],
-    notes: 'Channels 1–24 are eight repeated RGB segments. Per-pixel RGB programming is not implemented by this profile format yet.',
+    notes: 'Channels 1–24 are eight repeated RGB segments. Per-pixel RGB is encoded by the repeated-segment profile.',
   }),
   localProfile({
     id: 'local-front-spot-8ch', manufacturer: 'Unknown · LUMI DUMINICA', name: 'Front Light Spot 1', mode: '8CH', channels: 8,
