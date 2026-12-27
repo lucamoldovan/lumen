@@ -252,19 +252,34 @@ function sendDmx(state, universe, slots, onError = null) {
     }
   });
 }
+export function normalizeUsbSerialInventory(items) {
+  return (Array.isArray(items) ? items : items ? [items] : []).filter(item => item?.port).map(item => {
+    const pnpId = String(item.pnpId || item.PNPDeviceID || '');
+    const vendorId = String(item.vendorId || (pnpId.match(/VID_([0-9A-F]{4})/i) || [])[1] || '').toUpperCase();
+    const productId = String(item.productId || (pnpId.match(/PID_([0-9A-F]{4})/i) || [])[1] || '').toUpperCase();
+    const serial = String(item.serial || item.serialNumber || (pnpId.match(/(?:\\+|&)([A-Za-z0-9]{4,})\\\\/i) || [])[1] || '');
+    const port = String(item.port).toUpperCase();
+    const id = vendorId && productId && serial ? vendorId + ':' + productId + ':' + serial : pnpId || (vendorId + ':' + productId + ':' + port);
+    const ftdi232r = vendorId === '0403' && productId === '6001';
+    return { id, name: String(item.name || item.friendlyName || port), port, serial, vendorId, productId, manufacturer: String(item.manufacturer || ''), pnpId, candidate: ftdi232r ? 'FTDI FT232R · Open TX candidate' : 'USB serial adapter · protocol not identified' };
+  });
+}
 function listUsbSerialPorts(socket) {
-  if (process.platform !== 'win32') { sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: 'USB serial discovery is available on Windows only' }); return; }
-  const command = "$items = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\(COM[0-9]+\)' } | ForEach-Object { [PSCustomObject]@{ name = $_.Name; port = [regex]::Match($_.Name, 'COM[0-9]+').Value; serial = if ($_.PNPDeviceID -match 'AL00DG31') { 'AL00DG31' } else { '' } } }); ConvertTo-Json -InputObject $items -Compress";
+  if (process.platform !== 'win32') { sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: 'USB serial discovery is currently available on Windows only' }); return; }
+  const command = "$items = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\\\\(COM[0-9]+\\\\)' } | ForEach-Object { $pnp = [string]$_.PNPDeviceID; $port = [regex]::Match([string]$_.Name, 'COM[0-9]+').Value; $vid = [regex]::Match($pnp, 'VID_([0-9A-F]{4})', 'IgnoreCase').Groups[1].Value; $pid = [regex]::Match($pnp, 'PID_([0-9A-F]{4})', 'IgnoreCase').Groups[1].Value; $serial = ''; if ($pnp -match '(?:\\\\+|&)([A-Za-z0-9]{4,})\\\\') { $serial = $Matches[1] }; [PSCustomObject]@{ name = $_.Name; port = $port; serial = $serial; vendorId = $vid; productId = $pid; manufacturer = $_.Manufacturer; pnpId = $pnp } }); ConvertTo-Json -InputObject $items -Compress -Depth 3";
   const child = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { windowsHide: true });
-  let stdout = '', stderr = '';
+  let stdout = '', stderr = '', settled = false;
+  const fail = message => { if (settled) return; settled = true; sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message }); };
+  const timeout = setTimeout(() => { child.kill(); fail('USB discovery timed out'); }, 10000);
   child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
-  child.stdout.on('data', chunk => { stdout += chunk; });
+  child.stdout.on('data', chunk => { stdout += chunk; if (stdout.length > 1024 * 1024) { child.kill(); fail('USB inventory exceeded the response limit'); } });
   child.stderr.on('data', chunk => { stderr += chunk; });
-  child.on('error', error => sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: error.message }));
+  child.on('error', error => { clearTimeout(timeout); fail(error.message); });
   child.on('close', code => {
-    if (code !== 0) { sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: stderr.trim() || 'Could not enumerate Windows serial ports' }); return; }
-    try { const parsed = stdout.trim() ? JSON.parse(stdout) : []; const devices = (Array.isArray(parsed) ? parsed : [parsed]).filter(item => item?.port).map(item => ({ name: String(item.name || item.port), port: String(item.port).toUpperCase(), serial: String(item.serial || '') })); sendJson(socket, { type: 'usb-devices', ok: true, devices, matchedSerial: devices.find(item => item.serial === 'AL00DG31')?.port || null }); }
-    catch (error) { sendJson(socket, { type: 'usb-devices', ok: false, devices: [], message: 'Could not parse serial-port list: ' + error.message }); }
+    clearTimeout(timeout); if (settled) return;
+    if (code !== 0) { fail(stderr.trim() || 'Could not enumerate Windows USB serial devices'); return; }
+    try { const parsed = stdout.trim() ? JSON.parse(stdout) : []; sendJson(socket, { type: 'usb-devices', ok: true, devices: normalizeUsbSerialInventory(parsed) }); }
+    catch (error) { fail('Could not parse USB inventory: ' + error.message); }
   });
 }
 function sendUsbFrame(state, slots) {
@@ -279,11 +294,25 @@ function sendUsbFrame(state, slots) {
 function openUsbOutput(socket, state, message) {
   if (hasActiveOutputLease(state)) { sendJson(socket, { type: 'armed', ok: false, errors: ['This LUMEN client already has an active or pending output session'] }); return; }
   if (process.platform !== 'win32') { sendJson(socket, { type: 'armed', ok: false, errors: ['Open TX currently requires Windows with the FTDI VCP driver installed'] }); return; }
-  const port = String(message.port || '').trim().toUpperCase();
-  if (!/^COM[0-9]{1,3}$/.test(port)) { sendJson(socket, { type: 'armed', ok: false, errors: ['Select the FT232R COM port (for example COM3)'] }); return; }
+  if (message.confirmed !== true) { sendJson(socket, { type: 'armed', ok: false, errors: ['Explicit operator confirmation required'] }); return; }
+  if (!message.deviceId || typeof message.deviceId !== 'string') { sendJson(socket, { type: 'armed', ok: false, errors: ['Select a detected USB adapter'] }); return; }
+  if (state.arming) { sendJson(socket, { type: 'armed', ok: false, errors: ['Output is already arming'] }); return; }
+  if (message.driverMode !== 'OPEN_TX') { sendJson(socket, { type: 'armed', ok: false, errors: ['Select the Open TX protocol for this adapter before arming'] }); return; }
   const anotherController = [...clientStates.entries()].some(([otherSocket, otherState]) => otherSocket !== socket && hasActiveOutputLease(otherState));
   if (message.confirmed !== true || anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: [anotherController ? 'Another LUMEN client already owns physical output; disarm it first' : 'Explicit operator confirmation required'] }); return; }
   state.arming = true;
+  const inventory = await new Promise(resolve => {
+    const command = "$items = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\\\\(COM[0-9]+\\\\)' } | ForEach-Object { $pnp = [string]$_.PNPDeviceID; [PSCustomObject]@{ name = $_.Name; port = [regex]::Match([string]$_.Name, 'COM[0-9]+').Value; serial = if ($pnp -match '(?:\\\\+|&)([A-Za-z0-9]{4,})\\\\') { $Matches[1] } else { '' }; vendorId = [regex]::Match($pnp, 'VID_([0-9A-F]{4})', 'IgnoreCase').Groups[1].Value; productId = [regex]::Match($pnp, 'PID_([0-9A-F]{4})', 'IgnoreCase').Groups[1].Value; pnpId = $pnp } }); ConvertTo-Json -InputObject $items -Compress";
+    const scan = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { windowsHide: true });
+    let output = ''; const timer = setTimeout(() => { scan.kill(); resolve([]); }, 8000);
+    scan.stdout.setEncoding('utf8'); scan.stdout.on('data', chunk => { output += chunk; });
+    scan.on('error', () => { clearTimeout(timer); resolve([]); });
+    scan.on('close', code => { clearTimeout(timer); try { resolve(code === 0 ? normalizeUsbSerialInventory(output.trim() ? JSON.parse(output) : []) : []); } catch { resolve([]); } });
+  });
+  const selected = inventory.find(device => device.id === message.deviceId);
+  if (!selected) { state.arming = false; sendJson(socket, { type: 'armed', ok: false, errors: ['Selected USB adapter is no longer connected; rescan devices'] }); return; }
+  if (selected.vendorId !== '0403' || selected.productId !== '6001') { state.arming = false; sendJson(socket, { type: 'armed', ok: false, errors: ['The current Open TX driver only accepts the detected FT232R USB serial adapter'] }); return; }
+  const port = selected.port;
   const worker = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (process.env.LUMEN_BRIDGE_WORKER_PATH || fileURLToPath(new URL('./opendmx-worker.ps1', import.meta.url)))], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   state.usbWorker = worker;
   state.protocol = 'DMX-USB';
@@ -297,7 +326,7 @@ function openUsbOutput(socket, state, message) {
     for (const line of lines) {
       if (!line.trim()) continue;
       let result; try { result = JSON.parse(line); } catch { continue; }
-      if (result.type === 'opened') { state.arming = false; state.armed = true; sendJson(socket, { type: 'armed', ok: true, protocol: 'DMX-USB', port: result.port, baud: result.baud, framing: result.framing, routes: 1 }); }
+      if (result.type === 'opened') { state.arming = false; state.armed = true; sendJson(socket, { type: 'armed', ok: true, protocol: 'DMX-USB', deviceId: selected.id, deviceName: selected.name, baud: result.baud, framing: result.framing, routes: 1 }); }
       else if (result.type === 'frame-sent') { worker.busy = false; if (worker.pendingFrame) { const pending = worker.pendingFrame; worker.pendingFrame = null; sendUsbFrame(state, pending); } }
       else if (result.type === 'closed') sendJson(socket, { type: 'usb-closed' });
       else if (result.type === 'error') { state.arming = false; worker.busy = false; sendJson(socket, { type: 'error', message: 'Open TX: ' + result.message }); state.armed = false; if (!worker.busy) { try { worker.stdin.end(); } catch {} } }
