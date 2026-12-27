@@ -28,6 +28,7 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Present the selected PATCH profile's mode as read-only metadata instead of a one-option selector that implied unsupported mode switching.
 - [x] Apply a consistent blue interaction/selection hierarchy to active navigation, selected fixtures, groups, presets, executors and keyboard focus states.
 - [x] Gate LIVE strobe and pan/tilt controls on actual attribute mappings in every selected fixture personality; label values as raw DMX rather than degrees.
+- [x] Wire the CUES context-menu EDIT ATTRIBUTES action to focus the selected cue's attribute inspector.
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
