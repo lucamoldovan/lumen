@@ -81,7 +81,27 @@ function closeOutputSocket(state) {
   try { socket.close(); } catch {}
 }
 const OUTPUT_REFRESH_MS = 25; // 40 Hz network output cadence
-const FRAME_WATCHDOG_MS = 1000; // fail-safe when the browser stops supplying frames
+const FRAME_WATCHDOG_MS = 1000;
+let heartbeatIntervalMs = 5000;
+let heartbeatTimeoutMs = 15000;
+let heartbeatTimer = null;
+function startHeartbeat() {
+  clearInterval(heartbeatTimer);
+  heartbeatTimer = setInterval(() => {
+    const now = Date.now();
+    for (const [client, state] of clientStates) {
+      if (now - (state.lastPongAt || now) > heartbeatTimeoutMs) {
+        client.destroy(new Error('LUMEN bridge heartbeat timed out'));
+        continue;
+      }
+      if (!client.destroyed && client.writable) {
+        try { client.write(frame(9, Buffer.from(String(now)))); }
+        catch { client.destroy(); }
+      }
+    }
+  }, heartbeatIntervalMs);
+  heartbeatTimer.unref?.();
+} // fail-safe when the browser stops supplying frames
 const refreshTimer = setInterval(() => {
   const now = Date.now();
   for (const [socket, state] of clientStates) {
@@ -314,7 +334,7 @@ function blackout(state) {
 function handle(socket, state, opcode, payload) {
   if (opcode === 8) { blackout(state); state.armed = false; socket.end(frame(8, payload)); return; }
   if (opcode === 9) { socket.write(frame(10, payload)); return; }
-  if (opcode === 10) return;
+  if (opcode === 10) { state.lastPongAt = Date.now(); return; }
   if (opcode === 1) {
     let message; try { message = JSON.parse(payload.toString('utf8')); } catch { sendJson(socket, { type: 'error', message: 'Invalid JSON control message' }); return; }
     if (message.type === 'status') { sendJson(socket, { type: 'status', armed: state.armed, protocol: state.protocol || null, transportFault: Boolean(state.transportFault), lastTransmitAt: state.lastTransmitAt || null }); return; }
@@ -390,7 +410,7 @@ server.on('upgrade', (req, socket) => {
   if (url.pathname !== '/ws' || !tokenOk || (origin && !ORIGINS.has(origin)) || !validUpgrade) { socket.write('HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n'); socket.destroy(); return; }
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
-  const state = { armed: false, arming: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null, outputSocket: null, transportFault: false, lastTransmitAt: null }; let pending = Buffer.alloc(0); let fragmented = null;
+  const state = { armed: false, arming: false, blackout: false, protocol: null, routes: [], sequence: 0, lastSent: new Map(), latestFrames: new Map(), usbWorker: null, outputSocket: null, transportFault: false, lastTransmitAt: null, lastPongAt: Date.now(), armRequestId: 0 }; let pending = Buffer.alloc(0); let fragmented = null;
   socket.on('data', chunk => { try {
     if (pending.length + chunk.length > 131100) throw new Error('WebSocket receive buffer limit exceeded');
     const parsed = parseClientFrames(Buffer.concat([pending, chunk])); pending = parsed.rest;
@@ -415,6 +435,8 @@ server.on('upgrade', (req, socket) => {
 
 export function startBridge(options = {}) {
   activeToken = String(options.token || process.env.LUMEN_BRIDGE_TOKEN || activeToken || '');
+  heartbeatIntervalMs = Number.isInteger(options.heartbeatIntervalMs) ? Math.max(10, options.heartbeatIntervalMs) : 5000;
+  heartbeatTimeoutMs = Number.isInteger(options.heartbeatTimeoutMs) ? Math.max(heartbeatIntervalMs * 2, options.heartbeatTimeoutMs) : 15000;
   destinationArtNetPort = Number.isInteger(options.artnetDestinationPort) ? options.artnetDestinationPort : 6454;
   destinationSacnPort = Number.isInteger(options.sacnDestinationPort) ? options.sacnDestinationPort : 5568;
   if (!activeToken) throw new Error('Set LUMEN_BRIDGE_TOKEN to a long random secret before starting the bridge');
@@ -431,6 +453,7 @@ export function startBridge(options = {}) {
         oscSocket.bind(oscPort, OSC_HOST, () => {
           server.listen(port, HOST, () => {
             server.oscPort = oscSocket.address().port; server.artnetPort = artnetUdp.address().port; server.sacnPort = sacnUdp.address().port;
+            startHeartbeat();
             console.log('LUMEN bridge listening on ws://' + HOST + ':' + server.address().port + '/ws · Art-Net UDP ' + server.artnetPort + ' · sACN UDP ' + server.sacnPort + ' · OSC UDP ' + OSC_HOST + ':' + server.oscPort);
             resolve(server);
           });
@@ -442,6 +465,7 @@ export function startBridge(options = {}) {
 export async function stopBridge() {
   const closing = [];
   for (const client of clients) { const state = clientStates.get(client); if (state?.armed) { try { blackout(state); } catch {} state.armed = false; } try { if (state?.usbWorker?.stdin?.writable) state.usbWorker.stdin.end(JSON.stringify({ type: 'close' }) + '\n'); else state?.usbWorker?.kill(); } catch {} try { client.destroy(); } catch {} }
+  clearInterval(heartbeatTimer); heartbeatTimer = null;
   clients.clear(); clientStates.clear();
   for (const socket of outputSockets) { try { socket.close(); } catch {} }
   outputSockets.clear();
