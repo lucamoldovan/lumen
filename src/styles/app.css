@@ -1786,3 +1786,73 @@ html, body, #root, .app,
   border-radius: 8px !important;
 }
 :where(input[type="range"]) { border-radius: 999px !important; }
+
+
+/* MONOCHROME SURFACES: every control stays black; colour is glow only. */
+:root {
+  --lumen-bg:#000;
+  --lumen-panel:#000;
+  --lumen-panel-raised:#000;
+  --lumen-control:#000;
+}
+html, body, #root, .app, .top, .toolbar, .bottom,
+.workspace, .center, .rightcol, .patchWorkspace, .visualizerWorkspace,
+.buskingWorkspace, .cueWorkspace, .outputWorkspace, .effectsWorkspace,
+.panel, .panel .pbody, .ph, .commandDock, .commandHead,
+.patchMain, .patchDrawer, .patchPool, .patchSetup,
+.visualizerInspector, .buskColumn, .cueTimeline, .cueSidePanel,
+.cueSide, .cueEditorBody, .effectsPhaserPanel,
+.brandMenu, .brandUpdatePanel, .sceneContextMenu, .cueContextMenu,
+.buskContextMenu, .groupDialog, .actionDialog, .patchContextMenu {
+  background-color:#000 !important;
+}
+button, .btn, .tab, .viewtabs button,
+.commandKeys button, .dockToggle, .trackAssign,
+.patchProfileButton, .patchModeValue,
+input:not([type="range"]):not([type="color"]),
+select, textarea,
+.preset, .exec, .fixtureTile, .sceneSquare, .buskPreset,
+.buskStore, .outputProtocol, .cueClip, .cueRow,
+.attr, .encoder, .stageCanvas, .stageElement,
+.patchAuditIssue, .phaserPreview, .commandInput {
+  color:#f4f7fb !important;
+  background:#000 !important;
+  border-color:#252a32 !important;
+  box-shadow:none !important;
+}
+button.primary, .btn.primary,
+.outputWorkspace .btn.primary, .outputWorkspace button.primary,
+.patchWorkspace .btn.primary, .visualizerWorkspace .btn.primary,
+.buskingWorkspace .btn.primary, .cueWorkspace .btn.primary,
+.effectsWorkspace .btn.primary,
+.tab.active, .viewtabs button.active,
+.btn.active, .preset.active, .exec.playing,
+.outputProtocol.selected, .cueClip.selected, .cueRow.active,
+.fixtureTile.selected, .sceneSquare.active {
+  color:#fff !important;
+  background:#000 !important;
+  border-color:#3987f7 !important;
+  box-shadow:0 0 0 1px #3987f744, 0 0 12px #1677ff55 !important;
+}
+button:hover, .btn:hover, .tab:hover, .viewtabs button:hover,
+.commandKeys button:hover, .dockToggle:hover, .trackAssign:hover,
+.patchProfileButton:hover, .preset:hover, .exec:hover,
+.fixtureTile:hover, .sceneSquare:hover,
+select:hover, input:not([type="range"]):hover, textarea:hover {
+  color:#fff !important;
+  background:#000 !important;
+  border-color:#3987f7 !important;
+  box-shadow:0 0 10px #1677ff66 !important;
+}
+button:focus-visible, .btn:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline:0 !important;
+  border-color:#3987f7 !important;
+  box-shadow:0 0 0 1px #3987f7aa, 0 0 13px #1677ff88 !important;
+}
+button:active, .btn:active {
+  background:#000 !important;
+  box-shadow:0 0 14px #1677ffaa !important;
+}
+.tab.active { border-bottom:2px solid #3987f7 !important; }
