@@ -257,8 +257,13 @@ export function normalizeUsbSerialInventory(items) {
     const pnpId = String(item.pnpId || item.PNPDeviceID || '');
     const vendorId = String(item.vendorId || (pnpId.match(/VID_([0-9A-F]{4})/i) || [])[1] || '').toUpperCase();
     const productId = String(item.productId || (pnpId.match(/PID_([0-9A-F]{4})/i) || [])[1] || '').toUpperCase();
-    const descriptor = pnpId.split('\\').find(part => /VID_[0-9A-F]{4}/i.test(part)) || '';
+    const pnpParts = pnpId.split('\\').filter(Boolean);
+    const descriptor = pnpParts.find(part => /VID_[0-9A-F]{4}/i.test(part)) || '';
     let serial = String(item.serial || item.serialNumber || (descriptor.match(/(?:\+|&)([A-Za-z0-9]{4,})$/i) || [])[1] || '');
+    if (!serial && !/^FTDIBUS\\/i.test(pnpId)) {
+      const instance = pnpParts.at(-1) || '';
+      if (/^[A-Za-z0-9-]{4,}$/.test(instance) && !/^[0-9]+$/.test(instance)) serial = instance;
+    }
     if (/^FTDIBUS\\/i.test(pnpId)) serial = serial.replace(/[A-Z]$/, '');
     const port = String(item.port).toUpperCase();
     const id = vendorId && productId && serial ? vendorId + ':' + productId + ':' + serial : pnpId || (vendorId + ':' + productId + ':' + port);
