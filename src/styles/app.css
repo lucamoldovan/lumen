@@ -942,3 +942,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .actionDialog { padding: 13px; }
   .actionDialogActions { flex-wrap: wrap; }
 }
+
+
+/* LIVE beam controls are connected to the programmer; unmapped channels stay explicit. */
+.liveBeamControls { display: flex; flex-direction: column; gap: 8px; }
+.liveAttributeNote {
+  padding: 7px 8px;
+  color: #a7b2c1;
+  background: #0a0e13;
+  border-left: 2px solid #536274;
+  font-size: 8px;
+  line-height: 1.5;
+  letter-spacing: .45px;
+}
+.liveBeamControls .range { accent-color: var(--lumen-blue); }
+.liveBeamControls .range:disabled { opacity: .35; cursor: not-allowed; }
