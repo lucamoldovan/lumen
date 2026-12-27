@@ -1141,3 +1141,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .buskPositionControls input { grid-column:1/-1; width:100%; accent-color:var(--lumen-blue); }
 .buskPositionControls input:disabled { opacity:.35; cursor:not-allowed; }
 .buskPositionControls small { color:var(--lumen-muted); font-size:8px; line-height:1.4; }
+
+
+/* Selected objects are consistently blue in the stage and cue workspaces. */
+.stageFixture.selected {
+  border-color:var(--lumen-blue);
+  background:#102744;
+  box-shadow:0 0 0 2px #3987f744,0 0 14px #3987f733;
+}
+.stageRotateRing { border-color:#3987f799; box-shadow:0 0 0 1px #0008,inset 0 0 12px #3987f722; }
+.stageRotateHandle { box-shadow:0 0 0 2px var(--lumen-blue),0 0 10px #3987f766; }
+.cueRow.active { background:#102744; box-shadow:inset 2px 0 var(--lumen-blue); }
+.cueClip.selected { border-color:var(--lumen-blue); background:#15345a; box-shadow:0 0 0 1px #3987f744,0 3px 8px #000a; }
+.patchFixtureTile.selected { background:#15345a; border-color:var(--lumen-blue); }
