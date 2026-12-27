@@ -252,6 +252,9 @@ function sendDmx(state, universe, slots, onError = null) {
     }
   });
 }
+export function isUsbArmCurrent(state, socket, clients, worker, armRequestId) {
+  return state.armRequestId === armRequestId && !socket.destroyed && clients.has(socket) && state.usbWorker === worker;
+}
 export function normalizeUsbSerialInventory(items) {
   return (Array.isArray(items) ? items : items ? [items] : []).filter(item => item?.port).map(item => {
     const pnpId = String(item.pnpId || item.PNPDeviceID || '');
@@ -336,23 +339,40 @@ async function openUsbOutput(socket, state, message) {
     for (const line of lines) {
       if (!line.trim()) continue;
       let result; try { result = JSON.parse(line); } catch { continue; }
-      if (result.type === 'opened') { state.arming = false; state.armed = true; sendJson(socket, { type: 'armed', ok: true, protocol: 'DMX-USB', deviceId: selected.id, deviceName: selected.name, baud: result.baud, framing: result.framing, routes: 1 }); }
-      else if (result.type === 'frame-sent') { worker.busy = false; if (worker.pendingFrame) { const pending = worker.pendingFrame; worker.pendingFrame = null; sendUsbFrame(state, pending); } }
-      else if (result.type === 'closed') sendJson(socket, { type: 'usb-closed' });
-      else if (result.type === 'error') { state.arming = false; state.armed = false; state.blackout = true; state.latestFrames?.clear(); worker.busy = false; sendJson(socket, { type: 'error', message: 'Open TX: ' + result.message }); try { worker.stdin.end(); } catch {} }
+      if (result.type === 'opened') {
+        // A disarm or controller disconnect may happen while PowerShell is opening the port.
+        // Never let a late worker response resurrect a cancelled output lease.
+        if (!isUsbArmCurrent(state, socket, clients, worker, armRequestId)) return;
+        state.arming = false; state.armed = true;
+        sendJson(socket, { type: 'armed', ok: true, protocol: 'DMX-USB', deviceId: selected.id, deviceName: selected.name, baud: result.baud, framing: result.framing, routes: 1 });
+      } else if (result.type === 'frame-sent') {
+        if (!isUsbArmCurrent(state, socket, clients, worker, armRequestId) || !state.armed) return;
+        worker.busy = false;
+        if (worker.pendingFrame) { const pending = worker.pendingFrame; worker.pendingFrame = null; sendUsbFrame(state, pending); }
+      } else if (result.type === 'closed') {
+        if (isUsbArmCurrent(state, socket, clients, worker, armRequestId)) sendJson(socket, { type: 'usb-closed' });
+      } else if (result.type === 'error') {
+        if (!isUsbArmCurrent(state, socket, clients, worker, armRequestId)) return;
+        state.arming = false; state.armed = false; state.blackout = true; state.latestFrames?.clear(); worker.busy = false;
+        state.usbWorker = null;
+        sendJson(socket, { type: 'error', message: 'Open TX: ' + result.message });
+        try { worker.stdin.end(); } catch {}
+      }
     }
   });
   worker.stderr.on('data', chunk => console.warn('[LUMEN Open TX]', String(chunk).trim()));
   worker.on('error', error => {
+    if (state.usbWorker !== worker) return;
     state.arming = false;
     state.armed = false;
     state.blackout = true;
     state.latestFrames?.clear();
-    if (state.usbWorker === worker) state.usbWorker = null;
+    state.usbWorker = null;
     sendJson(socket, { type: 'armed', ok: false, disarmed: true, errors: ['Could not start the Windows serial worker: ' + error.message] });
   });
   worker.on('exit', (code, signal) => {
     if (state.usbWorker !== worker) return; // A deliberate disarm already detached this worker.
+    state.arming = false;
     state.armed = false;
     state.blackout = true;
     state.latestFrames?.clear();
