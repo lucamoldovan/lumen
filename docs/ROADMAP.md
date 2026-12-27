@@ -25,6 +25,7 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] Replace inert LIVE beam demo buttons with programmer-connected zoom/focus controls and explicit personality-mapping guidance for gobo/prism channels.
 - [x] Render the active cue sequence as non-interactive status rather than a button with no action.
 - [x] Connect LIVE shutter and strobe channel sliders to programmer values, and replace decorative position encoder readouts with editable coarse pan/tilt DMX values.
+- [x] Present the selected PATCH profile's mode as read-only metadata instead of a one-option selector that implied unsupported mode switching.
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
