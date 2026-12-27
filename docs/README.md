@@ -5,6 +5,7 @@ This directory contains the technical documentation for the LUMEN lighting-contr
 ## Start here
 
 - [Project README](../README.md) — product overview, features, setup instructions and links.
+- [Product vision and UX guidelines](PRODUCT_VISION.md) — mandatory design, workspace, interaction, and implementation standards; read in full before every change.
 - [Engineering audit](AUDIT.md) — implementation review, known risks and current readiness decision.
 - [Roadmap](ROADMAP.md) — implemented capabilities, outstanding work and release gates.
 
@@ -29,6 +30,10 @@ This directory contains the technical documentation for the LUMEN lighting-contr
 LUMEN is one lighting-control application. The browser-based console is its front end. Local Node.js services and workers provide operating-system access for network and serial output; they are supporting runtime components, not separate user-facing applications.
 
 The hosted [Vercel preview](https://lumen-plum.vercel.app) provides the web interface. Physical DMX output requires the local LUMEN runtime on the computer connected to the lighting hardware.
+
+## Mandatory product-design reference
+
+Before every implementation or documentation change that affects LUMEN, read [Product vision and UX guidelines](PRODUCT_VISION.md) in full. Apply it as the product-level acceptance standard throughout implementation, review, and follow-up fixes.
 
 ## Documentation principles
 
