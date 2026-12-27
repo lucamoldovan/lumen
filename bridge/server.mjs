@@ -308,6 +308,8 @@ async function openUsbOutput(socket, state, message) {
   const anotherController = [...clientStates.entries()].some(([otherSocket, otherState]) => otherSocket !== socket && hasActiveOutputLease(otherState));
   if (anotherController) { sendJson(socket, { type: 'armed', ok: false, errors: ['Another LUMEN client already owns physical output; disarm it first'] }); return; }
   state.arming = true;
+  const armRequestId = (state.armRequestId || 0) + 1;
+  state.armRequestId = armRequestId;
   const inventory = await new Promise(resolve => {
     const command = "$items = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\\(COM[0-9]+\\)' } | ForEach-Object { $pnp = [string]$_.PNPDeviceID; [PSCustomObject]@{ name = $_.Name; port = [regex]::Match([string]$_.Name, 'COM[0-9]+').Value; serial = if ($pnp -match '(?:\\\\+|&)([A-Za-z0-9]{4,})\\\\') { $Matches[1] } else { '' }; vendorId = [regex]::Match($pnp, 'VID_([0-9A-F]{4})', 'IgnoreCase').Groups[1].Value; productId = [regex]::Match($pnp, 'PID_([0-9A-F]{4})', 'IgnoreCase').Groups[1].Value; pnpId = $pnp } }); ConvertTo-Json -InputObject $items -Compress";
     const scan = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { windowsHide: true });
@@ -316,6 +318,7 @@ async function openUsbOutput(socket, state, message) {
     scan.on('error', () => { clearTimeout(timer); resolve([]); });
     scan.on('close', code => { clearTimeout(timer); try { resolve(code === 0 ? normalizeUsbSerialInventory(output.trim() ? JSON.parse(output) : []) : []); } catch { resolve([]); } });
   });
+  if (state.armRequestId !== armRequestId || socket.destroyed || !clients.has(socket)) return;
   const selected = inventory.find(device => device.id === message.deviceId);
   if (!selected) { state.arming = false; sendJson(socket, { type: 'armed', ok: false, errors: ['Selected USB adapter is no longer connected; rescan devices'] }); return; }
   if (selected.vendorId !== '0403' || selected.productId !== '6001') { state.arming = false; sendJson(socket, { type: 'armed', ok: false, errors: ['The current Open TX driver only accepts the detected FT232R USB serial adapter'] }); return; }
@@ -336,12 +339,11 @@ async function openUsbOutput(socket, state, message) {
       if (result.type === 'opened') { state.arming = false; state.armed = true; sendJson(socket, { type: 'armed', ok: true, protocol: 'DMX-USB', deviceId: selected.id, deviceName: selected.name, baud: result.baud, framing: result.framing, routes: 1 }); }
       else if (result.type === 'frame-sent') { worker.busy = false; if (worker.pendingFrame) { const pending = worker.pendingFrame; worker.pendingFrame = null; sendUsbFrame(state, pending); } }
       else if (result.type === 'closed') sendJson(socket, { type: 'usb-closed' });
-      else if (result.type === 'error') { state.arming = false; worker.busy = false; sendJson(socket, { type: 'error', message: 'Open TX: ' + result.message }); state.armed = false; if (!worker.busy) { try { worker.stdin.end(); } catch {} } }
+      else if (result.type === 'error') { state.arming = false; state.armed = false; state.blackout = true; state.latestFrames?.clear(); worker.busy = false; sendJson(socket, { type: 'error', message: 'Open TX: ' + result.message }); try { worker.stdin.end(); } catch {} }
     }
   });
   worker.stderr.on('data', chunk => console.warn('[LUMEN Open TX]', String(chunk).trim()));
   worker.on('error', error => {
-    state.arming = false;
     state.arming = false;
     state.armed = false;
     state.blackout = true;
