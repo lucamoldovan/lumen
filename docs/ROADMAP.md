@@ -5,6 +5,8 @@ This document tracks implementation status and release gates. A checked item mea
 ## Console and show workflow
 
 - [x] Browser-based console with a dark, console-first workspace layout.
+- [x] Establish shared black/white/blue interface tokens and consistent active-workspace navigation styling.
+- [x] Show workspace-specific context in the console toolbar for PATCH, LIVE, VISUALIZER, BUSKING, CUES and OUTPUT.
 - [x] Patch and fixture selection workflows.
 - [x] Create, rename and delete fixture groups.
 - [x] Store fixture looks in the Live scene pool.
@@ -18,8 +20,21 @@ This document tracks implementation status and release gates. A checked item mea
 - [x] In-app fixture-group creation dialog.
 - [x] Timeline cue insertion, selection, editing, duplication and deletion.
 - [x] Multiple timeline tracks, clip movement, duration editing and playhead navigation.
-- [ ] Replace remaining prompt/confirm-based scene and cue editing with consistent in-app dialogs.
+- [x] Replace browser-native prompt/confirm interactions with consistent in-app dialogs for scene, cue, group, busking, fixture-personality and physical-output confirmation workflows.
 - [ ] Finish decomposing the React entry workspace into focused feature modules (initial extraction of defaults, scene icon and styles completed).
+- [x] Replace inert LIVE beam demo buttons with programmer-connected zoom/focus controls and explicit personality-mapping guidance for gobo/prism channels.
+- [x] Render the active cue sequence as non-interactive status rather than a button with no action.
+- [x] Connect LIVE shutter and strobe channel sliders to programmer values, and replace decorative position encoder readouts with editable coarse pan/tilt DMX values.
+- [x] Present the selected PATCH profile's mode as read-only metadata instead of a one-option selector that implied unsupported mode switching.
+- [x] Apply a consistent blue interaction/selection hierarchy to active navigation, selected fixtures, groups, presets, executors and keyboard focus states.
+- [x] Gate LIVE strobe and pan/tilt controls on actual attribute mappings in every selected fixture personality; label values as raw DMX rather than degrees.
+- [x] Wire the CUES context-menu EDIT ATTRIBUTES action to focus the selected cue's attribute inspector.
+- [x] Replace static LIVE encoder illustrations with quick sliders and colour controls connected to mapped programmer attributes.
+- [x] Add an SVG phaser preview generated with the same waveform evaluation and step quantisation used by the playback engine.
+- [x] Add group-level BUSKING pan/tilt controls that write to fixture state and disable unless every fixture in the group has a mapped attribute.
+- [x] Align selected fixture and cue states in VISUALIZER and CUES with the shared blue active-state system.
+- [x] Make OUTPUT route configuration controls visibly disabled while physical transmission is armed, and show green live status only for an armed, non-blackout output.
+- [x] Preserve LIVE preset and executor banks at narrower desktop and mobile widths by reflowing them instead of hiding them.
 - [ ] Add scene/cue multi-select, drag-to-copy and keyboard shortcuts.
 - [ ] Add undo/redo coverage for scene and group editing.
 - [ ] Add direct drag-and-drop from the scene pool into the timeline.
