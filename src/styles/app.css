@@ -1690,3 +1690,46 @@ input::placeholder, textarea::placeholder { color: #737f8e; opacity: 1; }
   .effectsSelection { align-items:flex-start; }
   .effectsPhaserPanel { min-width:0; }
 }
+
+
+/* Global corner system — applied consistently across every LUMEN workspace.
+   Keep large containers softly rounded and interactive controls slightly tighter. */
+:where(
+  .panel, .patchDrawer, .patchProfileDrawer, .visualizerInspector,
+  .buskColumn, .cueTimeline, .cueSidePanel, .cueSide, .cueEditorBody,
+  .outputWorkspace .panel, .effectsPhaserPanel, .commandDock,
+  .brandMenu, .brandUpdatePanel, .sceneContextMenu, .cueContextMenu,
+  .buskContextMenu, .groupDialog, .actionDialog, .patchContextMenu,
+  .patchAuditPanel, .patchProfile
+) {
+  border-radius: 8px;
+}
+:where(
+  .phaserPreview, .attr, .encoder, .preset, .exec, .buskPreset,
+  .buskStore, .buskPositionControls, .patchAuditIssue,
+  .outputProtocol, .outputStatusRow, .outputBigStatus,
+  .cueClip, .cueRow, .stageCanvas, .stageElement,
+  .fixtureTile, .sceneSquare, .patchPool, .patchSetup,
+  .patchForm, .patchStatus, .visualizerHeader, .buskingHeader,
+  .buskingInfo, .cueTop, .cueTimelineHead, .outputHeader,
+  .effectsHeader, .sheettools, .commandHead, .commandInput,
+  .commandKeys button, .brandMenuItem, .sceneContextMenu button,
+  .cueContextMenu button, .buskContextMenu button
+) {
+  border-radius: 6px;
+}
+:where(
+  button, .btn, input:not([type="range"]):not([type="color"]),
+  select, textarea, .tab, .viewtabs button, .pill, .meter,
+  .checkbox, .swatch, .chip, .mini, .key, .trackAssign,
+  .dockToggle, .commandInput button, .patchProfileButton,
+  .patchModeValue, .stageRotateHandle
+) {
+  border-radius: 5px;
+}
+:where(input[type="range"]) {
+  border-radius: 999px;
+}
+:where(.tab, .viewtabs button, .btn, button):focus-visible {
+  outline-offset: 2px;
+}
