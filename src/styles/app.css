@@ -1379,7 +1379,7 @@ html, body, #root, .app {
 :where(input:not([type="range"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]), textarea) {
   background: #050608;
 }
-:where(input::placeholder, textarea::placeholder) { color: #737f8e; opacity: 1; }
+input::placeholder, textarea::placeholder { color: #737f8e; opacity: 1; }
 :where(input:disabled, select:disabled, textarea:disabled) {
   color: #727d8a;
   background-color: #080a0d;
@@ -1637,4 +1637,26 @@ html, body, #root, .app {
   .buskingColumns { min-height:420px; }
   .cueTransport { justify-content:flex-start; }
   .outputContent { overflow:auto; }
+}
+
+
+/* Preserve blue primary actions even inside the OUTPUT workspace's black panels. */
+.outputWorkspace .btn.primary,
+.outputWorkspace button.primary,
+.outputWorkspace .outputProtocol.selected {
+  color:#fff !important;
+  background:#102744 !important;
+  border-color:#3987f7 !important;
+}
+.outputWorkspace .btn.primary:hover,
+.outputWorkspace button.primary:hover {
+  background:#1768ce !important;
+}
+.patchWorkspace .btn.primary,
+.visualizerWorkspace .btn.primary,
+.buskingWorkspace .btn.primary,
+.cueWorkspace .btn.primary {
+  color:#fff;
+  background:#1768ce;
+  border-color:#3987f7;
 }
