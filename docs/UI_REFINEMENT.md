@@ -4,7 +4,7 @@ Branch: `ui/console-refinement`
 
 ## Scope
 
-This pass refines the existing React/Electron console UI without replacing the application architecture or changing lighting-engine behaviour. The mandatory product standard is `docs/PRODUCT_VISION.md`.
+This pass refines the existing React/Tauri console UI without replacing the application architecture or changing lighting-engine behaviour. The mandatory product standard is `docs/PRODUCT_VISION.md`.
 
 ## Implemented
 
@@ -43,3 +43,12 @@ Automated lint, unit tests and production build must pass on this branch before 
 - Removed the Phaser control bank from LIVE while retaining the existing Phaser engine state, persistence and animation loop.
 - Restored restrained rounded corners across panels, controls, fixture/scene tiles and menus without changing the black/white/blue palette.
 - Phaser controls remain connected to the existing selected-fixture state and shared lighting engine. Physical output still requires separate commissioning and hardware verification.
+
+
+## Fixture-aware LIVE controls follow-up
+
+- Made the colour selector circular and corrected the pointer-to-hue angle so the selected hue matches the visible wheel segment.
+- LIVE attribute tabs and quick attribute banks are now derived from the mapped attributes shared by the current fixture selection. Position and beam controls are no longer offered when the selected fixture profiles do not define those channels.
+- RGB/RGBW colour controls are shown only when the selected fixture profiles map at least one RGBW colour component.
+- The supplied LS90 profile currently describes channel 11 as "Color / Wheel / Macro" and explicitly marks its function as unresolved. It is intentionally not exposed as a working colour-wheel channel until its DMX slot/value map is confirmed; inventing wheel slot values could send the wrong colours to the fixture.
+- Automated checks and live UI review are still pending for this follow-up. Physical fixture behaviour has not been verified.
