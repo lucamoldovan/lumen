@@ -61,7 +61,7 @@ Automated lint, unit tests and production build must pass on this branch before 
 - Removed the floating command-line dock from PATCH, LIVE and VISUALIZER. Command parsing remains in the application, but these workspaces no longer consume screen area with a command keypad.
 - Added distinct fixture-type silhouettes in the LIVE fixture pool for LED bars, wash fixtures, beam fixtures, spots and moving heads.
 - Added state-connected quick phaser presets: Breathe, Pulse, Chase, Wave and Pan Sweep. These load settings into the existing phaser controls; the operator reviews the settings and explicitly creates the phaser. Attribute choices are filtered against the selected fixture profiles.
-- Matrix / pixel effects are not falsely represented as implemented yet. A proper matrix engine needs per-pixel phase offsets, direction, grouping, and RGB/white segment mapping; it is a separate effect-engine feature rather than a cosmetic preset.
+- Matrix / pixel effects were initially deferred as a separate effect-engine feature; the follow-up implementation is documented below and currently supports mapped repeated RGB pixel segments.
 - VISUALIZER stage rendering and fixture positioning were left unchanged.
 - Automated build and visual acceptance checks remain required before merge.
 
