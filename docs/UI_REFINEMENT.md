@@ -61,16 +61,6 @@ Automated lint, unit tests and production build must pass on this branch before 
 - Removed the floating command-line dock from PATCH, LIVE and VISUALIZER. Command parsing remains in the application, but these workspaces no longer consume screen area with a command keypad.
 - Added distinct fixture-type silhouettes in the LIVE fixture pool for LED bars, wash fixtures, beam fixtures, spots and moving heads.
 - Added state-connected quick phaser presets: Breathe, Pulse, Chase, Wave and Pan Sweep. These load settings into the existing phaser controls; the operator reviews the settings and explicitly creates the phaser. Attribute choices are filtered against the selected fixture profiles.
-- Matrix / pixel effects were initially deferred as a separate effect-engine feature; the follow-up implementation is documented below and currently supports mapped repeated RGB pixel segments.
+- Matrix / pixel effects are not falsely represented as implemented yet. A proper matrix engine needs per-pixel phase offsets, direction, grouping, and RGB/white segment mapping; it is a separate effect-engine feature rather than a cosmetic preset.
 - VISUALIZER stage rendering and fixture positioning were left unchanged.
 - Automated build and visual acceptance checks remain required before merge.
-
-
-## Pixel / matrix effects implementation
-
-- Added a dedicated matrix effect engine that writes per-pixel RGB values through each selected fixture profile's repeated-segment mapping.
-- Added four live matrix modes in EFFECTS: pixel chase, rainbow flow, colour wipe and two-colour gradient, with rate and colour controls.
-- Matrix effects are limited to selected fixtures whose profiles explicitly map repeated RGB pixel segments. Fixtures without those mappings are not modified.
-- Starting a matrix effect stops the regular phaser to prevent the two animation loops from competing for the same selected fixture state. Stopping holds the last pixel values, matching the existing phaser stop behaviour.
-- The engine updates fixture pixel attributes only; DMX output still observes the existing profile validation, operator personality-confirmation gate, and output commissioning requirements.
-- Build, automated tests, UI layout review and physical pixel-fixture output remain to be verified on this branch.
