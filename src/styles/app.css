@@ -1929,3 +1929,34 @@ button.colorWheel:active {
   background: conic-gradient(from 0deg at 50% 50%, #ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg, #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg) !important;
   box-shadow: 0 0 0 2px #3987f7, 0 0 18px #1677ff99 !important;
 }
+
+
+/* Navigation is console typography, not a row of boxed web-app buttons. */
+.top .tabs { gap:20px; align-items:stretch; }
+.top .tabs .tab { border:0!important; border-bottom:2px solid transparent!important; border-radius:0!important; background:transparent!important; box-shadow:none!important; padding:0 2px!important; color:#858d98!important; font-size:10px; font-weight:650; letter-spacing:.075em; }
+.top .tabs .tab:hover { color:#fff!important; background:transparent!important; }
+.top .tabs .tab.active { color:#fff!important; border-bottom-color:#3987f7!important; text-shadow:0 0 12px #3987f755; background:transparent!important; }
+.top .tabs .tab:focus-visible { outline:1px solid #3987f7; outline-offset:-4px; }
+
+/* Compact, vertical patch audit rail. */
+.patchMain { position:relative; padding-right:196px; }
+.patchAuditPanel { position:absolute; z-index:3; top:74px; right:6px; bottom:6px; width:184px; margin:0!important; min-height:0; border-radius:8px; }
+.patchAuditPanel .ph { min-height:34px; padding:0 8px; }
+.patchAuditPanel .ph strong { font-size:9px; }
+.patchAuditPanel .ph .meta { display:none; }
+.patchAuditPanel .pbody { padding:7px; display:flex; flex-direction:column; gap:7px; overflow:auto; }
+.patchAuditSummary { display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:0; padding-bottom:7px; border-bottom:1px solid #242a33; }
+.patchAuditSummary b { font-size:9px; line-height:1.35; }
+.patchAuditSummary span { font-size:9px; }
+.patchAuditIssues { display:flex; flex-direction:column; gap:5px; max-height:none; overflow:auto; }
+.patchAuditIssue { display:flex; flex-direction:column; gap:3px; padding:6px; border:0; border-left:2px solid #4b5563; border-radius:0; background:#080a0d; font-size:9px; }
+.patchAuditIssue b { flex:auto; font-size:8px; }
+.patchAuditIssue span { font-size:9px; line-height:1.35; overflow-wrap:anywhere; }
+.patchAuditPanel .pbody > small { font-size:8px; line-height:1.35; color:#858e9a; }
+.fixtureTypeIcon { display:grid; place-items:center; width:42px; height:42px; margin:5px auto 8px; border:1px solid #3b4654; border-radius:12px; background:#080a0d; color:#e7edf5; font-size:24px; line-height:1; box-shadow:0 0 12px #3987f71a; }
+.fixtureTypeIcon.bar { width:52px; height:25px; border-radius:5px; font-size:22px; }
+.fixtureTypeIcon.wash { border-radius:50%; box-shadow:0 0 15px #3987f733,inset 0 0 0 5px #171d25; }
+.fixtureTypeIcon.beam { transform:rotate(45deg); border-radius:5px; }
+.fixtureTypeIcon.spot { border-radius:50%; border-width:3px; }
+.fixtureTypeIcon.moving { border-radius:50% 50% 9px 9px; }
+@media(max-width:1050px) { .patchMain { padding-right:0; } .patchAuditPanel { position:static; width:auto; margin:8px!important; max-height:190px; } .patchAuditPanel .pbody { display:block; } .patchAuditSummary { flex-direction:row; flex-wrap:wrap; } }
