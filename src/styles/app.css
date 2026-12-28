@@ -1881,3 +1881,51 @@ button.colorWheel:focus-visible,
 button.colorWheel:active {
   background: conic-gradient(#ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000) !important;
 }
+
+
+/* Round, correctly oriented colour selector. This is the one intentional
+   spectral surface in the otherwise monochrome console. */
+.colorWheelRow .colorWheel {
+  width: min(112px, 100%);
+  aspect-ratio: 1;
+  height: auto;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 50% !important;
+  clip-path: circle(50%);
+  position: relative;
+  display: block;
+  background: conic-gradient(from 0deg at 50% 50%, #ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg, #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg) !important;
+  border: 2px solid #252525 !important;
+  box-shadow: 0 0 0 2px #3987f7, 0 0 14px #1677ff55 !important;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+.colorWheelRow .colorWheel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0000 0%, #0000 42%, #00000018 100%) !important;
+  pointer-events: none;
+}
+.colorWheelRow .colorWheel::after {
+  content: "";
+  position: absolute;
+  width: 22%;
+  height: 22%;
+  left: 39%;
+  top: 39%;
+  border-radius: 50%;
+  background: #000 !important;
+  border: 1px solid #777 !important;
+  pointer-events: none;
+}
+.colorWheelRow .colorWheel span { display:none; }
+.colorWheelRow .colorWheel:hover,
+.colorWheelRow .colorWheel:focus-visible,
+.colorWheelRow .colorWheel:active {
+  border-radius: 50% !important;
+  background: conic-gradient(from 0deg at 50% 50%, #ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg, #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg) !important;
+  box-shadow: 0 0 0 2px #3987f7, 0 0 18px #1677ff99 !important;
+}
