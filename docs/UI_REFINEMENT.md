@@ -52,3 +52,15 @@ Automated lint, unit tests and production build must pass on this branch before 
 - RGB/RGBW colour controls are shown only when the selected fixture profiles map at least one RGBW colour component.
 - The supplied LS90 profile currently describes channel 11 as "Color / Wheel / Macro" and explicitly marks its function as unresolved. It is intentionally not exposed as a working colour-wheel channel until its DMX slot/value map is confirmed; inventing wheel slot values could send the wrong colours to the fixture.
 - Automated checks and live UI review are still pending for this follow-up. Physical fixture behaviour has not been verified.
+
+
+## Navigation, patch audit and LIVE / EFFECTS refinement
+
+- Removed boxed button styling from the top-level workspace navigation. Navigation now uses clean text labels with a restrained active underline.
+- Reworked PATCH AUDIT into a narrow vertical rail on the right, with compact vertically stacked status and issue entries. At narrower widths it returns to a compact full-width panel to preserve usability.
+- Removed the floating command-line dock from PATCH, LIVE and VISUALIZER. Command parsing remains in the application, but these workspaces no longer consume screen area with a command keypad.
+- Added distinct fixture-type silhouettes in the LIVE fixture pool for LED bars, wash fixtures, beam fixtures, spots and moving heads.
+- Added state-connected quick phaser presets: Breathe, Pulse, Chase, Wave and Pan Sweep. These load settings into the existing phaser controls; the operator reviews the settings and explicitly creates the phaser. Attribute choices are filtered against the selected fixture profiles.
+- Matrix / pixel effects are not falsely represented as implemented yet. A proper matrix engine needs per-pixel phase offsets, direction, grouping, and RGB/white segment mapping; it is a separate effect-engine feature rather than a cosmetic preset.
+- VISUALIZER stage rendering and fixture positioning were left unchanged.
+- Automated build and visual acceptance checks remain required before merge.
