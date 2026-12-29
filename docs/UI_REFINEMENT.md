@@ -69,3 +69,12 @@ Automated lint, unit tests and production build must pass on this branch before 
 
 - Removed the Patch Audit panel from PATCH rather than retaining it as a compact rail.
 - Removed the unused audit import and obsolete Patch Audit styling. Fixture patching, profile details, address management, and fixture channel information remain available.
+
+
+## LIVE attribute snapshots and moving-head controls
+
+- Added named STORE SNAPSHOT actions to the fixture-aware LIVE attribute banks. Snapshots retain each selected fixture's mapped attribute values and fixture personality, then recall values to matching selected fixtures through both fixture state and programmer state.
+- Added dedicated Color Wheel and Movement preset banks when the selected fixture personalities map those attributes.
+- Expanded Beam controls to include mapped shutter and strobe attributes alongside zoom, focus, iris, frost, prism and prism rotation.
+- Gobo snapshots include mapped gobo selection, rotation and shake attributes. Named wheel slots continue to use only value ranges defined by the fixture profile; otherwise the controls remain raw DMX values.
+- The supplied LS90 personality still has unresolved multifunction channels, including the described colour-wheel channel. No channel assignment or slot values were guessed. Map that channel in the fixture personality only after confirming the fixture's DMX chart.
