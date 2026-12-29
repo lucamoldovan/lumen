@@ -10,7 +10,7 @@ This pass refines the existing React/Tauri console UI without replacing the appl
 
 - Standardised the application environment on neutral black, with charcoal panel separation, white information text, restrained grey dividers and blue active/focus states.
 - Applied dark native form-control colour schemes, black select option lists, and dark styling for brand, scene, cue, busking, fixture-library and confirmation menus.
-- Rebalanced PATCH so the fixture table gets the primary working area and the audit remains visible in a compact, independently scrollable region.
+- Kept PATCH focused on fixture-library access, fixture patching, address management, and channel information; the Patch Audit panel has been removed.
 - Refined LIVE fixture, scene, programmer, quick-control, preset and command-line surfaces while retaining existing state-connected controls.
 - Aligned VISUALIZER, BUSKING, CUES and OUTPUT panel surfaces and controls with the same black/white/blue system.
 - Added responsive reflow rules for narrower desktop and mobile widths so secondary controls are reorganised rather than simply hidden.
@@ -30,7 +30,7 @@ Automated lint, unit tests and production build must pass on this branch before 
 - [x] Black-based styling applied consistently to all six workspaces.
 - [x] Native selects and form controls use dark colour schemes.
 - [x] Context menus and dialogs use black surfaces.
-- [x] PATCH audit list remains scrollable while consuming less screen space.
+- [x] PATCH Audit panel and its dedicated styling have been removed.
 - [x] Responsive layout rules preserve access to secondary panels.
 - [ ] CI lint, tests and production build pass on this exact branch head.
 - [ ] Operator review confirms no clipping, overlap or unreadable controls at target window sizes.
@@ -54,13 +54,18 @@ Automated lint, unit tests and production build must pass on this branch before 
 - Automated checks and live UI review are still pending for this follow-up. Physical fixture behaviour has not been verified.
 
 
-## Navigation, patch audit and LIVE / EFFECTS refinement
+## Navigation and LIVE / EFFECTS refinement
 
 - Removed boxed button styling from the top-level workspace navigation. Navigation now uses clean text labels with a restrained active underline.
-- Reworked PATCH AUDIT into a narrow vertical rail on the right, with compact vertically stacked status and issue entries. At narrower widths it returns to a compact full-width panel to preserve usability.
 - Removed the floating command-line dock from PATCH, LIVE and VISUALIZER. Command parsing remains in the application, but these workspaces no longer consume screen area with a command keypad.
 - Added distinct fixture-type silhouettes in the LIVE fixture pool for LED bars, wash fixtures, beam fixtures, spots and moving heads.
 - Added state-connected quick phaser presets: Breathe, Pulse, Chase, Wave and Pan Sweep. These load settings into the existing phaser controls; the operator reviews the settings and explicitly creates the phaser. Attribute choices are filtered against the selected fixture profiles.
 - Matrix / pixel effects are not falsely represented as implemented yet. A proper matrix engine needs per-pixel phase offsets, direction, grouping, and RGB/white segment mapping; it is a separate effect-engine feature rather than a cosmetic preset.
 - VISUALIZER stage rendering and fixture positioning were left unchanged.
 - Automated build and visual acceptance checks remain required before merge.
+
+
+## Patch workspace cleanup
+
+- Removed the Patch Audit panel from PATCH rather than retaining it as a compact rail.
+- Removed the unused audit import and obsolete Patch Audit styling. Fixture patching, profile details, address management, and fixture channel information remain available.
