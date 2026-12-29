@@ -124,7 +124,7 @@ export const LOCAL_SHOW_PROFILES = [
   }),
 ];
 
-export const PROFILE_ATTRIBUTES = new Set(['dim', 'pan', 'tilt', 'red', 'green', 'blue', 'white', 'amber', 'uv', 'shutter', 'strobe', 'zoom', 'focus', 'gobo', 'prism']);
+export const PROFILE_ATTRIBUTES = new Set(['dim', 'pan', 'tilt', 'red', 'green', 'blue', 'white', 'amber', 'uv', 'shutter', 'strobe', 'zoom', 'focus', 'gobo', 'prism', 'cyan', 'magenta', 'yellow', 'colorWheel', 'colorMacro', 'iris', 'frost', 'goboRotation', 'goboShake', 'prismRotation', 'panSpeed', 'tiltSpeed', 'movementSpeed', 'macro', 'lampControl', 'reset', 'custom']);
 const isProfileAttribute = name => PROFILE_ATTRIBUTES.has(name) || /^pixel\d+(Red|Green|Blue|White|Amber|Uv)$/.test(name);
 
 export function validateProfile(profile) {
