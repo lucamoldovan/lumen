@@ -56,22 +56,33 @@ export default function App(){
   const keys=liveOpenKeysRef.current;
   if(!keys.length)return;
   const left=184,top=92,gap=10;
-  const width=Math.max(300,window.innerWidth-left-20);
-  const height=Math.max(220,window.innerHeight-top-44);
-  const columns=keys.length===1?1:2;
-  const rows=Math.ceil(keys.length/columns);
-  const cellWidth=(width-gap*(columns-1))/columns;
-  const cellHeight=(height-gap*(rows-1))/rows;
+  const availableWidth=Math.max(520,window.innerWidth-left-20);
+  const availableHeight=Math.max(360,window.innerHeight-top-44);
+  const wideWidth=Math.max(300,(availableWidth-gap)*.66);
+  const narrowWidth=Math.max(220,availableWidth-gap-wideWidth);
+  const rowHeight=(availableHeight-gap)/2;
+  const full={left,top,width:availableWidth,height:availableHeight};
   const next={};
-  keys.forEach((key,index)=>{
-   const row=Math.floor(index/columns),column=index%columns;
-   next[key]={
-    left:left+column*(cellWidth+gap),
-    top:top+row*(cellHeight+gap),
-    width:keys.length===3&&index===2?width:cellWidth,
-    height:cellHeight
-   };
-  });
+  if(keys.length===1){
+   next[keys[0]]={...full};
+  }else if(keys.length===2){
+   const wideKey=keys.find(key=>key==='visualizer'||key==='programmer')||keys[0];
+   const narrowKey=keys.find(key=>key!==wideKey);
+   next[wideKey]={left,top,width:wideWidth,height:availableHeight};
+   next[narrowKey]={left:left+wideWidth+gap,top,width:narrowWidth,height:availableHeight};
+  }else if(keys.length===3){
+   const wideKey=keys.find(key=>key==='visualizer'||key==='programmer')||keys[0];
+   const narrowKey=keys.find(key=>key!==wideKey);
+   const bottomKey=keys.find(key=>key!==wideKey&&key!==narrowKey);
+   next[wideKey]={left,top,width:wideWidth,height:rowHeight};
+   next[narrowKey]={left:left+wideWidth+gap,top,width:narrowWidth,height:rowHeight};
+   next[bottomKey]={left,top:top+rowHeight+gap,width:availableWidth,height:rowHeight};
+  }else{
+   next.visualizer={left,top,width:wideWidth,height:rowHeight};
+   next.effects={left:left+wideWidth+gap,top,width:narrowWidth,height:rowHeight};
+   next.programmer={left,top:top+rowHeight+gap,width:wideWidth,height:rowHeight};
+   next.presets={left:left+wideWidth+gap,top:top+rowHeight+gap,width:narrowWidth,height:rowHeight};
+  }
   setLivePanelRects(current=>({...current,...next}));
  },[liveVisualizerOpen,liveEffectsOpen,liveProgrammerOpen,livePresetsOpen]);
  const livePanelIntersects=(a,b)=>a.left<b.left+b.width&&a.left+a.width>b.left&&a.top<b.top+b.height&&a.top+a.height>b.top;
