@@ -183,3 +183,15 @@ The LIVE programmer now exposes a compact changed-value sheet below the attribut
 ## Implemented PATCH operator actions
 
 PATCH now exposes a compact summary for patched universes, known channel slots and unconfirmed personalities. Multi-selected fixtures can be assigned to an existing fixture group in one operation or selected together in VISUALIZER for visual locating. These actions update the existing show fixture state; the summary deliberately labels channel usage as known slots and does not treat unknown personalities as zero-footprint fixtures.
+
+
+## LIVE console cohesion pass
+
+- Reworked fixture-sheet tiles into flat console pool cells rather than individual rounded cards. Each cell now presents a stable fixture number, family silhouette, name, universe/address, colour marker and dimmer level bar/readout.
+- Added a compact fixture-sheet selection summary for selected, visible and patched counts.
+- Aligned fixture groups, fixture and scene pools, programmer banks and preset pools around shared flat surfaces, restrained dividers and consistent active/selected states.
+- Standardised LIVE attribute-bank spacing, value typography, slider treatment and tab selection so different attribute families read as one console system while retaining their mapped controls.
+- Kept programmer values grouped by fixture with compact attribute chips and individual clear actions.
+- Kept scene and preset pools as dense executor-style grids, not nested dashboard cards.
+- Added responsive fixture-pool column adjustments for narrower workspaces.
+- This is a presentation and layout pass; fixture selection, programmer updates, preset recall/store and scene recall continue to use existing application state and handlers.
