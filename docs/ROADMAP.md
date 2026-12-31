@@ -120,3 +120,34 @@ This document tracks implementation status and release gates. A checked item mea
 5. **Show readiness:** a full rehearsal is completed with a known-good show backup and a tested emergency blackout procedure.
 
 Do not skip a release gate because the interface looks complete or a network/serial socket reports a successful write.
+
+
+## Full engineering audit follow-up — 2026-12-31
+
+- [x] Confirm the current console refinement branch is the base for follow-up engineering work.
+- [x] Review the product contract, architecture, engine, fixture profiles, programmer, playback, phaser, output safety and workspace audit.
+- [x] Harden DMX composition against malformed fixture entries and invalid explicit universe values.
+- [x] Add regression coverage for malformed fixture entries and non-finite Grand Master inputs.
+- [ ] Run GitHub Actions on this branch and resolve any lint/test/build failures.
+- [ ] Add mocked end-to-end operator workflows for patch, programmer, cue store/recall/release, effects and output blackout.
+- [ ] Decompose the 150 KB App component into workspace-level components and hooks without changing the product design or engine semantics.
+- [ ] Implement a complete and documented per-attribute playback resolution model, including independent priority layers and robust release transitions.
+- [ ] Add multi-break fixture output as independently routed break records with validation and test coverage.
+- [ ] Add structured output health, interface binding, heartbeat/backpressure and fault-injection tests.
+- [ ] Add fixture-personality verification workflow tied to exact manufacturer/model/mode and evidence; keep uncertain personalities blocked from physical output.
+- [ ] Perform Windows installer, UI sizing, and physical DMX commissioning on a monitor and one non-critical fixture.
+
+This checklist distinguishes implemented software from items that still require automated CI, UI review or physical hardware verification.
+
+
+## Professional console interface refinement — 2026-12-31
+
+- [x] Re-read and follow the mandatory product vision before UI changes.
+- [x] Establish a consistent black console surface system, compact panel headers, restrained borders, tabular value styling, blue selection/focus states and consistent control geometry.
+- [x] Reduce decorative glow and nested-card styling while retaining the existing workspace identity and colour wheel.
+- [x] Audit PATCH, LIVE, EFFECTS, VISUALIZER, BUSKING, CUES and OUTPUT; record practical additions, moves and removals in `docs/INTERFACE_REFINEMENT.md`.
+- [ ] Replace hard-coded show/session header metadata with actual show data.
+- [ ] Add operator workflow tests before decomposing the main React component.
+- [ ] Refactor the monolithic app into workspace-level components while preserving show compatibility and output safety.
+- [ ] Implement the highest-value workflow additions in the order documented by the interface audit.
+- [ ] Review the new visual system at multiple desktop sizes and high-DPI scaling; verify no overlap or clipped controls.
