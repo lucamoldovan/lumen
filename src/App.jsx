@@ -58,8 +58,8 @@ export default function App(){
   const left=184,top=92,gap=10;
   const availableWidth=Math.max(520,window.innerWidth-left-20);
   const availableHeight=Math.max(360,window.innerHeight-top-44);
-  const wideWidth=Math.max(300,(availableWidth-gap)*.66);
-  const narrowWidth=Math.max(220,availableWidth-gap-wideWidth);
+  const wideWidth=Math.max(220,Math.min((availableWidth-gap)*.66,availableWidth-gap-220));
+  const narrowWidth=availableWidth-gap-wideWidth;
   const rowHeight=(availableHeight-gap)/2;
   const full={left,top,width:availableWidth,height:availableHeight};
   const next={};
