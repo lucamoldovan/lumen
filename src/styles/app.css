@@ -2948,3 +2948,20 @@ input[type="range"] { accent-color:var(--lumen-blue); }
     flex-direction:column;
   }
 }
+
+.liveMiniBeam {
+  position:absolute;
+  z-index:-1;
+  left:50%;
+  bottom:50%;
+  width:clamp(22px,4.2vw,58px);
+  height:clamp(46px,8vw,112px);
+  transform-origin:50% 100%;
+  background:color-mix(in srgb,var(--fixture-color),transparent 64%);
+  border:1px solid color-mix(in srgb,var(--fixture-color),transparent 28%);
+  clip-path:polygon(47% 100%,53% 100%,100% 0,0 0);
+  pointer-events:none;
+}
+.liveMiniFixture { isolation:isolate; }
+.liveMiniFixture i { position:relative; z-index:2; }
+.liveMiniFixture small { position:relative; z-index:3; }
