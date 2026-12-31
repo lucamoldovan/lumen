@@ -45,6 +45,35 @@ export default function App(){
  const livePanelGesture=useRef(null);
  const livePanelRectsRef=useRef(livePanelRects);
  livePanelRectsRef.current=livePanelRects;
+ const liveOpenKeysRef=useRef([]);
+ liveOpenKeysRef.current=[
+  liveVisualizerOpen&&'visualizer',
+  liveEffectsOpen&&'effects',
+  liveProgrammerOpen&&'programmer',
+  livePresetsOpen&&'presets'
+ ].filter(Boolean);
+ useEffect(()=>{
+  const keys=liveOpenKeysRef.current;
+  if(!keys.length)return;
+  const left=184,top=92,gap=10;
+  const width=Math.max(300,window.innerWidth-left-20);
+  const height=Math.max(220,window.innerHeight-top-44);
+  const columns=keys.length===1?1:2;
+  const rows=Math.ceil(keys.length/columns);
+  const cellWidth=(width-gap*(columns-1))/columns;
+  const cellHeight=(height-gap*(rows-1))/rows;
+  const next={};
+  keys.forEach((key,index)=>{
+   const row=Math.floor(index/columns),column=index%columns;
+   next[key]={
+    left:left+column*(cellWidth+gap),
+    top:top+row*(cellHeight+gap),
+    width:keys.length===3&&index===2?width:cellWidth,
+    height:cellHeight
+   };
+  });
+  setLivePanelRects(current=>({...current,...next}));
+ },[liveVisualizerOpen,liveEffectsOpen,liveProgrammerOpen,livePresetsOpen]);
  const livePanelIntersects=(a,b)=>a.left<b.left+b.width&&a.left+a.width>b.left&&a.top<b.top+b.height&&a.top+a.height>b.top;
  const startLivePanelGesture=(event,key,mode='move')=>{
   if(event.button!==0||event.target.closest('button,input,select,textarea'))return;
@@ -61,7 +90,7 @@ export default function App(){
     const candidate=gesture.mode==='resize'
      ?{...source,width:Math.max(280,Math.min(window.innerWidth-source.left,source.width+dx)),height:Math.max(180,Math.min(window.innerHeight-source.top,source.height+dy))}
      :{...source,left:Math.max(0,Math.min(window.innerWidth-source.width,source.left+dx)),top:Math.max(70,Math.min(window.innerHeight-source.height,source.top+dy))};
-    const blocked=Object.entries(current).some(([otherKey,otherRect])=>otherKey!==gesture.key&&livePanelIntersects(candidate,otherRect));
+    const blocked=liveOpenKeysRef.current.some(otherKey=>otherKey!==gesture.key&&livePanelIntersects(candidate,current[otherKey]));
     return blocked?current:{...current,[gesture.key]:candidate};
    });
   };
