@@ -1,5 +1,6 @@
 import { GENERIC_PROFILES, LOCAL_SHOW_PROFILES, getProfile, validateProfile } from './fixtureProfiles.js';
 import { validatePhaser } from './phaser.js';
+import { validateEffect } from './effectsEngine.js';
 import { validateMidiBinding } from './midi.js';
 import { validateOscBinding } from './osc.js';
 import { validateOutputConfig } from './outputSafety.js';
@@ -8,7 +9,7 @@ const STORAGE_KEY = 'lumen.show.v1';
 const SCHEMA_VERSION = 2;
 
 export function createShowSnapshot(data = {}) {
-  return { schemaVersion: SCHEMA_VERSION, app: 'LUMEN', savedAt: new Date().toISOString(), fixtures: data.fixtures || [], scenes: data.scenes || [], fixtureGroups: [...new Set([...(data.fixtureGroups || []), ...(data.fixtures || []).map(fixture => fixture.group).filter(Boolean)])], cues: data.cues || [], cueTracks: Math.max(1, Number(data.cueTracks) || 1, Math.max(0, ...(data.cues || []).map(cue => Number(cue.track || 0) + 1))), attributePresets: data.attributePresets || [], midiBindings: data.midiBindings || [], oscBindings: data.oscBindings || [], buskPresets: data.buskPresets || [], buskManualColumns: data.buskManualColumns || [], customProfiles: data.customProfiles || [], phasers: data.phasers || [], output: data.output || {}, layouts: data.layouts || {} };
+  return { schemaVersion: SCHEMA_VERSION, app: 'LUMEN', savedAt: new Date().toISOString(), fixtures: data.fixtures || [], scenes: data.scenes || [], fixtureGroups: [...new Set([...(data.fixtureGroups || []), ...(data.fixtures || []).map(fixture => fixture.group).filter(Boolean)])], cues: data.cues || [], cueTracks: Math.max(1, Number(data.cueTracks) || 1, Math.max(0, ...(data.cues || []).map(cue => Number(cue.track || 0) + 1))), attributePresets: data.attributePresets || [], midiBindings: data.midiBindings || [], oscBindings: data.oscBindings || [], buskPresets: data.buskPresets || [], buskManualColumns: data.buskManualColumns || [], customProfiles: data.customProfiles || [], phasers: data.phasers || [], effects: data.effects || [], output: data.output || {}, layouts: data.layouts || {} };
 }
 
 export function validateShowSnapshot(snapshot) {
@@ -27,7 +28,7 @@ export function validateShowSnapshot(snapshot) {
   }
   if (snapshot.cueTracks !== undefined && (!Number.isInteger(snapshot.cueTracks) || snapshot.cueTracks < 1 || snapshot.cueTracks > 128)) return { valid: false, errors: ['Cue track count must be an integer from 1 to 128'] };
   const ids = new Set(), profileIds = new Set([...GENERIC_PROFILES, ...LOCAL_SHOW_PROFILES].map(profile => profile.id)), occupied = new Map();
-  for (const key of ['cues', 'attributePresets', 'midiBindings', 'oscBindings', 'buskPresets', 'buskManualColumns', 'customProfiles', 'phasers']) if (snapshot[key] !== undefined && !Array.isArray(snapshot[key])) errors.push(`${key} must be an array`);
+  for (const key of ['cues', 'attributePresets', 'midiBindings', 'oscBindings', 'buskPresets', 'buskManualColumns', 'customProfiles', 'phasers', 'effects']) if (snapshot[key] !== undefined && !Array.isArray(snapshot[key])) errors.push(`${key} must be an array`);
   for (const fixture of snapshot.fixtures) {
     if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) { errors.push('A fixture record is malformed'); continue; }
     const id = Number(fixture.id), universe = Number(fixture.uni), address = Number(fixture.addr);
@@ -72,6 +73,7 @@ export function validateShowSnapshot(snapshot) {
   }
   if (snapshot.phasers !== undefined && !Array.isArray(snapshot.phasers)) errors.push('Phasers must be an array');
   for (const phaser of Array.isArray(snapshot.phasers) ? snapshot.phasers : []) errors.push(...validatePhaser(phaser).map(message => `Phaser ${phaser?.name || phaser?.id || ''}: ${message}`));
+  for (const effect of Array.isArray(snapshot.effects) ? snapshot.effects : []) errors.push(...validateEffect(effect).map(message => `Effect ${effect?.name || effect?.id || ''}: ${message}`));
   const midiIds = new Set();
   for (const binding of Array.isArray(snapshot.midiBindings) ? snapshot.midiBindings : []) {
     for (const message of validateMidiBinding(binding)) errors.push('MIDI binding: ' + message);
