@@ -1,0 +1,180 @@
+# LUMEN interface refinement — workspace audit and operator workflow
+
+**Base:** `ui/console-refinement`  
+**Working branch:** `work/full-engine-audit-and-hardening`  
+**Design contract:** `docs/PRODUCT_VISION.md`
+
+## Direction
+
+The target is a purpose-built lighting console, not a generic dark SaaS dashboard. Keep the existing black / white / blue identity, but replace decorative glow and nested rounded cards with a precise hierarchy: stable top navigation, compact context/status bars, dense work surfaces, aligned tables, consistent encoders, and restrained active-state colour.
+
+The latest stylesheet pass establishes shared surface, border, typography, focus, selection, spacing and control tokens across the existing workspaces. It intentionally does not replace the React application or invent functionality disconnected from engine state.
+
+## Global shell
+
+### Keep
+- Persistent workspace navigation and the always-visible Grand Master.
+- Show import/export/save and fullscreen capability.
+- The command entry and keyboard keypad, because they support console-style operation.
+- Clear selection and programmer state.
+
+### Improve next
+- Replace the hard-coded “LIVE SESSION / SESSION 01” header copy with actual show/session metadata from the loaded show model.
+- Group save, import and export under a compact Show/File menu; keep Save and dirty/unsaved state visible.
+- Add a compact transport/bridge health indicator with explicit states: simulation, disconnected, connected, armed, blackout and fault. Do not equate bridge connection with physical DMX confirmation.
+- Show the current workspace and selected fixture count consistently.
+- Add shortcut hints to high-frequency actions and make keyboard focus visible.
+
+### Remove or reduce
+- Decorative glow on ordinary buttons and panels; reserve blue for active, selected, focused and keyboard-target states.
+- Large rounded nested containers and repeated panel borders.
+- Redundant workspace subtitles where the panel title already makes the function clear.
+- Any status label that reports a hardware state not established by the transport.
+
+## PATCH
+
+### Keep
+Fixture library, fixture builder, patch table/grid, group assignment, profile import/export, MVR import/export and address editing.
+
+### Add
+1. Searchable fixture-library categories and recent/favourite personalities.
+2. A compact patch summary: fixture count, universe count, used slots, free slots and overlap count.
+3. Per-fixture personality evidence state: verified against exact manufacturer/model/mode, user-confirmed but unverified, or incomplete.
+4. Inline channel map preview and a clear “visual only / physical output blocked” state for unresolved profiles.
+5. Multi-select operations for universe, address offset, group and personality replacement, each with collision preview.
+6. A quick “locate fixture” action that identifies a selected fixture in the visualizer without changing its live output.
+
+### Move / reduce
+- Keep deep profile editing in the Fixture Builder, not in the everyday patch table.
+- Keep diagnostics and patch integrity detail in a collapsible inspector, not as a separate patch-audit workspace.
+- Do not show ambiguous channel guesses as verified personality data.
+
+## LIVE
+
+### Keep
+Fixture groups, fixture selection, programmer, colour wheel, position, beam/movement attributes, palettes, presets, scene actions and command entry.
+
+### Add
+1. A clear attribute-family switcher: Intensity, Position, Colour, Beam, Gobo, Control and Custom.
+2. Context-aware encoders that display the actual mapped attribute, value range, coarse/fine resolution and raw DMX value where useful.
+3. A programmer sheet listing only changed attributes, with per-attribute clear and global clear.
+4. A compact selection summary showing fixture count, mixed values and profile compatibility.
+5. Direct store/update preset actions from current programmer values.
+6. Keyboard nudging and fine/coarse encoder adjustment.
+
+### Move / reduce
+- Keep phaser construction in EFFECTS; show only running effect status and quick stop/clear actions in LIVE.
+- Avoid showing controls for attributes that are not mapped by the selected fixtures.
+- Do not duplicate the full fixture personality channel chart in the live programmer.
+
+## EFFECTS
+
+### Keep
+The current state-connected phaser controls and waveform preview.
+
+### Add
+1. Multiple simultaneous effect instances with named effects and clear running/stopped states.
+2. Per-effect fixture target and attribute selection.
+3. Per-step values, phase offset, spread, direction, rate and width where supported by the engine.
+4. A compact effect list with edit, duplicate, stop and delete actions.
+5. A live output-value readout so the preview can be checked against actual engine values.
+
+### Move / reduce
+- Keep routine playback triggers in BUSKING; EFFECTS is for authoring and tuning.
+- Do not display waveform settings that are not yet implemented by the engine.
+
+## VISUALIZER
+
+### Keep
+The stage canvas, fixture placement, stage dimensions, fixture identity and selection feedback.
+
+### Add
+1. Pan/tilt beam direction and approximate beam footprint when fixture data supports it.
+2. Layer visibility and lock controls for truss, riser, stage and fixture layers.
+3. Snap/grid, align, distribute and multi-select movement.
+4. Fixture locate/identify with a clear distinction between visual identification and physical locate.
+5. Zoom-to-fit, zoom percentage, pan and saved stage views.
+
+### Move / reduce
+- Keep the stage as the dominant surface; avoid putting programmer encoders here.
+- Use one compact inspector for selected stage objects rather than multiple floating cards.
+
+## BUSKING
+
+### Keep
+Group columns, colour presets, manual columns, fast combined looks and immediate active feedback.
+
+### Add
+1. A configurable executor grid with page/bank selection.
+2. Dedicated position, beam and effect trigger rows alongside colour looks.
+3. Momentary flash, latch/toggle and release behaviour with clear state labels.
+4. Per-executor release time and priority display.
+5. A compact performance status row for BPM/tap tempo and active playbacks.
+6. Save and recall busking layouts as part of the show file.
+
+### Move / reduce
+- Keep fixture group creation in PATCH/LIVE; BUSKING should consume the groups rather than become a second patch editor.
+- Avoid auto-generating a large colour shelf in every group when the operator has configured a smaller set of show-specific presets.
+
+## CUES
+
+### Keep
+Cue list, timeline, tracks, cue timing, attribute editing, sequence organisation, GO, back and release.
+
+### Add
+1. Dedicated playback/executor rows with current cue, next cue, fade progress and playback master.
+2. Per-cue delay, fade-in, fade-out, tracking state and priority in a compact inspector.
+3. Cue update from programmer, merge/overwrite choice and clear confirmation.
+4. Sequence-level GO/back/stop and a clear distinction between cue selection and cue playback.
+5. A cue status/history log and safe recovery after an interrupted timeline.
+6. A clear view of tracked versus explicitly stored fixture attributes.
+
+### Move / reduce
+- Separate timeline editing tools from live playback transport so accidental drags do not trigger performance actions.
+- Keep MIDI/OSC binding configuration in OUTPUT; expose only binding feedback in CUES.
+- Do not repeat cue metadata in multiple side panels.
+
+## OUTPUT
+
+### Keep
+Art-Net/sACN routing, local bridge connection, USB device area, universe monitoring, MIDI, OSC, RDM discovery and safety controls.
+
+### Add
+1. A transport health panel with last frame time, frame rate, dropped/error count and last fault.
+2. Explicit network interface binding and a visible selected NIC/IP once implemented.
+3. A universe monitor with 512-slot view, activity indicators and dimmer-channel highlighting.
+4. A USB discovery list with vendor/product identifiers, driver, serial port and protocol compatibility state.
+5. A guided commissioning flow: simulation → loopback → DMX monitor → one fixture → full rig.
+6. A visible output lease/owner state and watchdog countdown.
+7. RDM capability labels distinguishing discovery/read-only support from GET/SET/RDMnet.
+
+### Move / reduce
+- Keep protocol routing and device configuration in OUTPUT; keep everyday cue and busking actions out of it.
+- Do not show a generic “connected” state as proof that fixtures are receiving valid DMX.
+- Keep advanced diagnostics in a dedicated subview, not mixed into basic routing controls.
+
+## Engineering sequence
+
+1. Shared visual tokens and console chrome — first pass implemented in `src/styles/app.css`.
+2. UI interaction tests for patch, programmer, cue and output workflows.
+3. Refactor `App.jsx` into workspace components without changing behaviour.
+4. Improve LIVE attribute families and programmer clarity.
+5. Improve CUES playback/executor model.
+6. Improve BUSKING executor layouts.
+7. Improve OUTPUT health and commissioning.
+8. Add Visualizer scene editing tools and multi-effect authoring.
+9. Verify all workspaces at normal desktop, compact desktop and high-DPI sizes.
+
+## Acceptance checks
+
+- Every visible control has a working action or is visibly disabled with an explanation.
+- No panel overlaps, clips critical controls or hides the current output/safety state.
+- The operator can identify selected fixtures, programmer changes, active playback and output status at a glance.
+- Black remains dominant; blue indicates interaction/state; status colours are reserved for real warnings and faults.
+- Existing show files, fixtures, cues, profiles and hardware safety semantics remain compatible.
+- CI, UI tests and production build pass before merge; hardware claims require physical commissioning.
+
+
+## Implemented LIVE programmer sheet
+
+The LIVE programmer now exposes a compact changed-value sheet below the attribute banks. It groups active values by fixture, shows each programmed attribute and value, supports clearing a single attribute without discarding the fixture's other programmer values, and provides a global clear action. This is a programmer-state operation; it does not claim to restore fixture output values. The underlying programmer helper keeps undo history when one attribute is cleared.
