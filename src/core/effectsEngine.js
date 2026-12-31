@@ -46,7 +46,7 @@ export function evaluateEffect(effect, elapsedSeconds, fixtureIndex = 0, fixture
   switch (effect.type) {
     case 'CHASE':
     case 'PIXEL_CHASE': wave = position < effect.width ? 1 : 0; break;
-    case 'PIXEL_WAVE': wave = (Math.sin((time - ((pixelIndex ?? fixtureIndex) / Math.max(1, effect.pixelCount))) * Math.PI * 2) + 1) / 2; break;
+    case 'PIXEL_WAVE': wave = (Math.sin((time - ((pixelIndex ?? fixtureIndex) / Math.max(1, effect.pixelCount))) * Math.PI * 2 - Math.PI / 2) + 1) / 2; break;
     case 'RAINBOW': wave = fract(time + (pixelIndex ?? fixtureIndex) / Math.max(1, effect.pixelCount)); break;
     case 'PULSE': wave = (Math.sin(time * Math.PI * 2) + 1) / 2; break;
     case 'STROBE': wave = position < effect.width ? 1 : 0; break;
