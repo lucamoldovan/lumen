@@ -2965,3 +2965,101 @@ input[type="range"] { accent-color:var(--lumen-blue); }
 .liveMiniFixture { isolation:isolate; }
 .liveMiniFixture i { position:relative; z-index:2; }
 .liveMiniFixture small { position:relative; z-index:3; }
+
+
+/* Unified LUMEN floating console windows: dark, dock-like, movable and resizable. */
+.liveWorkspace .liveProgrammerArea,
+.liveWorkspace .livePresetArea,
+.liveWorkspace .liveDockWindow {
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  min-width:280px;
+  min-height:180px;
+  max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 105px);
+  overflow:auto;
+  resize:both;
+  background:#080a0e;
+  color:#e7edf5;
+  border:1px solid #303a47;
+  border-top:2px solid #273b56;
+  box-shadow:0 12px 32px #000b;
+}
+.liveWorkspace .liveProgrammerArea > .panel,
+.liveWorkspace .livePresetArea > .panel {
+  display:flex;
+  flex:1 1 auto;
+  min-width:0;
+  min-height:0;
+  flex-direction:column;
+  overflow:auto;
+  border:0;
+  border-radius:0;
+  background:#080a0e;
+  box-shadow:none;
+}
+.liveWorkspace .liveProgrammerArea > .panel > .ph,
+.liveWorkspace .livePresetArea .presetpanel > .ph,
+.liveWorkspace .liveDockHead {
+  flex:0 0 34px;
+  min-height:34px;
+  background:#10151c;
+  border-bottom:1px solid #2a323d;
+  border-radius:0;
+}
+.liveWorkspace .liveProgrammerArea .pbody,
+.liveWorkspace .livePresetArea .presetpanel .pbody {
+  min-height:0;
+  overflow:auto;
+}
+.liveWorkspace .liveFloatingGrip {
+  flex:0 0 18px;
+  height:18px;
+  padding:2px 8px;
+  color:#7f8b9b;
+  background:#0d1117;
+  border-bottom:1px solid #242d38;
+  font-size:8px;
+  font-weight:700;
+  letter-spacing:1px;
+  cursor:move;
+  user-select:none;
+  touch-action:none;
+}
+.liveWorkspace .liveFloatingGrip:hover {
+  color:#dce7f5;
+  background:#151c26;
+}
+.liveWorkspace .liveDockWindow {
+  flex:none;
+  min-width:280px;
+  min-height:200px;
+  resize:both;
+  background:#080a0e;
+  border:1px solid #303a47;
+  border-top:2px solid #273b56;
+  box-shadow:0 12px 32px #000b;
+}
+.liveWorkspace .liveDockLayer {
+  position:static;
+  inset:auto;
+  display:contents;
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  pointer-events:none;
+}
+.liveWorkspace .liveDockWindow { pointer-events:auto; }
+.liveWorkspace .liveDockWindow .liveDockHead { cursor:default; }
+.liveWorkspace .liveProgrammerArea .livePanelClose,
+.liveWorkspace .livePresetArea .livePanelClose { margin-left:auto; }
+@media (max-width:760px) {
+  .liveWorkspace .liveProgrammerArea,
+  .liveWorkspace .livePresetArea,
+  .liveWorkspace .liveDockWindow {
+    min-width:260px;
+    max-width:calc(100vw - 16px);
+    max-height:calc(100vh - 120px);
+  }
+}
