@@ -151,3 +151,5 @@ This checklist distinguishes implemented software from items that still require 
 - [ ] Refactor the monolithic app into workspace-level components while preserving show compatibility and output safety.
 - [ ] Implement the highest-value workflow additions in the order documented by the interface audit.
 - [ ] Review the new visual system at multiple desktop sizes and high-DPI scaling; verify no overlap or clipped controls.
+
+- [x] Add multi-select PATCH group assignment and visualizer locate actions, with a compact universe / known-slot / personality-confirmation summary.
