@@ -2813,3 +2813,49 @@ input[type="range"] { accent-color:var(--lumen-blue); }
   .liveWorkspace .squareFixtureGrid { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:58px; }
   .liveWorkspace .presetgrid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+
+
+/* LIVE pool windows are independently latched until their own close controls are used. */
+.liveWorkspace[data-live-programmer="true"] {
+  grid-template-columns:164px minmax(0,1fr) 250px;
+}
+.liveWorkspace[data-live-programmer="true"] .liveProgrammerArea { display:grid; }
+.liveWorkspace[data-live-programmer="true"] > .center {
+  grid-template-rows:minmax(0,1fr) minmax(180px,.82fr);
+}
+.liveWorkspace[data-live-programmer="true"] .liveSplit {
+  grid-template-columns:minmax(0,1fr);
+}
+.liveWorkspace[data-live-programmer="true"] .splitScenePanel { display:none; }
+.liveWorkspace[data-live-programmer="true"] .liveSplit .squareFixtureGrid {
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-auto-rows:48px;
+}
+.liveWorkspace[data-live-presets="true"] {
+  grid-template-columns:164px minmax(0,1fr) 250px;
+}
+.liveWorkspace[data-live-presets="true"] > .livePresetArea { display:flex; }
+.liveWorkspace[data-live-presets="true"] .presetpanel { display:flex; }
+.liveWorkspace[data-live-presets="true"] .presetgrid {
+  grid-template-columns:repeat(5,minmax(0,1fr));
+}
+.liveWorkspace[data-live-presets="true"] .presetpanel .pbody { overflow:auto; }
+.liveWorkspace[data-live-programmer="true"][data-live-presets="true"] > .center {
+  grid-template-rows:minmax(0,1fr) minmax(180px,.82fr);
+}
+.liveWorkspace .livePanelClose {
+  margin-left:8px;
+  width:22px; height:22px;
+  border:0; border-radius:2px;
+  background:transparent; color:#8793a2;
+  font-size:17px; line-height:1;
+  cursor:pointer;
+}
+.liveWorkspace .livePanelClose:hover { color:#fff; background:#273243; }
+.liveWorkspace .liveDeskTabs button[aria-pressed="true"] { color:#fff; }
+@media (max-width:1180px) {
+  .liveWorkspace[data-live-programmer="true"],
+  .liveWorkspace[data-live-presets="true"] { grid-template-columns:142px minmax(0,1fr); }
+  .liveWorkspace[data-live-presets="true"] > .livePresetArea { grid-column:2; grid-row:3; max-height:220px; }
+  .liveWorkspace[data-live-programmer="true"] > .center { grid-row:2; }
+}
