@@ -514,3 +514,10 @@ test('effect application is scoped to its fixture group and rejects invalid defi
   assert.equal(result[1].dim, 50);
   assert.ok(validateEffect({ ...effect, grouping: 0 }).length);
 });
+
+test('show snapshots persist reusable effect definitions and validate their settings', () => {
+  const snapshot = createShowSnapshot({ fixtures: [], scenes: [], effects: [{ id: 'fx-1', name: 'Pixel Chase', type: 'PIXEL_CHASE', attribute: 'dim', low: 0, high: 100, rate: 1, width: 0.25, grouping: 2, pixelCount: 16, phase: 0, direction: 'forward', enabled: true, fixtureIds: [] }] });
+  assert.equal(snapshot.effects.length, 1);
+  assert.equal(validateShowSnapshot(snapshot).valid, true);
+  assert.equal(validateShowSnapshot({ ...snapshot, effects: [{ ...snapshot.effects[0], grouping: 0 }] }).valid, false);
+});
