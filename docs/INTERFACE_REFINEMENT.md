@@ -195,3 +195,12 @@ PATCH now exposes a compact summary for patched universes, known channel slots a
 - Kept scene and preset pools as dense executor-style grids, not nested dashboard cards.
 - Added responsive fixture-pool column adjustments for narrower workspaces.
 - This is a presentation and layout pass; fixture selection, programmer updates, preset recall/store and scene recall continue to use existing application state and handlers.
+
+
+## LIVE base workspace correction
+
+- Fixed the malformed JSX closing sequence in the effects workspace that caused the latest lint/build verification to fail.
+- Re-established the LIVE work surface as a single console plane: the fixture sheet is the primary pool and the scene sheet is its companion pool, separated by a restrained divider rather than nested cards.
+- Programmer and preset areas remain grouped in the lower console region, using the same flat panel, heading, focus, spacing and border language.
+- The workspace reflows into a stacked layout at narrower widths instead of forcing the two pools into cramped columns.
+- This is a layout correction only; existing fixture, scene, programmer, preset and effect handlers remain connected to their current application state.
