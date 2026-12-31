@@ -128,7 +128,7 @@ export default function App(){
  useEffect(()=>{if(!availableAttributes.includes(attribute))setAttribute(availableAttributes[0]||'Dimmer');},[availableAttributes.join('|'),attribute]);
  const selectedPixelProfile=chosen.map(f=>getProfile(f.profileId,customProfiles)).find(profile=>profile?.segments?.length);
  const phaserPreviewPath=Array.from({length:65},(_,index)=>{const x=index/64,phase=(x+phaserPhase)%1,wave=evaluateWaveform(phaserWaveform,phase),shaped=phaserSteps>1?Math.min(1,Math.floor(wave*phaserSteps)/(phaserSteps-1)):wave,maximum=phaserAttribute==='dim'?100:255,value=phaserLow+(phaserHigh-phaserLow)*shaped,y=30-(value/maximum)*24;return (x*100).toFixed(2)+','+y.toFixed(2)}).join(' ');
- const liveFixturePageSize=liveView==='PROGRAMMER'?12:24;
+ const liveFixturePageSize=liveProgrammerOpen?12:24;
  const fixturePageCount=Math.max(1,Math.ceil(visible.length/liveFixturePageSize));
  const scenePageCount=Math.max(1,Math.ceil(scenes.length/24));
  const pageFixtures=visible.slice(fixturePage*liveFixturePageSize,(fixturePage+1)*liveFixturePageSize);
