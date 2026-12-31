@@ -252,3 +252,11 @@ Programmer, Preset Pools, Visualizer and Effects use a shared floating-window tr
 - One open window uses the available workspace area; two use side-by-side space; three use a two-row layout with the third window spanning the lower row; four use a two-by-two layout.
 - Each panel receives a bounded width and height so its content scrolls internally instead of forcing the window beyond the available screen.
 - Dragging and resizing are supported consistently on all four windows. A move or resize is rejected only when it would overlap another currently open window; closed windows do not reserve space.
+
+
+## LIVE content-aware window sizing
+
+- Opening windows now assigns space according to their content rather than splitting the screen into equal-width tiles.
+- Visualizer and Programmer receive the wider column; Effects and Preset Pools receive the narrower column.
+- With four windows open, the layout uses two rows with the same wide/narrow proportions. With three, two content-sized columns share the upper row and the third window spans the lower row. With two, the wider functional panel sits beside the narrower one; with one, it uses the full available area.
+- Widths and heights are calculated from the space below the LIVE navigation, while each panel keeps internal scrolling and minimum usable dimensions.
