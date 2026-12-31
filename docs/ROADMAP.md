@@ -166,3 +166,12 @@ This checklist distinguishes implemented software from items that still require 
 - [ ] Add operator UI tests for effect playback, scene group recall, and drag reordering; verify playback lifecycle and output composition under load.
 - [ ] Audit scene-group assignment semantics and add explicit group-recipe support for overlapping fixture memberships.
 
+
+
+## Effects workspace refinement — 2026-12-31
+
+- Reorganised reusable effects into separate CHASE, PIXEL, COLOUR and INTENSITY families, each with type-specific visual pattern previews rather than presenting every effect as a sine-wave phaser.
+- Added distinct Pixel Wave, Pixel Chase and Rainbow effect selections with concise descriptions and parameter controls.
+- Kept the four-waveform Phaser editor separate from the effect-family library; its waveform preview remains dedicated to Phaser behaviour.
+- Temporarily removed BUSKING from primary workspace navigation. Its underlying implementation/data is retained but the workspace is not exposed in the navigation while it is being revisited.
+- Limitation: pixel effects still use fixture order as pixel slots, and Rainbow remains a scalar effect pattern until verified per-emitter RGB mapping is implemented.
