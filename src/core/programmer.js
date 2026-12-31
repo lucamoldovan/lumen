@@ -24,6 +24,25 @@ export function clearProgrammer(programmer, fixtureIds = null) {
   return { ...programmer, values, order: programmer.order.filter(id => values[id]), undo: [...programmer.undo, programmer.values].slice(-50), redo: [] };
 }
 
+export function clearProgrammerAttribute(programmer, fixtureId, attribute) {
+  if (!isSafeAttribute(attribute)) throw new Error(`Unsupported programmer attribute: ${attribute}`);
+  const key = String(fixtureId);
+  const current = programmer.values[key];
+  if (!current || !Object.hasOwn(current, attribute)) return programmer;
+  const nextFixtureValues = { ...current };
+  delete nextFixtureValues[attribute];
+  const values = { ...programmer.values };
+  if (Object.keys(nextFixtureValues).length) values[key] = nextFixtureValues;
+  else delete values[key];
+  return {
+    ...programmer,
+    values,
+    order: programmer.order.filter(id => values[id]),
+    undo: [...programmer.undo, programmer.values].slice(-50),
+    redo: [],
+  };
+}
+
 export function undoProgrammer(programmer) {
   if (!programmer.undo.length) return programmer;
   const previous = programmer.undo[programmer.undo.length - 1];
