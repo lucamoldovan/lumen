@@ -35,7 +35,7 @@ export function validateEffect(effect) {
 }
 
 const fract = value => ((value % 1) + 1) % 1;
-export function evaluateEffect(effect, elapsedSeconds, fixtureIndex = 0, fixtureCount = 1, pixelIndex = 0) {
+export function evaluateEffect(effect, elapsedSeconds, fixtureIndex = 0, fixtureCount = 1, pixelIndex = null) {
   if (!effect?.enabled) return effect?.low ?? 0;
   const count = Math.max(1, fixtureCount);
   const index = effect.direction === 'reverse' ? count - 1 - fixtureIndex : fixtureIndex;
@@ -46,8 +46,8 @@ export function evaluateEffect(effect, elapsedSeconds, fixtureIndex = 0, fixture
   switch (effect.type) {
     case 'CHASE':
     case 'PIXEL_CHASE': wave = position < effect.width ? 1 : 0; break;
-    case 'PIXEL_WAVE': wave = (Math.sin((time - (pixelIndex / Math.max(1, effect.pixelCount))) * Math.PI * 2) + 1) / 2; break;
-    case 'RAINBOW': wave = fract(time + pixelIndex / Math.max(1, effect.pixelCount)); break;
+    case 'PIXEL_WAVE': wave = (Math.sin((time - ((pixelIndex ?? fixtureIndex) / Math.max(1, effect.pixelCount))) * Math.PI * 2) + 1) / 2; break;
+    case 'RAINBOW': wave = fract(time + (pixelIndex ?? fixtureIndex) / Math.max(1, effect.pixelCount)); break;
     case 'PULSE': wave = (Math.sin(time * Math.PI * 2) + 1) / 2; break;
     case 'STROBE': wave = position < effect.width ? 1 : 0; break;
     case 'DIMMER_WAVE': wave = (Math.sin((time - groupPhase) * Math.PI * 2) + 1) / 2; break;
