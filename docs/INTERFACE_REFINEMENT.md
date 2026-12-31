@@ -235,3 +235,12 @@ The Programmer is a lower console work area, not a replacement workspace: openin
 ## LIVE movable and resizable utility windows
 
 Programmer, Preset Pools, Visualizer and Effects use a shared floating-window treatment. Each panel can be repositioned by dragging its labelled grip and resized from its lower-right edge. The windows share the same near-black surface, restrained borders, compact dark title treatment and blue focus accent. Window content remains connected to the existing fixture, programmer, preset, stage and effect state; this is a window-management change rather than a replacement of those functions.
+
+
+## LIVE utility window placement correction
+
+- Programmer, preset pools, visualizer, and effects use stable, non-overlapping opening positions in a two-row console layout.
+- Dragging a window is rejected when its proposed bounds intersect another utility window.
+- Resizing uses a dedicated bottom-right handle and is likewise rejected if the resulting bounds would overlap another window.
+- Closed windows retain their last valid geometry, so reopening a window restores its previous position and size rather than spawning over another panel.
+- The four windows retain the unified dark panel styling and remain independently movable/resizable.
