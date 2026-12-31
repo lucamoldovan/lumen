@@ -218,3 +218,10 @@ The LIVE workspace now has a dedicated console sub-navigation with task-oriented
 The fixture and scene pools use fixed grid systems with empty cells, aligned tiles, paging and stable panel boundaries. The desk uses a compact sub-navigation strip, black surfaces, restrained dividers and blue active/focus states. At narrower widths, preset access moves into a lower full-width region; the mobile layout stacks the work areas instead of forcing the desktop columns to compress.
 
 This is a structural pass toward a dedicated lighting-console workflow, not a claim of pixel-level equivalence to any other console. The actual fit still needs visual review at the supported desktop window sizes, and the latest CI build must pass before this branch is accepted.
+
+
+## LIVE compact pools and persistent utility windows
+
+The LIVE desk now uses smaller, denser fixture and preset tiles. Fixture pages show fewer fixtures while the Programmer pool is open, preserving room for attribute controls rather than compressing the programmer beneath a full-size fixture sheet. Preset tiles are reduced in height and use a tighter grid.
+
+Programmer and Preset Pools are independent latched panels: each can be opened without closing the other and has its own close control. The Visualizer and Effects controls open in-workspace dock windows rather than navigating away from LIVE. Both dock windows remain open until their own close control is used. The compact visualizer reflects the shared stage layout, fixture positions, colours, labels, beam visibility setting and fixture selection. The Effects dock uses the existing phaser and stored-effect state/actions.
