@@ -2684,3 +2684,132 @@ input[type="range"] { accent-color:var(--lumen-blue); }
   .liveWorkspace .liveSplit { min-height: 420px; }
   .liveWorkspace .liveProgrammerArea { min-height: 360px; }
 }
+
+
+/* Compact pools and persistent LIVE utility docks. */
+.liveWorkspace { position:relative; }
+.liveWorkspace .squareFixtureGrid {
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-auto-rows:minmax(48px,68px);
+  align-content:start;
+}
+.liveWorkspace .fixtureTile.squareFixture {
+  min-height:48px;
+  height:68px;
+  padding:5px 6px 4px;
+  gap:2px;
+}
+.liveWorkspace .fixtureTileTopline { min-height:17px; }
+.liveWorkspace .fixtureTypeIcon { width:20px; height:18px; }
+.liveWorkspace .fixtureTypeIcon svg { max-width:20px; max-height:18px; }
+.liveWorkspace .fixtureName { font-size:9px; line-height:1.05; }
+.liveWorkspace .fixtureTileMeta { font-size:7px; line-height:1.05; }
+.liveWorkspace .fixtureDimTrack { height:2px; margin-top:1px; }
+.liveWorkspace .fixtureTileDim { font-size:7px; }
+.liveWorkspace[data-live-view="PROGRAMMER"] .liveSplit .sheet { flex:none; }
+.liveWorkspace[data-live-view="PROGRAMMER"] .liveSplit .squareFixtureGrid { grid-auto-rows:48px; }
+.liveWorkspace .presetgrid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; }
+.liveWorkspace .presetgrid .preset { height:39px; min-width:0; padding:4px; gap:2px; }
+.liveWorkspace .presetgrid .preset b { font-size:8px; line-height:1.05; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.liveWorkspace .presetgrid .preset .mini { height:5px; }
+.liveWorkspace .presetgrid .preset small { font-size:7px; }
+.liveWorkspace .sceneSheetGrid { grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(0,1fr)); }
+.liveDockLayer {
+  position:absolute;
+  z-index:40;
+  inset:48px 8px 8px 178px;
+  display:flex;
+  align-items:stretch;
+  justify-content:flex-end;
+  gap:8px;
+  pointer-events:none;
+}
+.liveDockWindow {
+  pointer-events:auto;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  background:#080a0e;
+  border:1px solid #3a4655;
+  border-top:2px solid #438dff;
+  box-shadow:0 12px 36px #000b;
+}
+.liveVisualizerDock { flex:1 1 58%; }
+.liveEffectsDock { flex:0 1 390px; }
+.liveDockHead {
+  height:34px;
+  flex:0 0 34px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:0 9px;
+  border-bottom:1px solid #2a323d;
+  background:#10151c;
+}
+.liveDockHead b { color:#f1f5fa; font-size:10px; letter-spacing:1px; }
+.liveDockHead span { margin-left:auto; color:#7f8a99; font-size:8px; letter-spacing:.5px; }
+.liveDockHead button {
+  width:24px; height:24px; border:0; background:transparent;
+  color:#b8c2ce; font-size:19px; cursor:pointer;
+}
+.liveDockHead button:hover { color:#fff; background:#273243; }
+.liveDockTools { display:flex; gap:4px; padding:5px 7px; border-bottom:1px solid #242c36; }
+.liveMiniStage {
+  position:relative;
+  flex:1;
+  min-height:150px;
+  margin:8px;
+  overflow:hidden;
+  border:1px solid #36404d;
+  background-color:#080c12;
+  background-image:linear-gradient(#26334455 1px,transparent 1px),linear-gradient(90deg,#26334455 1px,transparent 1px);
+  background-size:24px 24px;
+}
+.liveMiniStage[style*="--stage-grid: 0"] { background-image:none; }
+.liveMiniStageFloor {
+  position:absolute; left:12%; right:12%; top:13%; bottom:13%;
+  border:1px solid #647080; background:#171d25;
+  display:grid; place-items:center; color:#8d9aaa; font-size:9px; letter-spacing:1px;
+}
+.liveMiniStageElement {
+  position:absolute; height:5px; min-width:12px; z-index:2;
+  background:#657080; border:1px solid #9aa6b5; color:#c6d0dc;
+  font-size:7px; text-align:center; white-space:nowrap;
+}
+.liveMiniStageElement.riser { height:22px; background:#303946aa; }
+.liveMiniStageElement.screen { height:8px; background:#526174; }
+.liveMiniFixture {
+  position:absolute; z-index:3; transform:translate(-50%,-50%);
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  border:1px solid transparent; background:transparent; color:#dce4ee;
+  padding:2px; cursor:pointer;
+}
+.liveMiniFixture i { display:block; width:12px; height:12px; border-radius:50%; border:2px solid var(--fixture-color); background:#111923; box-shadow:0 0 7px color-mix(in srgb,var(--fixture-color),transparent 30%); }
+.liveMiniFixture.selected i { background:var(--fixture-color); border-color:#fff; box-shadow:0 0 0 2px #438dff,0 0 12px var(--fixture-color); }
+.liveMiniFixture small { max-width:76px; color:#dce4ee; font-size:7px; white-space:nowrap; text-shadow:0 1px 2px #000; }
+.liveDockFoot { padding:5px 9px; border-top:1px solid #252d37; color:#7e8997; font-size:8px; }
+.liveDockEffectBody { overflow:auto; min-height:0; padding:8px; display:flex; flex-direction:column; gap:9px; }
+.liveDockEffectSection { padding:7px; border:1px solid #29323e; background:#0b0f14; }
+.liveDockEffectSection > b { color:#e4eaf2; font-size:9px; letter-spacing:.8px; }
+.liveDockStatus { float:right; color:#788493; font-size:8px; }
+.liveDockStatus.active { color:#5ca4ff; }
+.liveDockEffectFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:8px; }
+.liveDockEffectFields label { display:flex; flex-direction:column; gap:3px; min-width:0; color:#8995a4; font-size:8px; letter-spacing:.5px; }
+.liveDockEffectFields input,.liveDockEffectFields select { width:100%; min-width:0; height:27px; padding:3px 6px; font-size:10px; }
+.liveDockActions { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.liveDockStoredEffects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; margin-top:7px; }
+.liveDockStoredEffects button { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:6px; border:1px solid #303a47; background:#10151c; color:#aeb9c7; text-align:left; font-size:8px; }
+.liveDockStoredEffects button.active { border-color:#438dff; color:#fff; background:#152338; }
+.liveDockWindow button:focus-visible { outline:2px solid #438dff; outline-offset:1px; }
+@media (max-width:1180px) {
+  .liveDockLayer { inset:48px 8px 8px 8px; }
+  .liveEffectsDock { flex-basis:340px; }
+}
+@media (max-width:760px) {
+  .liveDockLayer { position:fixed; z-index:80; inset:120px 8px 36px; flex-direction:column; }
+  .liveVisualizerDock,.liveEffectsDock { flex:1 1 50%; min-height:0; }
+  .liveWorkspace .squareFixtureGrid { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:58px; }
+  .liveWorkspace .presetgrid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
