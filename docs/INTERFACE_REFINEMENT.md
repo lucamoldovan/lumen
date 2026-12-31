@@ -178,3 +178,8 @@ Art-Net/sACN routing, local bridge connection, USB device area, universe monitor
 ## Implemented LIVE programmer sheet
 
 The LIVE programmer now exposes a compact changed-value sheet below the attribute banks. It groups active values by fixture, shows each programmed attribute and value, supports clearing a single attribute without discarding the fixture's other programmer values, and provides a global clear action. This is a programmer-state operation; it does not claim to restore fixture output values. The underlying programmer helper keeps undo history when one attribute is cleared.
+
+
+## Implemented PATCH operator actions
+
+PATCH now exposes a compact summary for patched universes, known channel slots and unconfirmed personalities. Multi-selected fixtures can be assigned to an existing fixture group in one operation or selected together in VISUALIZER for visual locating. These actions update the existing show fixture state; the summary deliberately labels channel usage as known slots and does not treat unknown personalities as zero-footprint fixtures.
