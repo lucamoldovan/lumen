@@ -230,3 +230,8 @@ Programmer and Preset Pools are independent latched panels: each can be opened w
 ## LIVE console layout correction
 
 The Programmer is a lower console work area, not a replacement workspace: opening it keeps both the fixture sheet and scene pool visible above it. Its fixture sheet reduces the visible fixture count to protect the space needed by the attribute controls. Preset Pools remain independently openable and scroll within their own panel without covering the fixture or scene pools. Visualizer and Effects are treated as utility windows with a defined viewport boundary so they do not reflow or collide with the underlying console controls. These changes correct the LIVE layout model; visualizer accuracy and preset recall remain tied to the fixture's mapped personality data and should be validated against representative fixture profiles.
+
+
+## LIVE movable and resizable utility windows
+
+Programmer, Preset Pools, Visualizer and Effects use a shared floating-window treatment. Each panel can be repositioned by dragging its labelled grip and resized from its lower-right edge. The windows share the same near-black surface, restrained borders, compact dark title treatment and blue focus accent. Window content remains connected to the existing fixture, programmer, preset, stage and effect state; this is a window-management change rather than a replacement of those functions.
