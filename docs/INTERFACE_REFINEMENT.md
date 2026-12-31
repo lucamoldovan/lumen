@@ -225,3 +225,8 @@ This is a structural pass toward a dedicated lighting-console workflow, not a cl
 The LIVE desk now uses smaller, denser fixture and preset tiles. Fixture pages show fewer fixtures while the Programmer pool is open, preserving room for attribute controls rather than compressing the programmer beneath a full-size fixture sheet. Preset tiles are reduced in height and use a tighter grid.
 
 Programmer and Preset Pools are independent latched panels: each can be opened without closing the other and has its own close control. The Visualizer and Effects controls open in-workspace dock windows rather than navigating away from LIVE. Both dock windows remain open until their own close control is used. The compact visualizer reflects the shared stage layout, fixture positions, colours, labels, beam visibility setting and fixture selection. The Effects dock uses the existing phaser and stored-effect state/actions.
+
+
+## LIVE console layout correction
+
+The Programmer is a lower console work area, not a replacement workspace: opening it keeps both the fixture sheet and scene pool visible above it. Its fixture sheet reduces the visible fixture count to protect the space needed by the attribute controls. Preset Pools remain independently openable and scroll within their own panel without covering the fixture or scene pools. Visualizer and Effects are treated as utility windows with a defined viewport boundary so they do not reflow or collide with the underlying console controls. These changes correct the LIVE layout model; visualizer accuracy and preset recall remain tied to the fixture's mapped personality data and should be validated against representative fixture profiles.
