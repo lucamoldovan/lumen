@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCommand } from '../src/core/commands.js';
 import { seed } from '../src/data/showDefaults.js';
-import { createProgrammer, setProgrammerValue, clearProgrammer, programmerFixtureValues } from '../src/core/programmer.js';
+import { createProgrammer, setProgrammerValue, clearProgrammer, clearProgrammerAttribute, programmerFixtureValues } from '../src/core/programmer.js';
 import { LumenEngine } from '../src/core/engine.js';
 import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
@@ -54,6 +54,17 @@ test('programmer tracks fixture attributes independently and clears safely', () 
   assert.deepEqual(programmerFixtureValues(programmer, 1), {});
   assert.deepEqual(programmerFixtureValues(programmer, 2), { dim: 75 });
 });
+test('programmer can clear one fixture attribute without clearing the rest of its programmer values', () => {
+  let programmer = createProgrammer();
+  programmer = setProgrammerValue(programmer, [1, 2], 'dim', 75);
+  programmer = setProgrammerValue(programmer, [1], 'color', '#ff0000');
+  programmer = clearProgrammerAttribute(programmer, 1, 'color');
+  assert.deepEqual(programmer.values['1'], { dim: 75 });
+  assert.deepEqual(programmer.values['2'], { dim: 75 });
+  assert.deepEqual(programmer.order, ['1', '2']);
+  assert.throws(() => clearProgrammerAttribute(programmer, 1, '__proto__'), /Unsupported programmer attribute/);
+});
+
 test('programmer accepts safe custom personality attributes and rejects prototype keys', () => {
   let programmer = createProgrammer();
   programmer = setProgrammerValue(programmer, [1], 'colorTemperature', 4200);
@@ -85,6 +96,23 @@ test('physical DMX composition requires explicit fixture personality confirmatio
   const allowed = buildDmxUniverses([{ ...fixture, personalityConfirmed: true }], [], { requireOperatorConfirmation: true });
   assert.equal(allowed.universes[0].slots[0], 128);
 });
+test('DMX composer skips malformed fixture entries and does not coerce invalid universe values to U1', () => {
+  const valid = { id: 1, name: 'Valid', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 50 };
+  for (const invalid of [null, undefined, 'fixture', 42, [], { ...valid, uni: '' }, { ...valid, uni: 'nope' }, { ...valid, uni: 1.5 }, { ...valid, uni: Number.MAX_SAFE_INTEGER + 1 }]) {
+    const result = buildDmxUniverses([invalid, valid]);
+    assert.equal(result.universes.length, 1);
+    assert.equal(result.universes[0].patched, 1);
+    assert.ok(result.warnings.length >= 1);
+  }
+});
+
+test('Grand Master treats a non-finite value as full intensity rather than silently blacking out', () => {
+  const universe = { universe: 1, slots: Uint8Array.from([200]), dimmerSlots: [0] };
+  assert.equal(applyGrandMaster([universe], Number.NaN)[0].slots[0], 200);
+  assert.equal(applyGrandMaster([universe], Infinity)[0].slots[0], 200);
+  assert.equal(applyGrandMaster([universe], -10)[0].slots[0], 0);
+});
+
 test('DMX encoder supports 16-bit values and rejects overlapping fixtures', () => {
   const profile = { id: 'custom-head', name: 'Custom Head', channels: 3, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 }, dim: { offset: 2 } } };
   assert.deepEqual(encodeFixture({ pan: 32768, dim: 50 }, profile).bytes, [128, 0, 128]);
