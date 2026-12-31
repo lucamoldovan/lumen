@@ -175,3 +175,12 @@ This checklist distinguishes implemented software from items that still require 
 - Kept the four-waveform Phaser editor separate from the effect-family library; its waveform preview remains dedicated to Phaser behaviour.
 - Temporarily removed BUSKING from primary workspace navigation. Its underlying implementation/data is retained but the workspace is not exposed in the navigation while it is being revisited.
 - Limitation: pixel effects still use fixture order as pixel slots, and Rainbow remains a scalar effect pattern until verified per-emitter RGB mapping is implemented.
+
+
+## Phaser and Sine Dim workspace separation
+
+- Split the waveform preview into its own PHASER PREVIEW panel.
+- Moved attribute, low/high, rate, steps, waveform, phase and spread controls into a dedicated SINE DIM / PHASER SETUP panel beneath the preview.
+- Moved CREATE PHASER, SELECT PHASER and START/STOP PHASER into that lower setup panel beside the Sine Dim values.
+- Kept the independent effect-family library in its own panel below the phaser setup.
+- This is a layout/workflow separation only; the existing phaser engine and its output semantics are unchanged.
