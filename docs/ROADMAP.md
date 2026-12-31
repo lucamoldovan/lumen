@@ -153,3 +153,16 @@ This checklist distinguishes implemented software from items that still require 
 - [ ] Review the new visual system at multiple desktop sizes and high-DPI scaling; verify no overlap or clipped controls.
 
 - [x] Add multi-select PATCH group assignment and visualizer locate actions, with a compact universe / known-slot / personality-confirmation summary.
+
+
+## Effects and scene programming expansion — 2026-12-31
+
+- [x] Add reusable effect definitions for dimmer waves, chasers, pixel-style waves/chases, rainbow, pulse and strobe patterns, with rate, width, grouping, direction, phase and fixture targeting.
+- [x] Add an EFFECTS workspace builder to store, select, start, stop and delete effect definitions.
+- [x] Persist and validate effect definitions in show files.
+- [x] Add drag-and-drop scene reordering and scene fixture-group assignment controls.
+- [x] Replace text glyphs in LIVE fixture tiles with fixture-family SVG silhouettes for wash, moving head/profile, LED bar and blinder types.
+- [ ] Implement true per-emitter pixel addressing after fixture personalities expose verified cell layouts; current pixel patterns operate over fixture order and must not be presented as independent LED-cell output.
+- [ ] Add operator UI tests for effect playback, scene group recall, and drag reordering; verify playback lifecycle and output composition under load.
+- [ ] Audit scene-group assignment semantics and add explicit group-recipe support for overlapping fixture memberships.
+
