@@ -3063,3 +3063,40 @@ input[type="range"] { accent-color:var(--lumen-blue); }
     max-height:calc(100vh - 120px);
   }
 }
+
+
+/* LIVE floating windows: fixed opening slots, collision-safe drag and explicit resize handle. */
+.liveWorkspace .liveProgrammerArea,
+.liveWorkspace .livePresetArea,
+.liveWorkspace .liveDockWindow {
+  resize:none;
+  overflow:hidden;
+}
+.liveWorkspace .liveFloatingGrip {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex:0 0 22px;
+  height:22px;
+  cursor:move;
+  touch-action:none;
+}
+.liveWorkspace .liveFloatingGrip span {
+  color:#657386;
+  font-size:7px;
+  letter-spacing:.8px;
+}
+.liveWorkspace .liveFloatingResize {
+  position:absolute;
+  right:1px;
+  bottom:1px;
+  z-index:8;
+  width:18px;
+  height:18px;
+  cursor:nwse-resize;
+  touch-action:none;
+  background:linear-gradient(135deg,transparent 0 42%,#596a80 43% 49%,transparent 50% 62%,#596a80 63% 69%,transparent 70%);
+}
+.liveWorkspace .liveProgrammerArea,
+.liveWorkspace .livePresetArea,
+.liveWorkspace .liveDockWindow { position:fixed; }
