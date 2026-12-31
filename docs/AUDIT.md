@@ -110,3 +110,40 @@ Not covered by those tests: real fixtures, a physical Art-Net/sACN node, real DM
 - **FT232R USB adapter as a proven DMX interface:** no.
 
 Use the hardware commissioning checklist in [HARDWARE_COMMISSIONING.md](./HARDWARE_COMMISSIONING.md) and record results before expanding beyond one universe and one fixture.
+
+
+## Follow-up audit — full-engine-audit-and-hardening
+
+**Branch base:** `ui/console-refinement`  
+**Scope:** focused review of the authoritative engine, fixture personality validation, DMX composition, programmer/playback/phaser primitives, output safety, and the six-workspace operator surface.
+
+### Confirmed architecture
+
+- The application already has a framework-independent `LumenEngine` which owns programmer, playback, fixture/profile snapshots and DMX composition.
+- The browser is the operator UI and frame composer; the local bridge is the physical network/serial boundary. Output defaults disarmed/simulation.
+- The product contract and visual direction are explicit in `docs/PRODUCT_VISION.md`: black surfaces, white information, blue active states, functional console density, no fake controls and no claims of hardware success without evidence.
+- The current console already includes PATCH, LIVE, VISUALIZER, BUSKING, CUES, OUTPUT and a separate EFFECTS workspace. The refinement branch should be preserved rather than replaced.
+
+### Findings to address
+
+| Priority | Finding | Engineering action |
+|---|---|---|
+| Critical | Starter and local fixture personalities are explicitly unverified; several multifunction slots are ambiguous. | Keep unverified profiles visibly unverified and block physical output unless a profile is checked against the exact fixture/model/mode and channel chart. Do not invent wheel or prism ranges. |
+| High | `src/App.jsx` is approximately 150 KB and remains a monolithic interaction/state surface. | Decompose incrementally by workspace and engine-facing hooks only after adding UI interaction coverage. Preserve all workspaces and output lifecycle semantics. |
+| High | Engine playback model is deliberately smaller than a full desk: cue priority only exposes HTP/LTP and advanced cue parts/sequence ownership/tracking exceptions are incomplete. | Specify the resolution model explicitly before expanding priorities: intensity HTP, non-intensity LTP, deterministic tie-breaking, playback priority, release, flash/swap, and programmer precedence. |
+| High | Network output health, interface binding, heartbeat/backpressure and source-loss semantics require commissioning-strength coverage. | Add bounded latest-frame semantics, explicit transport fault transitions, NIC-bound socket tests and deterministic zero-frame behaviour on lease loss. |
+| High | USB serial worker is experimental; COM open/write is not a DMX acknowledgement. | Keep wording as SERIAL OPEN / SIGNAL UNVERIFIED until a monitor confirms the waveform. Identify adapter chipset/protocol before promising generic USB auto-detection. |
+| Medium | Fixture channel schema supports 8/16-bit and repeated RGB segments, but advanced channel types and physical addressing models are limited. | Add multi-break output as explicit independent break routing, not by stretching a single universe encoder. |
+| Medium | Current Phaser supports four waveforms, steps and fixture spread, but the parameter and attribute surface is not yet a full multi-attribute phaser. | Evolve toward per-step attribute values plus per-fixture phase, speed, width, direction, grouping and synchronization. |
+| Medium | Existing CI has no browser-level operator workflow suite; source review cannot establish visual fit or every clickable control. | Add Playwright or equivalent only when justified; use mocked local bridge and test patch → select → programmer → store cue → playback → release → blackout. |
+
+### Changes in this follow-up branch
+
+1. DMX composition now rejects malformed fixture entries without aborting the whole frame.
+2. Missing universe still defaults to Universe 1, but explicit empty, malformed, fractional, unsafe or out-of-range values are no longer silently coerced into a valid patch.
+3. Grand Master now treats a non-finite value as 100% (safe neutral for a corrupted UI input) rather than accidentally turning the entire stage black. Normal values remain clamped to 0–100%.
+4. Regression tests cover malformed fixture entries, invalid universe values and non-finite Grand Master inputs.
+
+### Verification boundary
+
+The GitHub editing session can inspect repository content and commit changes but cannot execute the project's Node test suite, lint, Vite production build, Windows installer, UI browser test, or physical DMX commissioning. These remain mandatory CI/operator gates. No hardware readiness claim is made by this branch.
