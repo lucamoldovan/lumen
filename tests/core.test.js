@@ -495,3 +495,22 @@ test('show validation checks saved output routes and stage layout without enabli
   assert.equal(validateShowSnapshot(usb).valid, true);
   assert.equal(validateShowSnapshot({ ...usb, output: { ...usb.output, rows: [] } }).valid, false);
 });
+
+import { createEffect, evaluateEffect, validateEffect, applyEffect } from '../src/core/effectsEngine.js';
+
+test('effect engine evaluates chasers and pixel waves deterministically', () => {
+  const chase = createEffect({ id: 'chase-test', type: 'CHASE', attribute: 'dim', low: 0, high: 100, rate: 1, width: 0.25, grouping: 1 });
+  assert.equal(validateEffect(chase).length, 0);
+  assert.equal(evaluateEffect(chase, 0, 0, 4), 100);
+  assert.equal(evaluateEffect(chase, 0, 2, 4), 0);
+  const pixel = createEffect({ type: 'PIXEL_WAVE', attribute: 'dim', low: 0, high: 100, rate: 1, pixelCount: 8 });
+  assert.ok(evaluateEffect(pixel, 0, 0, 1, 0) < 1);
+  assert.ok(evaluateEffect(pixel, 0, 0, 1, 2) > 40);
+});
+test('effect application is scoped to its fixture group and rejects invalid definitions', () => {
+  const effect = createEffect({ type: 'PULSE', attribute: 'dim', fixtureIds: [2], rate: 1 });
+  const result = applyEffect([{ id: 1, dim: 12 }, { id: 2, dim: 0 }], effect, 1000, 1000);
+  assert.equal(result[0].dim, 12);
+  assert.equal(result[1].dim, 50);
+  assert.ok(validateEffect({ ...effect, grouping: 0 }).length);
+});
