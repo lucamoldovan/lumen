@@ -244,3 +244,11 @@ Programmer, Preset Pools, Visualizer and Effects use a shared floating-window tr
 - Resizing uses a dedicated bottom-right handle and is likewise rejected if the resulting bounds would overlap another window.
 - Closed windows retain their last valid geometry, so reopening a window restores its previous position and size rather than spawning over another panel.
 - The four windows retain the unified dark panel styling and remain independently movable/resizable.
+
+
+## LIVE auto-fit window layout
+
+- Opening any combination of programmer, preset pools, visualizer, and effects automatically tiles the visible windows into the available area below the LIVE navigation.
+- One open window uses the available workspace area; two use side-by-side space; three use a two-row layout with the third window spanning the lower row; four use a two-by-two layout.
+- Each panel receives a bounded width and height so its content scrolls internally instead of forcing the window beyond the available screen.
+- Dragging and resizing are supported consistently on all four windows. A move or resize is rejected only when it would overlap another currently open window; closed windows do not reserve space.
