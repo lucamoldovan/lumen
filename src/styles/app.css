@@ -3100,3 +3100,27 @@ input[type="range"] { accent-color:var(--lumen-blue); }
 .liveWorkspace .liveProgrammerArea,
 .liveWorkspace .livePresetArea,
 .liveWorkspace .liveDockWindow { position:fixed; }
+
+
+/* Auto-fit geometry must remain usable on compact desktop windows. */
+.liveWorkspace .liveProgrammerArea,
+.liveWorkspace .livePresetArea,
+.liveWorkspace .liveDockWindow {
+  min-width:220px;
+  min-height:140px;
+  max-width:calc(100vw - 194px);
+  max-height:calc(100vh - 136px);
+}
+.liveWorkspace .liveMiniStage {
+  min-height:0;
+  min-width:0;
+  aspect-ratio:auto;
+  flex:1 1 auto;
+}
+.liveWorkspace .liveDockEffectBody,
+.liveWorkspace .liveProgrammerArea .pbody,
+.liveWorkspace .livePresetArea .presetpanel .pbody {
+  min-height:0;
+  min-width:0;
+  overflow:auto;
+}
