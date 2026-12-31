@@ -2379,3 +2379,21 @@ input[type="range"] { accent-color:var(--lumen-blue); }
 .maEffectParameters>label{display:grid;gap:5px;color:#9da6b4;font-size:9px;font-weight:700}.maEffectParameters input,.maEffectParameters select{width:100px;min-height:30px;background:#050608;border:1px solid #303743;border-radius:5px;color:#f4f6fa;padding:5px}
 .storedEffectsShelf{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid #222831}.storedEffectsShelf>b{margin-right:5px;color:#aab2bf;font-size:10px;letter-spacing:.08em}
 @media(max-width:850px){.maEffectLibraryHead{align-items:flex-start;flex-direction:column}.maEffectTypeGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.maEffectParameters>label{flex:1 1 90px}.maEffectParameters input,.maEffectParameters select{width:100%}}
+
+
+/* Split phaser visualisation from the Sine Dim / phaser programming controls. */
+.effectsPhaserSetup,.effectsLibraryPanel { max-width:1100px; width:100%; border:1px solid #252c35; border-radius:8px; background:#000; }
+.effectsPhaserSetup .pbody,.effectsLibraryPanel .pbody { padding:12px; }
+.effectsPhaserSetup .effectsPhaserControls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; }
+.effectsPhaserSetup .phaserField { display:flex; flex-direction:column; gap:5px; min-width:82px; color:#9299a4; font-size:10px; font-weight:700; letter-spacing:.06em; }
+.effectsPhaserSetup .phaserField select,.effectsPhaserSetup .phaserField input { min-width:82px; min-height:34px; }
+.effectsPhaserSetup .phaserSelectField { min-width:160px; }
+.effectsPhaserSetup .phaserSelectField select { min-width:160px; }
+.effectsPhaserSetup .effectsPhaserControls > button { min-height:34px; }
+.effectsPhaserPanel .phaserPreview { margin:0; }
+.effectsWorkspace { display:flex; flex-direction:column; align-items:flex-start; gap:12px; }
+@media (max-width:700px) {
+  .effectsPhaserSetup,.effectsLibraryPanel,.effectsPhaserPanel { min-width:0; }
+  .effectsPhaserSetup .effectsPhaserControls { align-items:stretch; }
+  .effectsPhaserSetup .phaserField,.effectsPhaserSetup .phaserField select,.effectsPhaserSetup .phaserField input { min-width:0; width:100%; }
+}
