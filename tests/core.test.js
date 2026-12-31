@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCommand } from '../src/core/commands.js';
 import { seed } from '../src/data/showDefaults.js';
-import { createProgrammer, setProgrammerValue, clearProgrammer, programmerFixtureValues } from '../src/core/programmer.js';
+import { createProgrammer, setProgrammerValue, clearProgrammer, clearProgrammerAttribute, programmerFixtureValues } from '../src/core/programmer.js';
 import { LumenEngine } from '../src/core/engine.js';
 import { buildDmxUniverses, applyGrandMaster, encodeFixture } from '../src/core/dmxEngine.js';
 import { createShowSnapshot, validateShowSnapshot } from '../src/core/showStorage.js';
@@ -54,6 +54,17 @@ test('programmer tracks fixture attributes independently and clears safely', () 
   assert.deepEqual(programmerFixtureValues(programmer, 1), {});
   assert.deepEqual(programmerFixtureValues(programmer, 2), { dim: 75 });
 });
+test('programmer can clear one fixture attribute without clearing the rest of its programmer values', () => {
+  let programmer = createProgrammer();
+  programmer = setProgrammerValue(programmer, [1, 2], 'dim', 75);
+  programmer = setProgrammerValue(programmer, [1], 'color', '#ff0000');
+  programmer = clearProgrammerAttribute(programmer, 1, 'color');
+  assert.deepEqual(programmer.values['1'], { dim: 75 });
+  assert.deepEqual(programmer.values['2'], { dim: 75 });
+  assert.deepEqual(programmer.order, ['1', '2']);
+  assert.throws(() => clearProgrammerAttribute(programmer, 1, '__proto__'), /Unsupported programmer attribute/);
+});
+
 test('programmer accepts safe custom personality attributes and rejects prototype keys', () => {
   let programmer = createProgrammer();
   programmer = setProgrammerValue(programmer, [1], 'colorTemperature', 4200);
@@ -85,6 +96,23 @@ test('physical DMX composition requires explicit fixture personality confirmatio
   const allowed = buildDmxUniverses([{ ...fixture, personalityConfirmed: true }], [], { requireOperatorConfirmation: true });
   assert.equal(allowed.universes[0].slots[0], 128);
 });
+test('DMX composer skips malformed fixture entries and does not coerce invalid universe values to U1', () => {
+  const valid = { id: 1, name: 'Valid', uni: 1, addr: 1, profileId: 'generic-dimmer-1ch', dim: 50 };
+  for (const invalid of [null, undefined, 'fixture', 42, [], { ...valid, uni: '' }, { ...valid, uni: 'nope' }, { ...valid, uni: 1.5 }, { ...valid, uni: Number.MAX_SAFE_INTEGER + 1 }]) {
+    const result = buildDmxUniverses([invalid, valid]);
+    assert.equal(result.universes.length, 1);
+    assert.equal(result.universes[0].patched, 1);
+    assert.ok(result.warnings.length >= 1);
+  }
+});
+
+test('Grand Master treats a non-finite value as full intensity rather than silently blacking out', () => {
+  const universe = { universe: 1, slots: Uint8Array.from([200]), dimmerSlots: [0] };
+  assert.equal(applyGrandMaster([universe], Number.NaN)[0].slots[0], 200);
+  assert.equal(applyGrandMaster([universe], Infinity)[0].slots[0], 200);
+  assert.equal(applyGrandMaster([universe], -10)[0].slots[0], 0);
+});
+
 test('DMX encoder supports 16-bit values and rejects overlapping fixtures', () => {
   const profile = { id: 'custom-head', name: 'Custom Head', channels: 3, attributes: { pan: { offset: 0, fineOffset: 1, resolution: 16 }, dim: { offset: 2 } } };
   assert.deepEqual(encodeFixture({ pan: 32768, dim: 50 }, profile).bytes, [128, 0, 128]);
@@ -466,4 +494,30 @@ test('show validation checks saved output routes and stage layout without enabli
   const usb = { ...base, output: { protocol: 'DMX-USB', enabled: false, rows: [{ id: 1, enabled: true, universe: 1 }] } };
   assert.equal(validateShowSnapshot(usb).valid, true);
   assert.equal(validateShowSnapshot({ ...usb, output: { ...usb.output, rows: [] } }).valid, false);
+});
+
+import { createEffect, evaluateEffect, validateEffect, applyEffect } from '../src/core/effectsEngine.js';
+
+test('effect engine evaluates chasers and pixel waves deterministically', () => {
+  const chase = createEffect({ id: 'chase-test', type: 'CHASE', attribute: 'dim', low: 0, high: 100, rate: 1, width: 0.25, grouping: 1 });
+  assert.equal(validateEffect(chase).length, 0);
+  assert.equal(evaluateEffect(chase, 0, 0, 4), 100);
+  assert.equal(evaluateEffect(chase, 0, 2, 4), 0);
+  const pixel = createEffect({ type: 'PIXEL_WAVE', attribute: 'dim', low: 0, high: 100, rate: 1, pixelCount: 8 });
+  assert.ok(evaluateEffect(pixel, 0, 0, 1, 0) < 1);
+  assert.ok(evaluateEffect(pixel, 0, 0, 1, 2) > 40);
+});
+test('effect application is scoped to its fixture group and rejects invalid definitions', () => {
+  const effect = createEffect({ type: 'PULSE', attribute: 'dim', fixtureIds: [2], rate: 1 });
+  const result = applyEffect([{ id: 1, dim: 12 }, { id: 2, dim: 0 }], effect, 1000, 1000);
+  assert.equal(result[0].dim, 12);
+  assert.equal(result[1].dim, 50);
+  assert.ok(validateEffect({ ...effect, grouping: 0 }).length);
+});
+
+test('show snapshots persist reusable effect definitions and validate their settings', () => {
+  const snapshot = createShowSnapshot({ fixtures: [], scenes: [], effects: [{ id: 'fx-1', name: 'Pixel Chase', type: 'PIXEL_CHASE', attribute: 'dim', low: 0, high: 100, rate: 1, width: 0.25, grouping: 2, pixelCount: 16, phase: 0, direction: 'forward', enabled: true, fixtureIds: [] }] });
+  assert.equal(snapshot.effects.length, 1);
+  assert.equal(validateShowSnapshot(snapshot).valid, true);
+  assert.equal(validateShowSnapshot({ ...snapshot, effects: [{ ...snapshot.effects[0], grouping: 0 }] }).valid, false);
 });

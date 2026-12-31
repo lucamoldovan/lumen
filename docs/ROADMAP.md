@@ -120,3 +120,67 @@ This document tracks implementation status and release gates. A checked item mea
 5. **Show readiness:** a full rehearsal is completed with a known-good show backup and a tested emergency blackout procedure.
 
 Do not skip a release gate because the interface looks complete or a network/serial socket reports a successful write.
+
+
+## Full engineering audit follow-up — 2026-12-31
+
+- [x] Confirm the current console refinement branch is the base for follow-up engineering work.
+- [x] Review the product contract, architecture, engine, fixture profiles, programmer, playback, phaser, output safety and workspace audit.
+- [x] Harden DMX composition against malformed fixture entries and invalid explicit universe values.
+- [x] Add regression coverage for malformed fixture entries and non-finite Grand Master inputs.
+- [ ] Run GitHub Actions on this branch and resolve any lint/test/build failures.
+- [ ] Add mocked end-to-end operator workflows for patch, programmer, cue store/recall/release, effects and output blackout.
+- [ ] Decompose the 150 KB App component into workspace-level components and hooks without changing the product design or engine semantics.
+- [ ] Implement a complete and documented per-attribute playback resolution model, including independent priority layers and robust release transitions.
+- [ ] Add multi-break fixture output as independently routed break records with validation and test coverage.
+- [ ] Add structured output health, interface binding, heartbeat/backpressure and fault-injection tests.
+- [ ] Add fixture-personality verification workflow tied to exact manufacturer/model/mode and evidence; keep uncertain personalities blocked from physical output.
+- [ ] Perform Windows installer, UI sizing, and physical DMX commissioning on a monitor and one non-critical fixture.
+
+This checklist distinguishes implemented software from items that still require automated CI, UI review or physical hardware verification.
+
+
+## Professional console interface refinement — 2026-12-31
+
+- [x] Re-read and follow the mandatory product vision before UI changes.
+- [x] Establish a consistent black console surface system, compact panel headers, restrained borders, tabular value styling, blue selection/focus states and consistent control geometry.
+- [x] Reduce decorative glow and nested-card styling while retaining the existing workspace identity and colour wheel.
+- [x] Audit PATCH, LIVE, EFFECTS, VISUALIZER, BUSKING, CUES and OUTPUT; record practical additions, moves and removals in `docs/INTERFACE_REFINEMENT.md`.
+- [ ] Replace hard-coded show/session header metadata with actual show data.
+- [ ] Add operator workflow tests before decomposing the main React component.
+- [ ] Refactor the monolithic app into workspace-level components while preserving show compatibility and output safety.
+- [ ] Implement the highest-value workflow additions in the order documented by the interface audit.
+- [ ] Review the new visual system at multiple desktop sizes and high-DPI scaling; verify no overlap or clipped controls.
+
+- [x] Add multi-select PATCH group assignment and visualizer locate actions, with a compact universe / known-slot / personality-confirmation summary.
+
+
+## Effects and scene programming expansion — 2026-12-31
+
+- [x] Add reusable effect definitions for dimmer waves, chasers, pixel-style waves/chases, rainbow, pulse and strobe patterns, with rate, width, grouping, direction, phase and fixture targeting.
+- [x] Add an EFFECTS workspace builder to store, select, start, stop and delete effect definitions.
+- [x] Persist and validate effect definitions in show files.
+- [x] Add drag-and-drop scene reordering and scene fixture-group assignment controls.
+- [x] Replace text glyphs in LIVE fixture tiles with fixture-family SVG silhouettes for wash, moving head/profile, LED bar and blinder types.
+- [ ] Implement true per-emitter pixel addressing after fixture personalities expose verified cell layouts; current pixel patterns operate over fixture order and must not be presented as independent LED-cell output.
+- [ ] Add operator UI tests for effect playback, scene group recall, and drag reordering; verify playback lifecycle and output composition under load.
+- [ ] Audit scene-group assignment semantics and add explicit group-recipe support for overlapping fixture memberships.
+
+
+
+## Effects workspace refinement — 2026-12-31
+
+- Reorganised reusable effects into separate CHASE, PIXEL, COLOUR and INTENSITY families, each with type-specific visual pattern previews rather than presenting every effect as a sine-wave phaser.
+- Added distinct Pixel Wave, Pixel Chase and Rainbow effect selections with concise descriptions and parameter controls.
+- Kept the four-waveform Phaser editor separate from the effect-family library; its waveform preview remains dedicated to Phaser behaviour.
+- Temporarily removed BUSKING from primary workspace navigation. Its underlying implementation/data is retained but the workspace is not exposed in the navigation while it is being revisited.
+- Limitation: pixel effects still use fixture order as pixel slots, and Rainbow remains a scalar effect pattern until verified per-emitter RGB mapping is implemented.
+
+
+## Phaser and Sine Dim workspace separation
+
+- Split the waveform preview into its own PHASER PREVIEW panel.
+- Moved attribute, low/high, rate, steps, waveform, phase and spread controls into a dedicated SINE DIM / PHASER SETUP panel beneath the preview.
+- Moved CREATE PHASER, SELECT PHASER and START/STOP PHASER into that lower setup panel beside the Sine Dim values.
+- Kept the independent effect-family library in its own panel below the phaser setup.
+- This is a layout/workflow separation only; the existing phaser engine and its output semantics are unchanged.
