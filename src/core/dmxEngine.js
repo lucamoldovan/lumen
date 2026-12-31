@@ -57,9 +57,14 @@ export function buildDmxUniverses(fixtures, profiles = [], { requireOperatorConf
   const warnings = [];
   const occupied = new Map();
   for (const fixture of fixtures) {
-    const universeNumber = Number(fixture.uni) || 1;
+    if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) {
+      warnings.push('Invalid fixture entry: expected a fixture object');
+      continue;
+    }
+    const rawUniverse = fixture.uni ?? 1;
+    const universeNumber = Number(rawUniverse);
     const address = Number(fixture.addr);
-    if (!Number.isInteger(universeNumber) || universeNumber < 1 || universeNumber > 63999 || !Number.isInteger(address) || address < 1 || address > DMX_SLOTS) {
+    if (!Number.isSafeInteger(universeNumber) || universeNumber < 1 || universeNumber > 63999 || !Number.isSafeInteger(address) || address < 1 || address > DMX_SLOTS) {
       warnings.push(`${fixture.name}: invalid universe or start address`);
       continue;
     }
@@ -98,7 +103,8 @@ export function buildDmxUniverses(fixtures, profiles = [], { requireOperatorConf
 }
 
 export function applyGrandMaster(universes, master = 100) {
-  const scale = clamp(master, 0, 100) / 100;
+  const numericMaster = Number(master);
+  const scale = (Number.isFinite(numericMaster) ? clamp(numericMaster, 0, 100) : 100) / 100;
   return universes.map(universe => {
     const slots = Uint8Array.from(universe.slots);
     if (Array.isArray(universe.dimmerChannels) && universe.dimmerChannels.length) {
