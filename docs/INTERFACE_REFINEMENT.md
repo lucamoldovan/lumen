@@ -204,3 +204,17 @@ PATCH now exposes a compact summary for patched universes, known channel slots a
 - Programmer and preset areas remain grouped in the lower console region, using the same flat panel, heading, focus, spacing and border language.
 - The workspace reflows into a stacked layout at narrower widths instead of forcing the two pools into cramped columns.
 - This is a layout correction only; existing fixture, scene, programmer, preset and effect handlers remain connected to their current application state.
+
+
+## LIVE console desk implementation — grid and contextual views
+
+The LIVE workspace now has a dedicated console sub-navigation with task-oriented views:
+
+- **PLAYBACK** keeps the fixture pool and scene pool together as the primary operating surface.
+- **PROGRAMMER** gives the fixture pool priority and expands the programmer / quick-attribute area while hiding unrelated scene and preset pools.
+- **PRESETS** keeps fixture selection available alongside the preset pool and removes competing lower panels.
+- **VISUALIZER** and **EFFECTS** are direct routes to their dedicated workspaces, with the global workspace navigation remaining available to return to LIVE.
+
+The fixture and scene pools use fixed grid systems with empty cells, aligned tiles, paging and stable panel boundaries. The desk uses a compact sub-navigation strip, black surfaces, restrained dividers and blue active/focus states. At narrower widths, preset access moves into a lower full-width region; the mobile layout stacks the work areas instead of forcing the desktop columns to compress.
+
+This is a structural pass toward a dedicated lighting-console workflow, not a claim of pixel-level equivalence to any other console. The actual fit still needs visual review at the supported desktop window sizes, and the latest CI build must pass before this branch is accepted.
